@@ -2,6 +2,8 @@
 
 Use the launcher from the original project root. Below, `team` means `./.codex-team/bin/team`. The ledger manages Git worktrees, task ownership, review and acceptance. The host manages the actual subagents and their live activity. Agent IDs supplied to the ledger should be the real IDs returned by the host. They are recorded identities, not authenticated identities or process heartbeats.
 
+The native reasoning and delegation loop runs in the active host. The ledger does not wake a closed chat or schedule model turns by itself. When the operator explicitly requests host Goal mode, retain the same ledger through its continuations and finish only after the original outcomes pass. Otherwise continue within the active turn, persist the next action before interruption, and resume through the same run. An explicitly unattended `team run` uses the separate app-server loop.
+
 ## Start or resume
 
 Read `team list` first when continuing work. Use `team work show RUN` for the brief, pinned project guide, task graph, questions, input, sources and current checks. Resume the same native agents where the host supports it, or explicitly retry an interrupted task after stopping its prior owner. Never start the app-server controller to resume a native run.
@@ -37,6 +39,8 @@ Run `team work integrate RUN TASK` only after review passes. The command seriali
 ## Verify, repair and deliver
 
 Configure the project's actual checks in `.codex-team/team.toml`. After all tasks integrate, run `team work check RUN`. It executes those argv commands in a fresh snapshot and returns logs, the retained `audit_cwd` and exit 1 on failure. Include dependency setup when the checks need it. Generated ignored build outputs remain in that snapshot and are hashed with its files for the final audit. Write runs cannot complete without executable configured checks. These commands run under the caller's environment and permissions; choose the project's trusted development commands.
+
+Commands configured at run start, and additional commands first executed later, become required for that run. Add checks as scope grows while preserving the existing commands and their order. A failing command cannot be removed or replaced to obtain acceptance. Repair the implementation or a demonstrated defect in the check itself. The command list does not freeze the contents of project test files; independent review still needs to protect their meaning. A genuinely different acceptance contract belongs to a new explicitly scoped run.
 
 For a demonstrated failure, run `team work repair RUN TASK --agent COORDINATOR --reason TEXT`. It appends a scoped repair task within the same run and enforces the revision budget. Claim, implement, independently review, integrate, and rerun checks. A final audit can use the same repair path for an observed defect. If the budget is exhausted, report the evidence and remaining defect. Never downgrade acceptance to force success.
 

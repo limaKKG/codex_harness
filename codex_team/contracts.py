@@ -63,6 +63,12 @@ def validate(data, schema, path="$"):
             raise TeamError(f"{path} must have keys {', '.join(schema['required'])}")
         for key, rule in schema["properties"].items():
             validate(data[key], rule, f"{path}.{key}")
+        if data.get("verdict") == "pass" and "evidence" in data:
+            if not any(item.strip() for item in data["evidence"]):
+                raise TeamError(f"{path} pass requires nonempty evidence")
+            for key in ("findings", "remaining"):
+                if data.get(key):
+                    raise TeamError(f"{path} pass requires empty {key}")
     if expected == "array":
         for i, item in enumerate(data):
             validate(item, schema["items"], f"{path}[{i}]")

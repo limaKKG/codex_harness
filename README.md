@@ -28,6 +28,8 @@ A focused change needs a builder and an independent reviewer. Keep a small, tigh
 
 The native workflow uses `team_researcher`, `team_architect`, `team_builder`, `team_reviewer`, `team_verifier`, `team_product`, `team_designer`, `team_analyst` and `team_scientist` in Codex. Claude uses the corresponding `team-researcher` names. The project roster supplies narrower specialist remits. Native concurrency follows both the project’s configured limit and the actual host’s capacity.
 
+Ask Codex directly to use a role, for example “Use `team_designer` for the mobile checkout and `team_builder` for implementation.” Claude also supports `@agent-team-designer`. Role mentions and skill invocation differ by host; the [specialist guide](docs/SPECIALISTS.md) gives verified syntax and shows how to add project roles. Reuse existing roles with narrow task packets before introducing a new persona.
+
 Extra verification lanes should investigate different failure hypotheses. Reproduced defects, relevant checks, runtime journeys and inspectable artifacts provide the acceptance evidence. Consequential design decisions can receive a focused independent challenge before implementation. The [November research record](docs/RESEARCH-2026-11.md) explains the upstream methods and their limits.
 
 ## Durable work and delivery
@@ -51,11 +53,15 @@ Below, `team` means `./.codex-team/bin/team` in the original project. The skill 
 
 For native runs, `resume` displays the saved board. The coordinator resumes available native children or gives the saved assignment to a replacement after stopping its prior owner. The ledger retains completed work, questions, source packets and the current next action across chat turns and context compaction.
 
+The current host executes the reasoning and delegation loop. The ledger enforces workflow transitions and preserves state; it does not wake a closed chat or schedule inference independently. For long-running work in supported Codex hosts, start `/goal` and give it the outcome, constraints, acceptance criteria and instruction to use product-team. Host Goal mode supplies continuation. The separate `team run` controller owns its own model loop. [Codex long-running work](https://learn.chatgpt.com/docs/long-running-work)
+
 Research can uncover implementation work after the original plan has started. Use `work plan --extend` with new task IDs in the same run. The ledger validates the combined dependency graph and file ownership, preserves existing assignments and completed evidence, and counts discovered tasks against the run’s `max_tasks` budget. New tasks can depend on existing research or implementation tasks. After extending, complete the added work and rerun acceptance before delivery.
 
 The full [native workflow](codex_team/resources/product-team/references/native.md) describes planning, claiming with the host’s actual agent ID, task packets, submission tokens, review, repair and final audit. Writers own specific paths. Submission seals a candidate commit and creates a clean review checkout. Independent review approves that submission, integration produces a delivery revision, and configured checks run in a fresh retained audit snapshot. Give the independent final auditor the returned `audit_cwd` and preserve its tested files, including build outputs. If inspection changes them, rerun checks before finishing. Completion checks the exact SHA, current acceptance commands, runtime tree and unresolved questions.
 
 The original checkout stays at its starting revision while work proceeds on the delivery branch. `team apply RUN` fast-forwards a clean checkout at the recorded base. Native IDs and model names are supplied host identities recorded in the ledger. The host supplies live execution status and any usage measurements it exposes.
+
+Native acceptance commands become required when configured at run start or first executed later. Additional checks can be added while preserving the existing commands and their order. Replacing a valid failing check with a weaker command is rejected. This pins command arguments, not the semantics of project test code; reviewers still need to inspect changes to that code.
 
 ## Project knowledge and research
 
@@ -74,6 +80,8 @@ Each run pins the active root `AGENTS.override.md` or `AGENTS.md`, including cur
 Research agents use the current host’s web tools or connected sources. Source packets contain the research question, queries, claims, URLs, source kind, access status and relevant dates, versions and limitations. The ledger records their author and digest. These are attributed research handoffs. A source marked as a snippet or unavailable retains that access limit. See the [research workflow](codex_team/resources/product-team/references/research.md).
 
 ## Verify the real product
+
+Use `$design-quality` in Codex or `/design-quality` in Claude for UX/UI work. The existing designer, builder and reviewer establish the design contract, inspect rendered states at relevant sizes, exercise the actual journeys and repeat repairs in the same run. Build success and visual acceptance are assessed separately. Missing required browser/device evidence remains unverified. A consequential choice can use the bounded [consultation workflow](codex_team/resources/product-team/references/consultation.md): independent proposals, one challenge round and a decision preserving evidence and dissent.
 
 Invoke `$project-verification` in Codex or `/project-verification` in Claude Code to establish or maintain the project’s verification workflow. It reads the real app and existing drivers, then maintains `.codex-team/verification.json` and a feature map in `.codex-team/feature-map.md` or the project’s established documentation.
 
@@ -179,7 +187,9 @@ Choose supported values for the installed host. `team doctor --native` reports r
 
 This mode owns its inference loop, model catalog routing, scheduling and retries. Its `--quality max` preset adds independent executable QA, calibrated regression probes, scoped repairs and an audit of the integrated commit. It defaults to eight concurrent turns, 28 tasks, 100 turns, 3.5 million reported tokens and four repair rounds. Project settings and explicit CLI flags take precedence. The token limit gates new turns using reported usage, so active turns can exceed it.
 
-An interactive controller run can wait for an answer in the same terminal. In non-interactive mode exit 20 identifies a saved decision checkpoint. `team answer RUN TEXT` continues it, and `team resume RUN` continues an interrupted controller run. Explicitly configured `run.release` commands execute after acceptance when the run includes `--release`.
+Configure the actual product checks for unattended acceptance. They rerun in a fresh retained snapshot and share generated outputs within the batch; include required dependency setup. The auditor inspects that tested snapshot. Standard controller mode without configured checks relies on model review and does not supply the executable evidence of the max-quality path.
+
+An interactive controller run can wait for an answer in the same terminal. In non-interactive mode exit 20 identifies a saved decision checkpoint. `team answer RUN TEXT` continues it, and `team resume RUN` continues an interrupted controller run. Explicitly configured `run.release` commands execute after acceptance when the run includes `--release`. They run in the accepted detached snapshot with its verified build outputs. Use `CODEX_TEAM_DELIVERY_BRANCH` and `CODEX_TEAM_DELIVERY_COMMIT` when a release script needs delivery identity. Completed release stages retain their receipts and workspace across resume; interrupted external effects require inspection before retry.
 
 ## Observe, package and validate
 
@@ -192,7 +202,7 @@ An interactive controller run can wait for an answer in the same terminal. In no
 The local dashboard at `127.0.0.1:8765` shows the recorded task board, phases, agents, reviews, check receipts and timeline. The host’s subagent UI shows native live activity. `team status RUN` identifies the durable SQLite state, worktrees, report and artifacts. State defaults to `~/.local/state/codex-team`, with `XDG_STATE_HOME` and `CODEX_TEAM_STATE` overrides. Detailed controller tool excerpts require `run --trace-content` and `trace --details` or `dashboard --details` when reading them.
 
 ```bash
-./team package --output dist/codex-team-0.4.0.tar.gz
+./team package --output dist/codex-team-0.4.1.tar.gz
 python3 -m unittest discover -s tests -v
 ```
 

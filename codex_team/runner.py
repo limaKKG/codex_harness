@@ -1,8 +1,11 @@
 import asyncio
 import contextlib
+from hashlib import sha256
 import json
 import os
+from pathlib import Path
 import signal
+import time
 
 from . import TeamError
 from .codex import Codex, TransportError
@@ -113,6 +116,31 @@ def compact(result):
     return {k: v for k, v in result.items() if k not in {"questions", "tasks"}}
 
 
+def runtime_digest(cwd):
+    def failed(error):
+        raise error
+
+    entries = []
+    for directory, folders, files in os.walk(cwd, followlinks=False, onerror=failed):
+        folders[:] = sorted(name for name in folders if name != ".git")
+        for name in sorted(set(folders + files) - {".git"}):
+            path = Path(directory) / name
+            if path.is_symlink():
+                value = ["symlink", os.readlink(path)]
+            elif path.is_file():
+                value_hash = sha256()
+                with path.open("rb") as source:
+                    while block := source.read(131072):
+                        value_hash.update(block)
+                value = [path.stat().st_mode, value_hash.hexdigest()]
+            elif path.is_dir():
+                value = ["directory", path.stat().st_mode]
+            else:
+                raise TeamError(f"Unsupported file in verification snapshot: {path}")
+            entries.append([path.relative_to(cwd).as_posix(), value])
+    return sha256(encode(entries).encode("utf-8")).hexdigest()
+
+
 class Runner:
     def __init__(self, state, repo):
         self.state = state
@@ -194,10 +222,19 @@ class Runner:
         checkpoint = self.state.step(step)
         if checkpoint.get("status") == "complete":
             result = checkpoint["result"]
-            blocked = result.get("status") == "blocked" or result.get("verdict") == "blocked"
-            if not self.retry_blockers or not blocked or result["questions"]:
-                return result
-            checkpoint = {"status": "retrying"}
+            try:
+                validate(result, PHASE_SCHEMAS[phase])
+                if validator and not result["questions"]:
+                    validator(result)
+            except TeamError as exc:
+                checkpoint = {**checkpoint, "status": "invalid", "validation_error": str(exc)[:600]}
+                self.state.save_step(step, checkpoint)
+                self.state.event("contract_retry", actor, step=step)
+            else:
+                blocked = result.get("status") == "blocked" or result.get("verdict") == "blocked"
+                if not self.retry_blockers or not blocked or result["questions"]:
+                    return result
+                checkpoint = {"status": "retrying"}
         updates = self.state.inputs()
         if "input_cursor" not in checkpoint:
             checkpoint["input_cursor"] = updates[-1]["seq"] if updates else 0
@@ -545,15 +582,50 @@ class Runner:
             self.state.event("design_revised", "lead/design", revision=revision)
 
     async def commands(self, kind, revision):
-        cwd = self.trees.integration
+        if kind == "release" and not self.request["plan"]:
+            candidate = head(self.trees.integration)
+            runtime = self.state.get("release_runtime")
+            commands_digest = sha256(encode(self.options["release"]).encode("utf-8")).hexdigest()
+            if not runtime:
+                runtime = {**self.accepted_runtime(candidate), "release_commands_digest": commands_digest}
+                self.state.set("release_runtime", runtime)
+            cwd = Path(runtime["cwd"])
+            if (runtime["head"] != candidate or head(cwd) != candidate or dirty_paths(cwd)
+                    or runtime.get("release_commands_digest") != commands_digest
+                    or runtime_digest(cwd) != runtime["working_tree_digest"]):
+                raise TeamError("The release workspace or commands changed. Inspect its external effects before continuing.")
+            return await self.command_batch(kind, revision, cwd)
+        return await self.command_batch(kind, revision, self.trees.integration)
+
+    def accepted_runtime(self, candidate):
+        runtime = self.state.get("checked_runtime") or {}
+        if (runtime.get("head") != candidate or not runtime.get("passed")
+                or runtime.get("commands_digest") != sha256(encode(self.options["checks"]).encode("utf-8")).hexdigest()
+                or not runtime.get("cwd") or head(Path(runtime["cwd"])) != candidate
+                or runtime_digest(Path(runtime["cwd"])) != runtime.get("working_tree_digest")):
+            raise TeamError("The tested runtime files changed after verification. Resume to run fresh checks.")
+        return runtime
+
+    @staticmethod
+    def acceptance_key(candidate, frozen, runtime):
+        key = candidate + ("/" + frozen["digest"] if frozen else "")
+        if runtime:
+            identity = {name: runtime[name] for name in ("cwd", "commands_digest", "working_tree_digest")}
+            key += "/" + sha256(encode(identity).encode("utf-8")).hexdigest()
+        return key
+
+    async def command_batch(self, kind, revision, cwd):
         baseline = head(cwd)
         commands = self.options[kind]
+        if kind == "checks":
+            self.state.set("checked_runtime", None)
+            attempt = time.time_ns()
+            cwd = self.trees.snapshot(baseline, f"checks-{revision}-{attempt}")
         results = []
         for index, argv in enumerate(commands, 1):
             key = f"{kind}/{revision}/{index}"
             checkpoint = self.state.get(key)
-            if (checkpoint and checkpoint["status"] == "done"
-                    and (kind == "release" or (checkpoint.get("head") == baseline and checkpoint["exit"] == 0))):
+            if kind == "release" and checkpoint and checkpoint["status"] == "done":
                 if kind == "release" and checkpoint.get("head") != baseline:
                     raise TeamError("Saved release receipt belongs to a different commit")
                 results.append(checkpoint)
@@ -562,7 +634,10 @@ class Runner:
                 continue
             if kind == "release" and checkpoint:
                 raise TeamError("A release command was interrupted. Inspect its external effects before starting another release.")
-            log = self.state.path / "logs" / f"{kind}-{revision}-{index}-{baseline[:12]}.log"
+            name = f"{kind}-{revision}-{index}-{baseline[:12]}"
+            if kind == "checks":
+                name += f"-{attempt}"
+            log = self.state.path / "logs" / (name + ".log")
             log.parent.mkdir(exist_ok=True)
             self.state.set(key, {"status": "running"})
             self.state.event("command_start", kind, index=index, revision=revision)
@@ -571,8 +646,13 @@ class Runner:
                 command = self.check_command(cwd, argv)
             try:
                 with log.open("wb") as output:
+                    environment = None
+                    if kind == "release":
+                        environment = dict(os.environ, CODEX_TEAM_DELIVERY_BRANCH=self.trees.branch,
+                                           CODEX_TEAM_DELIVERY_COMMIT=baseline)
                     process = await asyncio.create_subprocess_exec(
-                        *command, cwd=cwd, stdout=output, stderr=asyncio.subprocess.STDOUT, start_new_session=True,
+                        *command, cwd=cwd, env=environment, stdout=output,
+                        stderr=asyncio.subprocess.STDOUT, start_new_session=True,
                     )
                     try:
                         code = await asyncio.wait_for(process.wait(), self.options["check_timeout"])
@@ -590,15 +670,28 @@ class Runner:
                 output.seek(max(0, log.stat().st_size - 4000))
                 tail = output.read().decode("utf-8", errors="replace")
             checkpoint = {"status": "done", "exit": code, "argv": argv, "log": str(log), "tail": tail, "head": baseline}
-            self.state.set(key, checkpoint)
+            checkpoint["cwd"] = str(cwd)
+            runtime = self.state.get("release_runtime") if kind == "release" else None
+            if runtime:
+                checkpoint["working_tree_digest"] = runtime_digest(cwd)
+                with self.state.db:
+                    self.state._set("data", key, checkpoint)
+                    self.state._set("data", "release_runtime", {
+                        **runtime, "working_tree_digest": checkpoint["working_tree_digest"]})
+            else:
+                self.state.set(key, checkpoint)
             self.state.event("command_end", kind, index=index, revision=revision, exit_code=code)
             results.append(checkpoint)
             if kind == "release" and code:
                 break
-        if head(cwd) != baseline:
+        if head(cwd) != baseline or head(self.trees.integration) != baseline:
             raise TeamError("Configured commands moved the delivery branch")
         if changes := dirty_paths(cwd):
             raise TeamError(f"Configured commands left changes in the delivery worktree: {', '.join(changes[:10])}")
+        if kind == "checks":
+            self.state.set("checked_runtime", {"head": baseline, "cwd": str(cwd),
+                "commands_digest": sha256(encode(commands).encode("utf-8")).hexdigest(),
+                "working_tree_digest": runtime_digest(cwd), "passed": all(result["exit"] == 0 for result in results)})
         return results
 
     def check_command(self, cwd, argv):
@@ -718,15 +811,16 @@ class Runner:
             feedback.extend(qa_failures)
             targets = sorted({target for failure in qa_failures for target in failure["targets"]})
             frozen = self.state.get("qa_frozen") or {}
+            runtime = self.state.get("checked_runtime") if not self.request["plan"] else None
             proof = {"head": candidate, "digest": frozen.get("digest"), "lanes": qa_results,
-                     "configured_checks": checks, "audit": None}
+                     "configured_checks": checks, "runtime": runtime, "audit": None}
             self.save_verification(proof, frozen)
             unavailable = [failure for failure in qa_failures if failure["status"] != "completed"]
             if unavailable:
                 logs = ", ".join(item["log"] for item in unavailable[:3])
                 raise TeamError(f"Independent QA could not execute its checks. Inspect the receipts at {logs}")
-            key = candidate + ("/" + frozen["digest"] if frozen else "")
-            snapshot = self.trees.snapshot(candidate)
+            key = self.acceptance_key(candidate, frozen, runtime)
+            snapshot = Path(runtime["cwd"]) if runtime else self.trees.snapshot(candidate)
             if quality and not feedback:
                 audit = await self.ask("audit", f"audit/{key}", f"qa/audit/{candidate[:12]}", "quality_lead",
                                        snapshot, {
@@ -770,6 +864,8 @@ class Runner:
             self.state.set("pending_repair", None)
         if head(self.trees.integration) != candidate or dirty_paths(self.trees.integration):
             raise TeamError("The worktree changed after verification. Inspect it before delivery or release.")
+        if not self.request["plan"]:
+            self.accepted_runtime(candidate)
         self.state.set("head", candidate)
         if self.request["release"]:
             self.phase("release")

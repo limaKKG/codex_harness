@@ -11,7 +11,6 @@ check_timeout = 300
 web_search = true
 shell_network = false
 trace_content = false
-# List command argument vectors. These run in the integration worktree.
 checks = []
 # Configured commands run only when the operator adds --release to the run.
 release = []

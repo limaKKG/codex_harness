@@ -9,7 +9,7 @@ Codex Team is a local, portable workflow for native Codex and Claude Code teams.
 - `git.py` isolates and seals work. `verify.py` runs project journeys and preserves evidence. `evaluation.py` compares frozen commits with external acceptance cases.
 - `research.py` wraps the optional, pinned OpenResearch CLI and patched headless experiment engine. `architecture.py` and `resources/pele-render.mjs` maintain and render architecture documentation with Pele.
 - `runner.py`, `codex.py`, `scheduler.py`, `quality.py` and `probes.py` implement the unattended controller and its independent QA.
-- `codex_team/resources/` contains native roles, playbooks, the dashboard and four canonical skills. Keep the matching `skills/` copies and product-team references in sync.
+- `codex_team/resources/` contains native roles, playbooks, the dashboard and five canonical skills. Keep the matching `skills/` copies and product-team references in sync. `design-quality` supplies the UX/UI acceptance workflow; the product-team consultation reference covers bounded evidence-based decisions.
 - `README.md` documents normal use. `docs/architecture/README.md` links the editable service model and rendered view. `docs/INTEGRATIONS.md` covers optional engines; `docs/RESEARCH-2026-11.md` and `docs/VERIFICATION.md` record sources, evidence and known gaps.
 
 ## Development and verification

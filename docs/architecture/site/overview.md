@@ -2,11 +2,11 @@
 
 implemented
 
-Native agents perform the work. A local Python controller preserves scoped tasks, isolated Git candidates, independent review and verification. Optional headless research and diagram engines support specialist work without replacing the active conversation.
+The active Codex or Claude conversation schedules native specialists and their consultations. The local Python ledger preserves scoped assignments, immutable candidates, independent reviews, required checks and bounded repairs. An explicit app-server controller supports unattended runs; optional research and diagram engines support specialist work.
 
 ## Team, evidence and optional engines
 
-Solid paths show the core delivery loop. The optional engines supply local experiments and static documentation; native agents retain responsibility for reasoning and review.
+The native host schedules specialists. The ledger enforces owned workspaces, submission/review identity, acceptance commands and revision bounds. Optional engines support local experiments and static documentation.
 
 ```mermaid
 flowchart TB
@@ -22,24 +22,46 @@ flowchart TB
 
 ## A change from task to accepted delivery
 
-The user checkout remains separate while exact candidates and the integrated result are checked.
+The host coordinates independent workers. The ledger seals each revision and accepts its review by token and commit. Failed reviews, required checks or final audit findings return to a scoped owner within the same run and configured budget.
 
 ```mermaid
 sequenceDiagram
-  participant C as Coordinator
+  participant C as Native coordinator
   participant B as Builder
-  participant R as Reviewer
+  participant R as Independent reviewer
   participant L as Local ledger
-  participant V as Verifier
+  participant A as Fresh final auditor
   C->>L: Plan owned paths and dependencies
-  C->>B: Native task and isolated workspace
-  B->>L: Submit changes and evidence
-  L-->>R: Sealed commit and submission token
-  R->>L: Verdict for exact submission
-  L->>L: Integrate accepted candidate
-  L->>V: Fresh checked snapshot and receipts
-  V->>L: Independent acceptance on exact head
-  L-->>C: Local delivery branch and report
+  C->>B: Spawn task with isolated workspace
+  loop Until review passes or revision budget ends
+    B->>L: Seal candidate and evidence
+    L-->>R: Exact commit and submission token
+    R->>L: Independent verdict for this token
+    opt Revision required
+      L-->>C: Blocking findings
+      C->>B: Scoped correction and acceptance
+    end
+  end
+  C->>L: Integrate approved submission
+  loop Until acceptance or repair budget ends
+    C->>L: Run preserved required checks on fresh snapshot
+    L-->>C: Checked SHA, runtime digest and receipts
+    opt Required checks passed
+      C->>A: Spawn fresh audit of exact checked revision
+      A-->>C: Verdict and independent evidence
+    end
+    alt Check failure or audit defect
+      C->>L: Append scoped repair in same run
+      C->>B: Repair assignment and failure evidence
+      B->>L: Seal corrected candidate
+      L-->>R: New immutable revision and token
+      R->>L: Independent approval for new revision
+      C->>L: Integrate reviewed repair
+    else Required checks and fresh audit passed
+      C->>L: Finish with fresh auditor ID and checked SHA
+      L-->>C: Reviewed branch, report and evidence
+    end
+  end
 ```
 
 ## A bounded experiment with native review
@@ -70,11 +92,11 @@ sequenceDiagram
 
 accepted
 
-Use the active Codex or Claude host for interactive subagents and keep durable coordination in the local ledger.
+The current host and coordinator spawn, message and schedule native specialists. The Python ledger enforces task ownership, dependency readiness, bounded revisions, exact-submission review and acceptance evidence.
 
-The user can see actual children in the host while tasks survive questions and context changes.
+Native children remain inspectable in the active conversation. Durable run state survives questions and context changes. The ledger records host identities and outcomes; the coordinator uses the host tools to carry out the workflow.
 
-- An external app-server controller remains available for explicitly unattended jobs.
+- The explicit app-server controller in runner.py uses its own dependency scheduler for unattended runs.
 
 ## Selective parallelism
 
@@ -82,7 +104,7 @@ accepted
 
 Keep tightly coupled changes with one builder and split independent work or distinct verification hypotheses.
 
-The controlled small fixture reached 58/58 with either approach; the forced four-worker run took about three times longer.
+On one controlled small fixture, both the focused and forced four-worker approaches reached 58/58; the forced run took about three times longer. These completion and timing observations are bounded to that fixture. Broader quality conclusions require repeated comparisons on representative product tasks.
 
 
 ## Optional specialist engines
@@ -105,6 +127,16 @@ The upstream no-agent flag alone still schedules agent setup and updates. The pa
 - The official CLI remains available for literature without building an engine.
 - Remote compute requires a concrete project resource grant.
 
+## Shared roles with focused workflows
+
+accepted
+
+Reuse the designer, builder and reviewer roles through the design-quality workflow, and use a bounded consultation for consequential competing proposals.
+
+The workflow records the design contract, relevant rendered states, real journeys, exact-revision evidence and repair ownership. A consultation exchanges independent proposals and one challenge round before recording the criteria, decision, strongest dissent and next check. Distinct tasks receive concrete scopes; recurring remits can use project custom roles.
+
+- Create a project role when repeated work needs a distinct instruction set, tool surface or model choice.
+
 ## Source references
 
 - codex_team/cli.py
@@ -118,3 +150,10 @@ The upstream no-agent flag alone still schedules agent setup and updates. The pa
 - codex_team/architecture.py
 - codex_team/resources/pele-render.mjs
 - codex_team/resources/native_roles.toml
+- codex_team/runner.py
+- codex_team/contracts.py
+- codex_team/scheduler.py
+- codex_team/resources/design-quality.SKILL.md
+- codex_team/resources/product-team.SKILL.md
+- codex_team/resources/product-team/references/consultation.md
+- docs/SPECIALISTS.md

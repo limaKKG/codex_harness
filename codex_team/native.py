@@ -193,7 +193,8 @@ def start(args, repo):
         with state.lock():
             for key, value in {"kind": "native", "provider": args.provider, "request": {"brief": brief},
                                "settings": settings, "base": base, "head": base, "status": "running",
-                               "phase": "planning", "project_guide": root_guide(repo), "native_tasks": {}}.items():
+                               "phase": "planning", "project_guide": root_guide(repo), "native_tasks": {},
+                               "native_required_checks": settings["run"]["checks"]}.items():
                 state.set(key, value)
             Worktrees(repo, state).start()
             state.event("native_started", provider=args.provider, head=base)
@@ -382,6 +383,8 @@ def run_checks(state, repo, trees, tasks):
     commands = config["checks"]
     if not commands and any(task["mode"] == "write" for task in tasks.values()):
         raise TeamError("Configure executable run.checks in .codex-team/team.toml before accepting write work")
+    preserve_checks(state, commands)
+    state.set("native_required_checks", commands)
     candidate = clean_head(trees)
     audit_name = f"native-check-{time.time_ns()}"
     checked = trees.snapshot(candidate, audit_name)
@@ -437,6 +440,21 @@ def run_checks(state, repo, trees, tasks):
     return proof
 
 
+def preserve_checks(state, commands):
+    required = state.get("native_required_checks")
+    if required is None:
+        required = state.get("settings")["run"]["checks"]
+        previous = state.get("native_checks")
+        if previous and previous["commands_digest"] != fingerprint(commands):
+            raise TeamError("Restore the previous acceptance commands before continuing this legacy run")
+    cursor = 0
+    for command in commands:
+        if cursor < len(required) and command == required[cursor]:
+            cursor += 1
+    if cursor != len(required):
+        raise TeamError("Acceptance commands cannot be removed, replaced or reordered within a run. Restore them; additional checks may be added.")
+
+
 def finish(args, state, repo, trees, tasks):
     actor = bounded(args.agent, "Auditor native agent ID", 200)
     evidence = bounded(args.evidence, "Final audit evidence", 10000)
@@ -452,6 +470,7 @@ def finish(args, state, repo, trees, tasks):
     commands = load_settings(repo)["run"]["checks"]
     if not commands and any(task["mode"] == "write" for task in tasks.values()):
         raise TeamError("Write work requires configured executable run.checks")
+    preserve_checks(state, commands)
     proof = state.get("native_checks")
     if (not proof or not proof["passed"] or proof["head"] != candidate
             or proof["commands_digest"] != fingerprint(commands) or "working_tree_digest" not in proof):

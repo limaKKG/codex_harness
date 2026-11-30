@@ -1,7 +1,7 @@
 {
   "name": "Codex Team architecture",
   "status": "implemented",
-  "summary": "Native agents perform the work. A local Python controller preserves scoped tasks, isolated Git candidates, independent review and verification. Optional headless research and diagram engines support specialist work without replacing the active conversation.",
+  "summary": "The active Codex or Claude conversation schedules native specialists and their consultations. The local Python ledger preserves scoped assignments, immutable candidates, independent reviews, required checks and bounded repairs. An explicit app-server controller supports unattended runs; optional research and diagram engines support specialist work.",
   "source_paths": [
     "codex_team/cli.py",
     "codex_team/native.py",
@@ -13,20 +13,27 @@
     "codex_team/research.py",
     "codex_team/architecture.py",
     "codex_team/resources/pele-render.mjs",
-    "codex_team/resources/native_roles.toml"
+    "codex_team/resources/native_roles.toml",
+    "codex_team/runner.py",
+    "codex_team/contracts.py",
+    "codex_team/scheduler.py",
+    "codex_team/resources/design-quality.SKILL.md",
+    "codex_team/resources/product-team.SKILL.md",
+    "codex_team/resources/product-team/references/consultation.md",
+    "docs/SPECIALISTS.md"
   ],
   "diagrams": [
     {
       "id": "system",
       "title": "Team, evidence and optional engines",
-      "description": "Solid paths show the core delivery loop. The optional engines supply local experiments and static documentation; native agents retain responsibility for reasoning and review.",
+      "description": "The native host schedules specialists. The ledger enforces owned workspaces, submission/review identity, acceptance commands and revision bounds. Optional engines support local experiments and static documentation.",
       "mermaid": "flowchart TB\n  U[Operator in Codex or Claude] --> C[Native coordinator]\n  C --> T[Scoped specialist team]\n  C <--> L[(Local task and evidence ledger)]\n  T --> W[Isolated implementation and review]\n  W --> V[Runtime checks and fresh audit]\n  V --> D[Reviewed local delivery]\n  T -.-> O[OpenResearch: local experiments]\n  T -.-> P[Pele: architecture documents]"
     },
     {
       "id": "delivery",
       "title": "A change from task to accepted delivery",
-      "description": "The user checkout remains separate while exact candidates and the integrated result are checked.",
-      "mermaid": "sequenceDiagram\n  participant C as Coordinator\n  participant B as Builder\n  participant R as Reviewer\n  participant L as Local ledger\n  participant V as Verifier\n  C->>L: Plan owned paths and dependencies\n  C->>B: Native task and isolated workspace\n  B->>L: Submit changes and evidence\n  L-->>R: Sealed commit and submission token\n  R->>L: Verdict for exact submission\n  L->>L: Integrate accepted candidate\n  L->>V: Fresh checked snapshot and receipts\n  V->>L: Independent acceptance on exact head\n  L-->>C: Local delivery branch and report"
+      "description": "The host coordinates independent workers. The ledger seals each revision and accepts its review by token and commit. Failed reviews, required checks or final audit findings return to a scoped owner within the same run and configured budget.",
+      "mermaid": "sequenceDiagram\n  participant C as Native coordinator\n  participant B as Builder\n  participant R as Independent reviewer\n  participant L as Local ledger\n  participant A as Fresh final auditor\n  C->>L: Plan owned paths and dependencies\n  C->>B: Spawn task with isolated workspace\n  loop Until review passes or revision budget ends\n    B->>L: Seal candidate and evidence\n    L-->>R: Exact commit and submission token\n    R->>L: Independent verdict for this token\n    opt Revision required\n      L-->>C: Blocking findings\n      C->>B: Scoped correction and acceptance\n    end\n  end\n  C->>L: Integrate approved submission\n  loop Until acceptance or repair budget ends\n    C->>L: Run preserved required checks on fresh snapshot\n    L-->>C: Checked SHA, runtime digest and receipts\n    opt Required checks passed\n      C->>A: Spawn fresh audit of exact checked revision\n      A-->>C: Verdict and independent evidence\n    end\n    alt Check failure or audit defect\n      C->>L: Append scoped repair in same run\n      C->>B: Repair assignment and failure evidence\n      B->>L: Seal corrected candidate\n      L-->>R: New immutable revision and token\n      R->>L: Independent approval for new revision\n      C->>L: Integrate reviewed repair\n    else Required checks and fresh audit passed\n      C->>L: Finish with fresh auditor ID and checked SHA\n      L-->>C: Reviewed branch, report and evidence\n    end\n  end"
     },
     {
       "id": "research",
@@ -38,18 +45,18 @@
   "decisions": [
     {
       "title": "Native host execution",
-      "decision": "Use the active Codex or Claude host for interactive subagents and keep durable coordination in the local ledger.",
+      "decision": "The current host and coordinator spawn, message and schedule native specialists. The Python ledger enforces task ownership, dependency readiness, bounded revisions, exact-submission review and acceptance evidence.",
       "status": "accepted",
-      "rationale": "The user can see actual children in the host while tasks survive questions and context changes.",
+      "rationale": "Native children remain inspectable in the active conversation. Durable run state survives questions and context changes. The ledger records host identities and outcomes; the coordinator uses the host tools to carry out the workflow.",
       "alternatives": [
-        "An external app-server controller remains available for explicitly unattended jobs."
+        "The explicit app-server controller in runner.py uses its own dependency scheduler for unattended runs."
       ]
     },
     {
       "title": "Selective parallelism",
       "decision": "Keep tightly coupled changes with one builder and split independent work or distinct verification hypotheses.",
       "status": "accepted",
-      "rationale": "The controlled small fixture reached 58/58 with either approach; the forced four-worker run took about three times longer."
+      "rationale": "On one controlled small fixture, both the focused and forced four-worker approaches reached 58/58; the forced run took about three times longer. These completion and timing observations are bounded to that fixture. Broader quality conclusions require repeated comparisons on representative product tasks."
     },
     {
       "title": "Optional specialist engines",
@@ -65,6 +72,15 @@
       "alternatives": [
         "The official CLI remains available for literature without building an engine.",
         "Remote compute requires a concrete project resource grant."
+      ]
+    },
+    {
+      "title": "Shared roles with focused workflows",
+      "decision": "Reuse the designer, builder and reviewer roles through the design-quality workflow, and use a bounded consultation for consequential competing proposals.",
+      "status": "accepted",
+      "rationale": "The workflow records the design contract, relevant rendered states, real journeys, exact-revision evidence and repair ownership. A consultation exchanges independent proposals and one challenge round before recording the criteria, decision, strongest dissent and next check. Distinct tasks receive concrete scopes; recurring remits can use project custom roles.",
+      "alternatives": [
+        "Create a project role when repeated work needs a distinct instruction set, tool surface or model choice."
       ]
     }
   ]

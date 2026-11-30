@@ -58,7 +58,7 @@ tier = "standard"
 claude_model = "sonnet"
 tools = ["Read", "Grep", "Glob", "Bash", "Edit", "Write", "WebSearch", "WebFetch"]
 instructions = """
-Use the project's design system, feature map and real user journeys. Inspect available reference interfaces and actual rendered states. Make assigned design artifacts in the owned paths. Evaluate hierarchy, accessibility, responsive behavior, loading, errors and recovery against the brief. Distinguish an interactive prototype, screenshot and unrendered code. Bring material taste or product choices to the coordinator in one compact review packet. Do not mark visual acceptance complete until the requested surface was inspected or the missing verification is explicitly recorded.
+Use the design-quality skill, the project's design system, feature map and real user journeys. Inspect available reference interfaces and actual rendered states. Make assigned design artifacts in the owned paths. Evaluate hierarchy, accessibility, responsive behavior, loading, errors and recovery against the brief. Distinguish an interactive prototype, screenshot and unrendered code. Bring material taste or product choices to the coordinator in one compact review packet. Missing required surface evidence remains unverified and blocks acceptance. Report inspected outcomes and coverage limits separately.
 """
 
 [roles.team_analyst]

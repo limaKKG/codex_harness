@@ -1,7 +1,7 @@
 {
   "files": {
-    "index.html": "3a63bb677aea63cca8e126901d25ef9dc06cc01e933a326518d1e9a9c890a94a",
-    "overview.md": "7d1937dd2e169b58d10c07ab79ee3b54bd740d1cc7ab7f99b109c6a55a64261d"
+    "index.html": "6c0fadfd48797bee039498f1acdeff6999007308470810da6d9e6687fb08f7da",
+    "overview.md": "af91915564955a0a173373a431a1ff5dc6b95921586bac1ebde17af3d6b9338d"
   },
   "renderer": {
     "adapter_sha256": "74b3ec262c5ae595046b811709c0b4042f441594f7f5e40f8cc405b1b9746554",
@@ -32,15 +32,22 @@
     "files": {
       "codex_team/architecture.py": "ffca309539e363fc6450cac223b58f13f5dd9eb9f630da0a4eac5c11f181e3fc",
       "codex_team/cli.py": "83d043eade294ef936b7e2402e4060687ac7d5b236aeedd2ef1fbe08d218b976",
+      "codex_team/contracts.py": "d3ccfbefa1132056c95b5672c90a83cef15ab8cc2d44b1c1638c998f384b71e2",
       "codex_team/evaluation.py": "faad764e03b2923c768859c1fae3354ba22f4f9262e62b324e30b099b575c565",
       "codex_team/git.py": "727da88d373e8f467880b97e8809c0cb93c2983c0da40e82556121cf021900a9",
-      "codex_team/native.py": "07bf4f32a864c89074afd7b53793df33e383fc9f5bf60e2f0a07489c13e7c881",
-      "codex_team/native_install.py": "1f6bab0b79c088f906a5d9b16b5d7bcfbf3e8baff3617c924bad81e5389936da",
+      "codex_team/native.py": "e06fbea65957248ae25324cd679192ec34a2dca7c9a931f64873283a818b12be",
+      "codex_team/native_install.py": "3ce298138bccc6d3bda89f6bc0048a4c533cf3c4c4f183b9bfa4495daeb46ded",
       "codex_team/research.py": "7faacf38cd58eec1934b0cba089be7a72420e2c0cf39dc0ee45e91e1016abdc0",
-      "codex_team/resources/native_roles.toml": "130c81af3a2a6c3b4212cb3c3abc875b2542f79730caf7ea88ccfa4f17cd744c",
+      "codex_team/resources/design-quality.SKILL.md": "ac01d255839756a9daabf9c32ea96c85ed4287b0118b3a83da09a0962d9268d0",
+      "codex_team/resources/native_roles.toml": "b958b7283c68f50d4e4d732522e3155273f3864c852ae92fbaab5fa3e25be794",
       "codex_team/resources/pele-render.mjs": "74b3ec262c5ae595046b811709c0b4042f441594f7f5e40f8cc405b1b9746554",
+      "codex_team/resources/product-team.SKILL.md": "2c8f064a71054010d0ff7ce3ce9b59cb597fb5c3177aba49b3256e0f07040943",
+      "codex_team/resources/product-team/references/consultation.md": "588786dd2c4acbae11083c8aa8c8528cb30734d67650a5f9b09d421329ce8a6a",
+      "codex_team/runner.py": "36f4bb28646baf6a654ed75414a4fb6c11720722ac6ff99e1d5495b3f10b71c3",
+      "codex_team/scheduler.py": "f17f26f386dadc4baeaf3a0444b9f345dc79f874fba4aa4ca5cf8de28a4bec47",
       "codex_team/state.py": "23d31e615ddded9744da3b0450f328d7fb237ab140b81d7b1687f11b1ebc4c1e",
-      "codex_team/verify.py": "5b8544db7f88da6100b4c0598d49054a6118fe90b0ca750b1a550a7451431ee6"
+      "codex_team/verify.py": "5b8544db7f88da6100b4c0598d49054a6118fe90b0ca750b1a550a7451431ee6",
+      "docs/SPECIALISTS.md": "8305720621d0e472583ed5a5e62a1b35b443d8a01e0e56f9381bfb36f7d343c0"
     },
     "paths": [
       "codex_team/cli.py",
@@ -53,13 +60,20 @@
       "codex_team/research.py",
       "codex_team/architecture.py",
       "codex_team/resources/pele-render.mjs",
-      "codex_team/resources/native_roles.toml"
+      "codex_team/resources/native_roles.toml",
+      "codex_team/runner.py",
+      "codex_team/contracts.py",
+      "codex_team/scheduler.py",
+      "codex_team/resources/design-quality.SKILL.md",
+      "codex_team/resources/product-team.SKILL.md",
+      "codex_team/resources/product-team/references/consultation.md",
+      "docs/SPECIALISTS.md"
     ],
     "policy": "Git tracked and nonignored files under source_paths, excluding generated output, spec and caches"
   },
   "spec": {
     "path": "docs/architecture/architecture.json",
-    "sha256": "82d4dd1a0b55d983f50679cc38b8a33d035a2053dd8e01eaa7106af338ce8916"
+    "sha256": "890c5d71314152e54748d92f2cb2bfe355d64fd6a017f2067886feb9533f11fe"
   },
   "theme": "light",
   "validation": "Source drift detection. Semantic architecture validation requires review.",

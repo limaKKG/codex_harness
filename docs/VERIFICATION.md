@@ -1,5 +1,52 @@
 # Verification and evaluation
 
+## Version 0.4.1: completion gates and design work, 30 November 2026
+
+This revision adds one focused `design-quality` skill and a bounded consultation reference. It retains the nine native roles. The audit found a missing design acceptance procedure, rather than evidence that another frontend persona would improve results. The consultation preserved the counterargument: a project-specific frontend role may become useful when stable component, state and verification constraints repeatedly disappear during handoff. That requires a project-level comparison before adding it as a default.
+
+### Reproduced completion failures
+
+Temporary checks reproduced these failures before the fixes:
+
+| Failure | Enforced behavior |
+| --- | --- |
+| A passing review or delivery could include unresolved findings/remaining work or blank evidence. | Contradictory pass verdicts are rejected, including cached verdicts. Evidence text remains a model claim that needs independent checks. |
+| A native run could replace its failing acceptance command with a trivial passing command. | Commands are pinned at run start or first execution; additions are allowed while preserving existing commands and order. Replacements, removals and reordering are rejected. This does not freeze the semantics of test source code. |
+| The unattended controller could reuse a passing check at the same commit after ignored runtime files changed. | Checks rerun in a fresh retained snapshot, share build outputs within the batch, and fingerprint the actual runtime tree. Completion rejects subsequent runtime drift. |
+| A fresh build at the same commit could reuse an audit for a different runtime. | Audit and delivery cache identities include the checked runtime, command fingerprint and checked location. |
+| Moving checks into a snapshot left release commands without the build outputs they had verified. | Release runs against the accepted checked workspace with resumable, once-only command receipts. |
+
+The native command-preservation regression also completed a real failed check → repair → independent review → integration → passing recheck → finish in one run. An initially empty configuration could acquire checks later. The final existing suite passed 29/29 in 19.931 seconds. No new test files were added to the repository; the existing suite and external temporary reproductions supplied the checks.
+
+Additional release reproductions verified artifact availability, two-stage interruption/resume without repeating a completed stage, rejection of workspace/command drift and protection of the integration/original HEADs. Release snapshots remain detached and expose `CODEX_TEAM_DELIVERY_BRANCH` and `CODEX_TEAM_DELIVERY_COMMIT`. An auditor was invoked again for changed runtime evidence instead of reusing its earlier pass. These were disposable local subprocess commands, not external deployments. Migration of an older partially executed release was not exercised.
+
+### Live UI repair experiment
+
+Two real native children received the same Service Desk brief and byte-identical HTML/CSS/JavaScript starters. The API was fixed outside their repositories. One child worked alone; the other used the design workflow and native ledger. The harness kept the tightly coupled interface with one builder. Independent review and browser verification supplied distinct work, instead of dividing components among unnecessary writers.
+
+| Artifact | First candidate | Repaired candidate |
+| --- | --- | --- |
+| Single agent, anonymous A | `40aeeeb0ed807a924bf8f649d2cf5587cec0afeb` | `4cfac8061d5d0c42c4d1a579cee022abd8aef3ca` |
+| Harness, anonymous B | `3e6af4422dec6741a40e535c64a68774443ad58a` | `1cf076c2f2c8169a5f65ac5f958a9406a1c0addc` |
+
+The blind source reviewer found a loading-error recovery defect in A: typing a search after an initial HTTP 503 removed Retry and falsely displayed an empty queue. The coordinator reproduced it in the browser. In B, a controlled response-ordering reproduction showed that a late detail GET could replace a successfully saved version 2 with version 1 and hide the saved note. That race was reproduced with actual application functions and simulated fetch/DOM, not a delayed-GET browser experiment.
+
+Both original children repaired their own findings. The same external regression fails the original artifacts and passes both repaired artifacts. Another independent reviewer checked B's exact sealed revision and nine additional response-order/focus cases. The coordinator also observed the repaired pending-save close/focus behavior in the browser. The harness ledger records first submission → independent `revise` → second submission → independent `pass` → integration → checks → separate final audit → `complete` under the same run, `20261130-973e148159`. Its integration commit is `005fe79774441f0f16e98220deb0e882299b915b`. The final auditor confirmed served file identity, API state, browser evidence and the unchanged checked runtime. The original project checkout remained at its base.
+
+Actual browser observations included title/customer search and status filtering, request details, empty-result recovery, saving and reload persistence, request-isolated drafts, explicit discard, HTTP 503 save preservation/retry, HTTP 409 reconciliation with retained local and server notes, keyboard editing/saving and return focus, and rendered phone layouts. Repaired candidates were rechecked for the affected loading, draft, keyboard, save and conflict behavior. The repaired harness candidate additionally saved at measured widths of 390 and 320 CSS pixels; at 320, document scroll width and dialog width were also 320. API receipts for its failed-save/retry showed `[503, 200]`, version 2 and exactly one appended note. A syntax-only command was not counted as UI acceptance.
+
+A separate reviewer inspected anonymous desktop and phone captures. A scored 7/8 and B 8/8 across hierarchy, readability, consistency and responsive composition. A's inset phone panel used less width and required scrolling to its actions; B kept its actions visible. These are one reviewer's visual judgments. They do not establish user-research results, measured accessibility compliance or production usability. The repairs changed JavaScript only, so the original visual comparison remains attributable to the same HTML/CSS.
+
+This is an exploratory capability and repair demonstration, not a completed controlled productivity benchmark. The six-minute generation target was exceeded by B (approximately 7.3 minutes versus A's 5.6). The follow-ups supplied each candidate's actual review finding rather than the originally proposed identical save-failure prompt. Browser journeys used sequential state, some different records/note strings and different injected delays rather than resetting every family exactly as the private protocol proposed. The A/B labels concealed workflow from reviewers but were assigned directly, not randomly. Consequently no paired `/9` benchmark score, causal skill benefit, cost advantage or SOTA claim is made. Child model/usage measurements were not separately exposed. The earlier 58/58 comparison below still shows no measured quality advantage and substantially greater orchestration time on its small fixture.
+
+Local provenance is available through `/tmp/codex-ux-proof.json`, the fixture's API receipts and `/tmp/codex-ux-visuals/browser-journal.json`; screenshots and raw traces remain local. These paths are temporary evidence, not packaged runtime dependencies. The recorded hashes, outcomes and limitations above remain in the repository.
+
+### Portability and operating limits
+
+The actual 0.4.0 archive was installed into a disposable project and upgraded to 0.4.1. Nine authored files, including guidance, host configuration, custom roles and edited managed skills, remained byte-identical. Fresh installation supplied five skills and nine roles per host. Claude's project-agent command discovered all nine. Claude inference remains unverified because that account was not logged in during the earlier execution check.
+
+The native host supplies reasoning, spawning and continuation; the ledger enforces transitions and retains evidence. Supported Codex Goal mode can continue the host loop across turns. The ledger alone cannot wake a closed chat. The separate unattended controller supplies its own inference loop. UX/UI acceptance still requires an available browser/device surface and actual inspection. Consultation records evidence, dissent and a decision; agreement is not a correctness oracle. Invocation syntax and project-specific extensions are documented in [the specialist guide](SPECIALISTS.md).
+
 ## Version 0.4 native workflow, 30 November 2026
 
 The upgrade follows the primary sources and visual demonstrations in the [November research record](RESEARCH-2026-11.md). The controller remains standard-library Python. Validation ran on macOS with Python 3.14.2, desktop Codex CLI 0.171.0-alpha.13.2, PATH Codex CLI 0.154.0 and Claude Code 2.1.63. The final existing 29 offline tests passed in 20.652 seconds. Temporary checks exercised the new native lifecycle, host installers, research packets, context discovery, verification runner and benchmark evaluator without adding persistent test files.

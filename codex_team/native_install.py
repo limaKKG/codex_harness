@@ -334,7 +334,7 @@ def install_native(directory, providers=("codex", "claude"), upgrade=False):
         skill_root = ".agents" if provider == "codex" else ".claude"
         skill_root += "/skills/product-team"
         propose(skill_root + "/SKILL.md", (RESOURCES / "product-team.SKILL.md").read_bytes())
-        for extra in ("project-verification", "architecture-docs", "research-lab"):
+        for extra in ("project-verification", "architecture-docs", "research-lab", "design-quality"):
             skill = RESOURCES / f"{extra}.SKILL.md"
             if skill.is_file():
                 prefix = ".agents" if provider == "codex" else ".claude"

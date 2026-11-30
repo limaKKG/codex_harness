@@ -101,7 +101,7 @@ def package(output):
         entries.extend((path, path.relative_to(SOURCE)) for path in paths
                        if path.is_file() and "__pycache__" not in path.parts)
     entries.append((SKILL, Path("skills/product-team/SKILL.md")))
-    for name in ("project-verification", "architecture-docs", "research-lab"):
+    for name in ("project-verification", "architecture-docs", "research-lab", "design-quality"):
         entries.append((RESOURCES / f"{name}.SKILL.md", Path(f"skills/{name}/SKILL.md")))
     references = RESOURCES / "product-team" / "references"
     if references.is_dir():
