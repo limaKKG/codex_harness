@@ -1,0 +1,45 @@
+# Native orchestration
+
+Use the launcher from the original project root. Below, `team` means `./.codex-team/bin/team`. The ledger manages Git worktrees, task ownership, review and acceptance. The host manages the actual subagents and their live activity. Agent IDs supplied to the ledger should be the real IDs returned by the host. They are recorded identities, not authenticated identities or process heartbeats.
+
+## Start or resume
+
+Read `team list` first when continuing work. Use `team work show RUN` for the brief, pinned project guide, task graph, questions, input, sources and current checks. Resume the same native agents where the host supports it, or explicitly retry an interrupted task after stopping its prior owner. Never start the app-server controller to resume a native run.
+
+For new work, run `team work start --provider codex --brief 'the accepted scope and outcome'`. Use `--provider claude` in Claude Code. A committed Git baseline is required. Current uncommitted project instructions are pinned, while implementation starts from committed HEAD. Incorporate pre-existing code edits only with a deliberate snapshot agreed with the user.
+
+Write a plan in run scratch, then `team work plan RUN --file PLAN.json`. Use this schema.
+
+```json
+{"tasks":[{"id":"backend","role":"team_builder","title":"Implement the API contract","mode":"write","paths":["src/api"],"depends_on":[],"acceptance":["The specified valid and invalid requests return the agreed status and payload."]}]}
+```
+
+Use `mode: read` for research and analysis. Its `paths` identify relevant component guidance and may be empty. Roles identify remits, not an instruction to spawn the whole roster. Overlapping writers require an ordered dependency. After the first claim existing assignments are frozen. When research or user steering reveals additional work, use `team work plan RUN --file NEW_TASKS.json --extend`. Supply only new task IDs, with dependencies on the existing work where needed. The combined graph, ownership and task budget are validated, while existing submissions and reviews remain intact. Use `work repair` for a focused failed-check or audit repair.
+
+## Dispatch and handoff
+
+Spawn a named native subagent for a ready task. If the host returns an ID before the worker has its task packet, start it with the assignment to await that packet. Claim with `team work claim RUN TASK --agent HOST_ID`, then send the returned cwd, task, pinned/scoped guidance and relevant prior handoffs to that subagent. Include `--model ACTUAL_MODEL` only when known. The returned cwd is the sole writer workspace. Keep the absolute launcher path or use `team -C ORIGINAL_REPO` when calling the ledger from another cwd.
+
+Codex custom roles are `team_builder`, `team_reviewer`, `team_researcher`, `team_verifier`, `team_architect`, `team_product`, `team_designer`, `team_analyst` and `team_scientist`. When the host exposes a custom agent type, select it. When it exposes only named delegation, include the role instructions from `.codex/agents/ROLE.toml` in the delegated packet. Full-history forks may inherit the parent model. Select a different model only using the host's supported spawn mode.
+
+Claude uses the corresponding `team-builder` names from `.claude/agents/`. Ordinary subagents are sufficient. Do not require experimental Agent Teams or nested delegation. On hosts where delegation returns only after completion, let the worker claim using its exposed agent ID; otherwise use a unique task-scoped label and record that it is a label. The coordinator can reconcile its actual returned ID in a note. Report this limitation rather than inventing a live identity.
+
+Dispatch other ready tasks while work continues, up to the configured concurrency and actual host limit. Use native follow-up messages for substantive peer consultation. Stream leads return concise contracts and decisions; the coordinator routes them to affected workers. Persist significant context with `team work note RUN --agent HOST_ID --text TEXT`. Add `--question` for an unresolved user decision. Continue independent work and answer with `team answer RUN TEXT`, which records input in the same native run.
+
+## Review and integrate
+
+After a worker returns evidence, run `team work submit RUN TASK --agent HOST_ID --summary TEXT`. This seals the allowed changes and returns a candidate commit, submission token and clean review cwd. Subsequent edits to the writer workspace cannot change this candidate.
+
+Spawn an independent reviewer with the acceptance criteria, base and candidate commits, review cwd, token and relevant evidence. After inspecting the real candidate, record `team work review RUN TASK --agent REVIEWER_ID --submission TOKEN --verdict pass --evidence TEXT`. Use `revise` for demonstrated defects or unmet acceptance. The author cannot approve its own submission. A resubmission invalidates previous reviews.
+
+Run `team work integrate RUN TASK` only after review passes. The command serializes integration. If a merge conflicts, stop the old writer, run `team work retry RUN TASK --agent COORDINATOR`, claim again and reconstruct the change against the current delivery commit. Review the new submission. Do not resolve conflicts in the user's checkout. Task dependencies become ready after successful integration.
+
+## Verify, repair and deliver
+
+Configure the project's actual checks in `.codex-team/team.toml`. After all tasks integrate, run `team work check RUN`. It executes those argv commands in a fresh snapshot and returns logs, the retained `audit_cwd` and exit 1 on failure. Include dependency setup when the checks need it. Generated ignored build outputs remain in that snapshot and are hashed with its files for the final audit. Write runs cannot complete without executable configured checks. These commands run under the caller's environment and permissions; choose the project's trusted development commands.
+
+For a demonstrated failure, run `team work repair RUN TASK --agent COORDINATOR --reason TEXT`. It appends a scoped repair task within the same run and enforces the revision budget. Claim, implement, independently review, integrate, and rerun checks. A final audit can use the same repair path for an observed defect. If the budget is exhausted, report the evidence and remaining defect. Never downgrade acceptance to force success.
+
+Give a fresh auditor the exact checked SHA, returned audit snapshot, original acceptance, integration diff, read-task provenance, research packets and check receipts. Preserve the tested runtime files while auditing, and rerun `work check` if they change. Run `team work finish RUN --agent AUDITOR_ID --head CHECKED_SHA --evidence TEXT` only after that auditor accepts. The auditor must be independent of task authors and reviewers. Unresolved questions, failed checks, changed runtime files and stale SHA approvals block completion.
+
+Report the delivery branch, commit, evidence and any limitations. `team apply RUN` can fast-forward the original clean checkout when integration is requested. `team dashboard` shows the recorded task board and timeline. Use the host's subagent panel for live execution status and native usage details. The ledger does not infer token consumption from task status.

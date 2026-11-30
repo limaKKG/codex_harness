@@ -1,0 +1,844 @@
+import asyncio
+import contextlib
+import json
+import os
+import signal
+
+from . import TeamError
+from .codex import Codex, TransportError
+from .contracts import SCHEMAS, join_plan, validate, validate_lead, validate_path, validate_route
+from .git import Worktrees, dirty_paths, git_text, head, safe_scope
+from .guide import scoped_guides
+from .quality import QualityGate, compact_evidence
+from .scheduler import run_graph
+from .settings import ROLES, STREAMS, model_routes
+from .state import encode
+from .verification import QA_PLAN
+
+PHASE_SCHEMAS = {**SCHEMAS, "qa_plan": QA_PLAN}
+
+PHASES = {
+    "route": (
+        "Inspect the repository. Route the requested outcome into the minimum eligible streams. Set the top-level "
+        "terms of reference: observable acceptance, reversible assumptions and stream briefs. Use after only for real "
+        "stream dependencies. If explicit_streams is set, include exactly those streams. Include design when design_review is true. "
+        "Set council=true for material architectural, cross-functional, financial or product tradeoffs that benefit from dissent. "
+        "Set requires_regression=true when the request adds or changes observable behavior, including a bug fix. "
+        "When requested changes make durable project guidance obsolete and the brief allows documentation edits, "
+        "include a focused AGENTS.md update in the appropriate stream. "
+        "A narrow task should use one stream and skip council."
+    ),
+    "lead": (
+        "Turn the assigned brief into concrete tasks for the listed specialists in your stream. Write each task's acceptance "
+        "and repo-relative file/directory ownership. A read task can research, run read-only inspections, or report evidence. "
+        "A write task must create or change deliverables. Use stable lowercase task IDs. Use local IDs or known stream/task "
+        "IDs for precise dependencies. A stream-level after relationship already gates all tasks in that stream. "
+        "Split independent interfaces, experiments or modules into tasks with one owner each. Keep a narrow task together. "
+        "Assign explicit ownership for any in-scope AGENTS.md update. Preserve existing guidance that remains accurate. "
+        "When revising a plan, preserve valid IDs and follow the specified graph or council corrections."
+    ),
+    "challenge": (
+        "Inspect the peer proposals independently. Identify the strongest specific objection or untested assumption, the cost "
+        "of accepting it, and what evidence would change your recommendation. Consider interfaces, financial consequences, "
+        "failure cases and execution risk where relevant. You may defend a dissenting position."
+    ),
+    "council": (
+        "Adjudicate the proposals and challenges as the accountable principal. Record each material decision with the "
+        "alternative considered and the reason for choosing. Preserve unresolved dissent. Give implementable constraints."
+    ),
+    "work": (
+        "Carry out the task in the assigned workspace. Use the terms of reference, peer evidence and latest user input. "
+        "For a write task, leave the finished files in the worktree and exercise the relevant checks. "
+        "For a read task, return the research or validation result in summary and evidence. In artifacts list actual "
+        "repo-relative output files for the user to inspect. Use blocked only for an obstacle you could not resolve."
+    ),
+    "review": (
+        "Independently inspect the sealed candidate commit and compare it to acceptance. Read the diff from baseline to "
+        "candidate_commit and exercise the highest-risk behavior. Return revise only for actionable blocking findings, with "
+        "locations and reproduction evidence. Return pass when acceptance is satisfied with the evidence available."
+    ),
+    "qa_plan": (
+        "Design independent executable acceptance probes from the brief and task contracts. Your checkout is the original "
+        "baseline. Do not seek implementation drafts or use worktrees outside this checkout. Supply 1–4 focused checks as "
+        "argument vectors with stable IDs, concrete criteria and responsible stream/task IDs. Use tools available in the "
+        "repository and language runtime. The controller will run each argv with a read-only checkout, scratch TMPDIR "
+        "and no network. Avoid installation, cache writes in the checkout and copying project code into the check. "
+        "For an expected behavior change, use a regression probe. Only after observing the specified old behavior or "
+        "absence of the requested feature print the exact standalone line CODEX_TEAM_REGRESSION and exit 1. Infrastructure, "
+        "syntax, dependency and sandbox errors must retain their own failure without that marker. Return exit 0 without "
+        "the marker on success. For behavior that should be preserved, use an invariant probe which exits 0 on success. "
+        "Use assertion cases and exercise real entry points. When baseline_feedback is present, fix only the probe "
+        "design in response to that original-baseline evidence."
+    ),
+    "audit": (
+        "Act as an independent skeptical release evaluator. Inspect the exact candidate commit and brief. Challenge coverage, "
+        "normal entry points, failure modes, evidence quality and any mismatch between the sealed QA probes and acceptance. "
+        "Report reproducible blockers with locations and the affected task or criterion. Return pass only when the evidence "
+        "supports delivery. The writer's self-assessment is intentionally absent."
+    ),
+    "repair": (
+        "Diagnose failed verification using the actual receipts and candidate diff. Assign corrections to the smallest "
+        "necessary set of existing writable task owners. Give each one a precise change to make within its existing paths "
+        "and the scenario to recheck. Leave frozen QA checks unchanged."
+    ),
+    "delivery": (
+        "Inspect the integrated branch and acceptance evidence against the original request. Base your decision on "
+        "observable results, review outcomes and actual checks. Use incomplete for missing required outcomes. "
+        "Report specific remaining work and point to artifacts. Do not claim configured checks ran if the list is empty."
+    ),
+}
+
+
+class NeedsInput(Exception):
+    def __init__(self, actor, questions):
+        self.questions = [{"actor": actor, **question} for question in questions]
+
+
+def require_ready(results):
+    questions = [question for result in results if isinstance(result, NeedsInput) for question in result.questions]
+    if questions:
+        raise NeedsInputBatch(questions)
+    for result in results:
+        if isinstance(result, BaseException):
+            raise result
+    return results
+
+
+class NeedsInputBatch(NeedsInput):
+    def __init__(self, questions):
+        self.questions = questions
+
+
+def compact(result):
+    return {k: v for k, v in result.items() if k not in {"questions", "tasks"}}
+
+
+class Runner:
+    def __init__(self, state, repo):
+        self.state = state
+        self.repo = repo
+        self.settings = state.get("settings")
+        self.options = self.settings["run"]
+        self.request = state.get("request")
+        self.trees = Worktrees(repo, state)
+        self.addresses = ["director"]
+        self.tasks = {}
+        self.route = {}
+        self.decisions = {}
+        self.client = None
+        self.quality = self.options.get("quality", "standard")
+        self.turn_slots = asyncio.Semaphore(self.options["parallel"])
+        self.integration_lock = asyncio.Lock()
+
+    def phase(self, name):
+        if self.state.get("phase") != name:
+            self.state.set("phase", name)
+            self.state.event("phase", phase=name)
+
+    async def run(self):
+        retry_blockers = self.state.get("status") == "failed"
+        self.retry_blockers = retry_blockers
+        self.state.set("status", "running")
+        self.state.event("run_started", binary=self.state.get("binary").rsplit("/", 1)[-1])
+        try:
+            for attempt in range(2):
+                try:
+                    self.trees.start()
+                    async with Codex(self.state.get("binary"), self.repo, self.state, self.options) as client:
+                        self.client = client
+                        client.routes = model_routes(self.settings, await client.catalog())
+                        self.state.set("model_routes", client.routes)
+                        await self.deliver()
+                    break
+                except TransportError:
+                    if attempt:
+                        raise
+                    self.state.event("transport_retry")
+                    self.addresses = ["director"]
+        except NeedsInput as exc:
+            self.state.set("pending", exc.questions)
+            self.state.set("status", "waiting")
+            self.state.event("waiting", questions=len(exc.questions))
+            return
+        except (TeamError, TimeoutError, OSError) as exc:
+            reason = str(exc) or "A Codex turn exceeded the configured timeout."
+            self.state.set("status", "failed")
+            self.state.set("error", reason)
+            self.state.event("run_failed", reason=type(exc).__name__)
+            return
+        except asyncio.CancelledError:
+            self.state.set("status", "paused")
+            self.state.event("run_paused")
+            raise
+        self.state.set("pending", [])
+        self.state.set("status", "complete")
+        self.state.event("run_complete", head=self.state.get("head"))
+
+    async def ask(self, phase, key, actor, role, cwd, context, *, writable=False, tier=None, validator=None):
+        clarification = 0
+        followup = {}
+        while True:
+            step = f"{key}@{clarification}"
+            result = await self.call(phase, step, actor, role, cwd, {**context, **followup},
+                                     writable, tier, validator)
+            if not result["questions"]:
+                return result
+            checkpoint = self.state.step(step)
+            replies = self.state.inputs(checkpoint["input_cursor"])
+            if not any(reply["kind"] == "answer" for reply in replies):
+                raise NeedsInput(actor, result["questions"][:3])
+            followup = {"previous_questions": result["questions"], "answers_to_checkpoint": replies}
+            clarification += 1
+
+    async def call(self, phase, step, actor, role, cwd, context, writable, tier, validator):
+        checkpoint = self.state.step(step)
+        if checkpoint.get("status") == "complete":
+            result = checkpoint["result"]
+            blocked = result.get("status") == "blocked" or result.get("verdict") == "blocked"
+            if not self.retry_blockers or not blocked or result["questions"]:
+                return result
+            checkpoint = {"status": "retrying"}
+        updates = self.state.inputs()
+        if "input_cursor" not in checkpoint:
+            checkpoint["input_cursor"] = updates[-1]["seq"] if updates else 0
+            self.state.save_step(step, checkpoint)
+        error = checkpoint.get("validation_error")
+        for _ in range(2):
+            addresses = [] if phase in {"qa_plan", "audit"} else self.addresses
+            inputs = {
+                "request": self.request["brief"],
+                "user_updates": updates[-16:],
+                "assigned_phase": phase,
+                "team_address": actor,
+                "team_addresses": addresses,
+                "mail": self.state.inbox(actor) if addresses else [],
+                **{key: value for key, value in context.items() if key != "scoped_guides"},
+            }
+            instruction = (
+                f"{PHASES[phase]}\nUse only necessary context and cite sources or exact local evidence. "
+                "When you can proceed on a reversible assumption, record it and continue. A question must "
+                "name the decision, why it blocks and meaningful options where possible. "
+                "If you must ask, include your best partial output in the other fields. "
+                "Return only the requested JSON object.\n"
+            )
+            if error:
+                instruction += f"Correct the previous contract error: {error}\n"
+            async with self.turn_slots:
+                raw = await self.client.turn(
+                    actor=actor, role=role, cwd=cwd, tier=tier or ROLES[role]["tier"],
+                    step=step, prompt=instruction + encode(inputs), schema=PHASE_SCHEMAS[phase],
+                    writable=writable, addresses=addresses, scoped_guides=context.get("scoped_guides", ()),
+                )
+            try:
+                data = json.loads(raw)
+                validate(data, PHASE_SCHEMAS[phase])
+                if validator and not data["questions"]:
+                    validator(data)
+            except (ValueError, TeamError) as exc:
+                error = str(exc)[:600]
+                self.state.save_step(step, dict(self.state.step(step), status="invalid", validation_error=error))
+                self.state.event("contract_retry", actor, step=step)
+            else:
+                self.state.save_step(step, dict(self.state.step(step), status="complete", result=data))
+                self.state.event("handoff", actor, step=step, phase=phase, questions=len(data["questions"]))
+                return data
+        raise TeamError(f"{actor} could not satisfy the {phase} contract: {error}")
+
+    async def parallel(self, calls):
+        semaphore = asyncio.Semaphore(self.options["parallel"])
+
+        async def bounded(call):
+            async with semaphore:
+                return await call()
+
+        return await asyncio.gather(*(bounded(call) for call in calls), return_exceptions=True)
+
+    async def plan(self):
+        self.phase("routing")
+        cwd = self.trees.integration
+        allowed = self.request["allowed"]
+        explicit = self.request["explicit"]
+        design_review = self.request["design_review"]
+        catalog = {name: STREAMS[name]["description"] for name in allowed}
+
+        def route_check(result):
+            validate_route(result, allowed, explicit)
+            if design_review and "design" not in {stream["name"] for stream in result["streams"]}:
+                raise TeamError("Include the design stream for requested artifact review")
+
+        self.route = await self.ask("route", "route", "director", "director", cwd, {
+            "eligible_streams": catalog, "explicit_streams": explicit,
+            "planning_only": self.request["plan"], "design_review": design_review,
+            "quality": self.quality, "configured_checks": self.options["checks"],
+        }, tier="fast" if 0 < len(explicit) <= 2 or len(allowed) == 1 else "standard", validator=route_check)
+        by_name = {entry["name"]: entry for entry in self.route["streams"]}
+        names = list(by_name)
+        self.state.set("active_streams", names)
+        self.state.set("terms", self.route)
+        self.addresses += [f"lead/{name}" for name in names]
+        self.phase("stream briefs")
+
+        async def lead(name, revised=False, correction=None):
+            def lead_check(result):
+                validate_lead(result, name, self.request["plan"])
+                if name == "design" and design_review and all(task["mode"] != "write" for task in result["tasks"]):
+                    raise TeamError("Design review requires a task that produces a reviewable artifact")
+
+            suffix = "/graph-repair" if correction else "/revised" if revised else ""
+            return await self.ask("lead", f"lead/{name}{suffix}",
+                                  f"lead/{name}", STREAMS[name]["lead"], cwd, {
+                "terms": self.route, "stream": by_name[name], "planning_only": self.request["plan"],
+                "specialists": {role: ROLES[role]["brief"] for role in STREAMS[name]["specialists"]},
+                "design_review": design_review and name == "design",
+                "council_decision": self.decisions if revised else {},
+                "graph_correction": correction,
+            }, validator=lead_check)
+
+        proposals = dict(zip(names, require_ready(await self.parallel(
+            [lambda name=name: lead(name) for name in names]))))
+        if self.request["council"] == "always" or (self.request["council"] == "auto" and self.route["council"]):
+            self.phase("council")
+            self.addresses.append("council")
+
+            async def challenge(name):
+                return await self.ask("challenge", f"challenge/{name}", f"lead/{name}",
+                                      STREAMS[name]["lead"], cwd, {"terms": self.route, "proposals": proposals})
+
+            challenges = dict(zip(names, require_ready(await self.parallel(
+                [lambda name=name: challenge(name) for name in names]))))
+            if len(names) == 1:
+                independent = await self.ask("challenge", "challenge/independent", "council",
+                                             "director", cwd, {"terms": self.route, "proposals": proposals},
+                                             tier="deep")
+                challenges["independent"] = independent
+            self.decisions = await self.ask("council", "council", "director", "director", cwd, {
+                "terms": self.route, "proposals": proposals, "challenges": challenges,
+            }, tier="deep")
+            self.state.set("decisions", self.decisions)
+            self.state.set("consultation", {"proposals": proposals, "challenges": challenges})
+            proposals = dict(zip(names, require_ready(await self.parallel(
+                [lambda name=name: lead(name, revised=True) for name in names]))))
+        try:
+            self.tasks = join_plan(self.route, proposals, self.options["max_tasks"])
+        except TeamError as exc:
+            if not str(exc).startswith(("Unknown dependency", "Cyclic dependencies")):
+                raise
+            correction = {"error": str(exc), "proposed_tasks": {
+                name: [{"id": item["id"], "depends_on": item["depends_on"]} for item in plans["tasks"]]
+                for name, plans in proposals.items()
+            }}
+            proposals = dict(zip(names, require_ready(await self.parallel([
+                lambda name=name: lead(name, revised=bool(self.decisions), correction=correction) for name in names
+            ]))))
+            self.tasks = join_plan(self.route, proposals, self.options["max_tasks"])
+        self.state.set("plan", self.tasks)
+        self.addresses += list(self.tasks)
+
+    def work_context(self, task, extra):
+        return {
+            "terms": compact(self.route),
+            "council": compact(self.decisions),
+            "task": task,
+            "dependency_handoffs": {dep: self.state.get(f"done/{dep}") for dep in task["depends_on"]},
+            **extra,
+        }
+
+    def verify_work(self, cwd, data):
+        if not data["summary"].strip():
+            raise TeamError("Summarize the work or blocker")
+        safe_scope(cwd, data["artifacts"])
+        for artifact in data["artifacts"]:
+            if not (cwd / artifact).is_file():
+                raise TeamError(f"Reported artifact does not exist: {artifact}")
+
+    @staticmethod
+    def verify_review(result):
+        field = "evidence" if result["verdict"] == "pass" else "findings"
+        if not any(item.strip() for item in result[field]):
+            raise TeamError(f"Independent review needs concrete {field} for its verdict")
+
+    async def candidate(self, task, integration_base, suffix="main", extra=None):
+        task_id = task["id"]
+        extra = extra or {}
+        actor = task_id if suffix == "main" else f"{suffix}/{task_id}"
+        prefix = f"candidate/{task_id}/{suffix}"
+        if packet := self.state.get(prefix):
+            return packet
+        base = self.state.get(prefix + "/base")
+        if not base:
+            base = integration_base
+            self.state.set(prefix + "/base", base)
+        context = {**self.work_context(task, extra), "scoped_guides": scoped_guides(self.repo, base, task["paths"])}
+        if task["mode"] == "read":
+            cwd = self.trees.snapshot(base)
+            result = await self.ask("work", f"{prefix}/work", actor, task["role"], cwd,
+                                    context, validator=lambda data: self.verify_work(cwd, data))
+            self.check_done(task_id, result)
+            packet = {"result": result, "commit": None, "review": None, "observed_head": base}
+            self.state.set(prefix, packet)
+            return packet
+
+        cwd = self.trees.worker(task_id, base, suffix)
+        self.addresses = list(dict.fromkeys([*self.addresses, actor]))
+        safe_scope(cwd, task["paths"])
+        accepted_key = prefix + "/accepted"
+        accepted = self.state.get(accepted_key)
+        feedback = []
+        if not accepted or "sealed" not in accepted:
+            for revision in range(self.options["max_revisions"] + 1):
+                deep_retry = self.quality == "max" and revision >= 2
+                tier = "deep" if deep_retry else "standard" if revision else None
+                result = await self.ask("work", f"{prefix}/work/{revision}", actor, task["role"], cwd,
+                                        {**context, "review_feedback": feedback}, writable=True,
+                                        tier=tier,
+                                        validator=lambda data: self.verify_work(cwd, data))
+                self.check_done(task_id, result)
+                sealed_key = f"{prefix}/sealed/{revision}"
+                sealed = self.state.get(sealed_key)
+                if not sealed:
+                    try:
+                        message = f"Team {self.state.run_id} {task_id} {suffix}"
+                        if accepted and "sealed" not in accepted and head(cwd) != base:
+                            sealed = self.trees.recover_legacy_commit(cwd, task["paths"], base, message)
+                        else:
+                            sealed = self.trees.seal(cwd, task["paths"], base, message)
+                    except TeamError as exc:
+                        if head(cwd) != base:
+                            raise
+                        feedback = [str(exc)]
+                        continue
+                    self.state.set(sealed_key, sealed)
+                    self.state.event("candidate_sealed", actor, head=sealed, base=base)
+                review_cwd = self.trees.snapshot(sealed)
+                reviewer = f"review/{actor}/{sealed[:12]}"
+                self.addresses = list(dict.fromkeys([*self.addresses, reviewer]))
+                changed = git_text(review_cwd, "diff", "--name-only", base, sealed).splitlines()
+                review = await self.ask("review", f"{prefix}/review/{revision}/{sealed}", reviewer,
+                                        STREAMS[task["stream"]]["lead"], review_cwd, {
+                    **context, "changed_paths": changed, "baseline": base, "candidate_commit": sealed,
+                }, tier="deep" if deep_retry else None,
+                    validator=self.verify_review if self.quality == "max" else None)
+                if review["verdict"] == "pass":
+                    accepted = {"result": result, "review": review, "sealed": sealed}
+                    self.state.set(accepted_key, accepted)
+                    break
+                feedback = review["findings"] or ["Review could not establish the required acceptance evidence."]
+                if review["verdict"] == "blocked":
+                    break
+                self.state.event("revision_requested", reviewer, task=task_id, revision=revision + 1)
+        if not accepted:
+            raise TeamError(f"{task_id} did not pass review. " + " ".join(feedback)[:900])
+        packet = {**accepted, "commit": accepted["sealed"] if accepted["sealed"] != base else None}
+        self.state.set(prefix, packet)
+        return packet
+
+    @staticmethod
+    def check_done(task_id, result):
+        if result["status"] == "blocked":
+            raise TeamError(f"{task_id} is blocked: {result['summary'][:600]}")
+
+    async def integrate(self, task, packet, suffix="reconcile"):
+        prior = packet
+        for attempt in range(3):
+            async with self.integration_lock:
+                commit = packet["commit"]
+                if not commit or self.trees.integrate(commit):
+                    self.state.event("task_integrated", task["id"], commit=commit,
+                                     head=head(self.trees.integration))
+                    return packet
+                current = head(self.trees.integration)
+            self.state.event("merge_conflict", task["id"], commit=commit, head=current)
+            if attempt < 2:
+                packet = await self.candidate(task, current, f"{suffix}-{current[:12]}", {
+                    "reconcile_commit": prior["commit"],
+                    "reconcile_instructions": "Inspect the prior commit with git show and reapply its intent on the current base.",
+                })
+        raise TeamError(f"Unable to integrate {task['id']} after two reconciliations")
+
+    async def execute(self):
+        self.phase("execution")
+        statuses = self.state.get("task_status", {})
+        completed = {key for key in self.tasks if self.state.get(f"done/{key}")}
+
+        async def run_task(task):
+            task_id = task["id"]
+            base = head(self.trees.integration)
+            statuses[task_id] = "running"
+            self.state.event("task_start", task_id, role=task["role"], mode=task["mode"], base=base)
+            self.state.set("task_status", statuses)
+            try:
+                packet = await self.integrate(task, await self.candidate(task, base))
+            except NeedsInput:
+                statuses[task_id] = "waiting"
+                raise
+            except Exception as exc:
+                statuses[task_id] = "failed"
+                self.state.event("task_failed", task_id, reason=type(exc).__name__)
+                raise
+            else:
+                self.state.set(f"done/{task_id}", packet)
+                statuses[task_id] = "complete"
+                return packet
+            finally:
+                self.state.set("task_status", statuses)
+
+        outcomes = await run_graph(self.tasks, completed, self.options["parallel"], run_task)
+        require_ready(list(outcomes.values()))
+        if any(not self.state.get(f"done/{task_id}") for task_id in self.tasks):
+            raise TeamError("Task graph still has incomplete dependencies")
+
+    def artifacts(self, stream=None):
+        workspace = self.trees.integration
+        paths = set()
+        for task_id, task in self.tasks.items():
+            if stream and task["stream"] != stream:
+                continue
+            packet = self.state.get(f"done/{task_id}") or {}
+            paths.update(packet.get("result", {}).get("artifacts", []))
+        found = []
+        for name in sorted(paths):
+            validate_path(name)
+            path = (workspace / name).resolve()
+            if path.is_relative_to(workspace) and path.is_file():
+                found.append({"name": name, "path": str(path)})
+        if not stream:
+            self.state.set("artifacts", found)
+        return found
+
+    async def design_gate(self):
+        if not self.request["design_review"]:
+            return
+        self.phase("design review")
+        writers = [task for task in self.tasks.values() if task["stream"] == "design" and task["mode"] == "write"]
+        gate = self.state.get("design_gate")
+        if gate is None:
+            inputs = self.state.inputs()
+            gate = {"cursor": inputs[-1]["seq"] if inputs else 0, "revision": 0, "approved": False}
+            self.state.set("design_gate", gate)
+        while not gate["approved"]:
+            self.artifacts()
+            files = self.artifacts("design")
+            answers = [item for item in self.state.inputs(gate["cursor"]) if item["kind"] == "answer"]
+            if not answers:
+                if not files:
+                    raise TeamError("The design stream did not produce an inspectable file for the requested review.")
+                previews = ", ".join(item["path"] for item in files)
+                raise NeedsInput("lead/design", [{
+                    "prompt": "Review the design deliverables. Reply 'approve' or give the changes you want.",
+                    "why": previews, "options": ["approve"],
+                }])
+            response = answers[-1]
+            if response["body"].strip().casefold() == "approve":
+                gate["approved"] = True
+                gate["head"] = head(self.trees.integration)
+                self.state.set("design_gate", gate)
+                self.state.event("design_approved", "human")
+                return
+            revision = gate["revision"] + 1
+            for task in writers:
+                packet = await self.candidate(task, head(self.trees.integration), f"design-{revision}", {
+                    "design_feedback": response["body"],
+                })
+                self.state.set(f"done/{task['id']}", await self.integrate(task, packet, f"design-reconcile-{revision}"))
+            gate = {"cursor": response["seq"], "revision": revision, "approved": False}
+            self.state.set("design_gate", gate)
+            self.state.event("design_revised", "lead/design", revision=revision)
+
+    async def commands(self, kind, revision):
+        cwd = self.trees.integration
+        baseline = head(cwd)
+        commands = self.options[kind]
+        results = []
+        for index, argv in enumerate(commands, 1):
+            key = f"{kind}/{revision}/{index}"
+            checkpoint = self.state.get(key)
+            if (checkpoint and checkpoint["status"] == "done"
+                    and (kind == "release" or (checkpoint.get("head") == baseline and checkpoint["exit"] == 0))):
+                if kind == "release" and checkpoint.get("head") != baseline:
+                    raise TeamError("Saved release receipt belongs to a different commit")
+                results.append(checkpoint)
+                if kind == "release" and checkpoint["exit"]:
+                    break
+                continue
+            if kind == "release" and checkpoint:
+                raise TeamError("A release command was interrupted. Inspect its external effects before starting another release.")
+            log = self.state.path / "logs" / f"{kind}-{revision}-{index}-{baseline[:12]}.log"
+            log.parent.mkdir(exist_ok=True)
+            self.state.set(key, {"status": "running"})
+            self.state.event("command_start", kind, index=index, revision=revision)
+            command = argv
+            if kind == "checks":
+                command = self.check_command(cwd, argv)
+            try:
+                with log.open("wb") as output:
+                    process = await asyncio.create_subprocess_exec(
+                        *command, cwd=cwd, stdout=output, stderr=asyncio.subprocess.STDOUT, start_new_session=True,
+                    )
+                    try:
+                        code = await asyncio.wait_for(process.wait(), self.options["check_timeout"])
+                    except (TimeoutError, asyncio.CancelledError) as exc:
+                        with contextlib.suppress(ProcessLookupError):
+                            os.killpg(process.pid, signal.SIGKILL)
+                        await process.wait()
+                        if isinstance(exc, asyncio.CancelledError):
+                            raise
+                        code = 124
+            except OSError as exc:
+                log.write_text(str(exc), encoding="utf-8")
+                code = 127
+            with log.open("rb") as output:
+                output.seek(max(0, log.stat().st_size - 4000))
+                tail = output.read().decode("utf-8", errors="replace")
+            checkpoint = {"status": "done", "exit": code, "argv": argv, "log": str(log), "tail": tail, "head": baseline}
+            self.state.set(key, checkpoint)
+            self.state.event("command_end", kind, index=index, revision=revision, exit_code=code)
+            results.append(checkpoint)
+            if kind == "release" and code:
+                break
+        if head(cwd) != baseline:
+            raise TeamError("Configured commands moved the delivery branch")
+        if changes := dirty_paths(cwd):
+            raise TeamError(f"Configured commands left changes in the delivery worktree: {', '.join(changes[:10])}")
+        return results
+
+    def check_command(self, cwd, argv):
+        sandbox = [self.state.get("binary"), "sandbox", "--include-managed-config", "-C", str(cwd)]
+        if self.options["shell_network"]:
+            sandbox.extend(["-P", "codex-team-check",
+                            "-c", 'permissions.codex-team-check.extends=":workspace"',
+                            "-c", "permissions.codex-team-check.network.enabled=true"])
+        else:
+            sandbox.extend(["-P", ":workspace"])
+        return [*sandbox, "--", *argv]
+
+    async def repair_delivery(self, rejected, feedback, targets):
+        writers = {key: task for key, task in self.tasks.items() if task["mode"] == "write"}
+        if not writers:
+            raise TeamError("Acceptance failed in a read-only run. See the result and check logs.")
+        exact_target = (len(targets) == 1
+                        and all(isinstance(item, dict) and item.get("targets") == targets for item in feedback))
+        if len(writers) == 1 or exact_target:
+            owner = next(iter(writers)) if len(writers) == 1 else targets[0]
+            selected = {owner: "Resolve the reported verification failures."}
+        else:
+            def validate(result):
+                ids = [item["task"] for item in result["targets"]]
+                if not ids or len(ids) != len(set(ids)) or set(ids) - writers.keys():
+                    raise TeamError("Name distinct existing writable tasks as repair targets")
+                if any(not item["instruction"].strip() for item in result["targets"]):
+                    raise TeamError("Each repair target needs a specific instruction")
+
+            result = await self.ask(
+                "repair", f"repair-plan/{rejected}", f"repair/triage/{rejected[:12]}", "quality_lead",
+                self.trees.snapshot(rejected),
+                {"terms": self.route, "failures": feedback, "probe_targets": targets, "writable_tasks": writers},
+                tier="deep" if self.quality == "max" else None, validator=validate,
+            )
+            selected = {item["task"]: item["instruction"] for item in result["targets"]}
+        tasks = {
+            key: {**task, "depends_on": [dep for dep in task["depends_on"] if dep in selected]}
+            for key, task in writers.items() if key in selected
+        }
+        self.state.event("repair_dispatched", head=rejected, targets=list(tasks))
+
+        async def repair(task):
+            key = f"repair/{rejected}/{task['id']}"
+            if saved := self.state.get(key):
+                return saved
+            packet = await self.candidate(task, head(self.trees.integration), f"fix-{rejected[:12]}", {
+                "failures": feedback, "repair_instruction": selected[task["id"]], "rejected_commit": rejected,
+            })
+            packet = await self.integrate(task, packet, f"fix-reconcile-{rejected[:12]}")
+            self.state.set(key, packet)
+            return packet
+
+        outcomes = await run_graph(tasks, (), self.options["parallel"], repair)
+        require_ready(list(outcomes.values()))
+        current = git_text(self.trees.integration, "rev-parse", "HEAD^{tree}")
+        if current == git_text(self.trees.integration, "rev-parse", f"{rejected}^{{tree}}"):
+            raise TeamError("The repair did not change the rejected tree. See verification findings and logs.")
+        await self.refresh_reads(tasks, rejected)
+
+    async def refresh_reads(self, repaired, rejected):
+        affected = set(repaired)
+        while downstream := {key for key, task in self.tasks.items()
+                             if key not in affected and affected.intersection(task["depends_on"])}:
+            affected.update(downstream)
+        commit = head(self.trees.integration)
+        reads = {key: task for key, task in self.tasks.items() if key in affected and task["mode"] == "read"}
+        tasks = {key: {**task, "depends_on": [dep for dep in task["depends_on"] if dep in reads]}
+                 for key, task in reads.items()}
+
+        async def refresh(task):
+            result = await self.candidate(task, commit, f"read-{commit[:12]}", {
+                "recheck_after_repair": rejected,
+            })
+            self.state.set(f"done/{task['id']}", result)
+
+        outcomes = await run_graph(tasks, (), self.options["parallel"], refresh)
+        require_ready(list(outcomes.values()))
+
+    async def deliver(self):
+        await self.plan()
+        quality = None
+        if self.quality == "max":
+            quality = QualityGate(self)
+            lanes, execution = await asyncio.gather(
+                quality.plan_lanes(), self.execute(), return_exceptions=True,
+            )
+            lane_results = lanes if isinstance(lanes, list) else [lanes]
+            require_ready([*lane_results, execution])
+            await quality.freeze(lane_results)
+        else:
+            await self.execute()
+        if pending := self.state.get("pending_repair"):
+            self.phase("delivery repair")
+            await self.repair_delivery(**pending)
+            self.state.set("pending_repair", None)
+        await self.design_gate()
+        rejected = self.state.get("rejected_candidates", [])
+        while True:
+            gate = self.state.get("design_gate") or {}
+            if gate.get("approved") and gate.get("head") and self.design_changed(gate["head"]):
+                inputs = self.state.inputs()
+                self.state.set("design_gate", {**gate, "approved": False,
+                                               "cursor": inputs[-1]["seq"] if inputs else 0})
+                await self.design_gate()
+            self.phase("verification")
+            candidate = head(self.trees.integration)
+            release_head = self.state.get("release_head")
+            if release_head and release_head != candidate:
+                raise TeamError("The delivery commit changed after release was started")
+            revision = rejected.index(candidate) if candidate in rejected else len(rejected)
+            checks = [] if self.request["plan"] else await self.commands("checks", revision)
+            feedback = [check for check in checks if check["exit"]]
+            qa_results = require_ready(await quality.test(candidate)) if quality else []
+            qa_failures = [compact_evidence(check, output=True) for lane in qa_results for check in lane["checks"]
+                           if check["verdict"] != "pass"]
+            feedback.extend(qa_failures)
+            targets = sorted({target for failure in qa_failures for target in failure["targets"]})
+            frozen = self.state.get("qa_frozen") or {}
+            proof = {"head": candidate, "digest": frozen.get("digest"), "lanes": qa_results,
+                     "configured_checks": checks, "audit": None}
+            self.save_verification(proof, frozen)
+            unavailable = [failure for failure in qa_failures if failure["status"] != "completed"]
+            if unavailable:
+                logs = ", ".join(item["log"] for item in unavailable[:3])
+                raise TeamError(f"Independent QA could not execute its checks. Inspect the receipts at {logs}")
+            key = candidate + ("/" + frozen["digest"] if frozen else "")
+            snapshot = self.trees.snapshot(candidate)
+            if quality and not feedback:
+                audit = await self.ask("audit", f"audit/{key}", f"qa/audit/{candidate[:12]}", "quality_lead",
+                                       snapshot, {
+                    "terms": self.route, "tasks": self.tasks, "candidate_commit": candidate,
+                    "base_commit": self.trees.base, "configured_checks": checks,
+                    "read_handoffs": {task_id: self.state.get(f"done/{task_id}")
+                                      for task_id, task in self.tasks.items() if task["mode"] == "read"},
+                    "qa_plan": [{"lane": lane["lane"], "checks": lane["checks"]} for lane in frozen["lanes"]],
+                    "qa_evidence": [{**lane, "checks": [compact_evidence(c) for c in lane["checks"]]}
+                                    for lane in qa_results],
+                }, tier="deep", validator=self.verify_review)
+                proof["audit"] = audit
+                self.save_verification(proof, frozen)
+                self.state.event("qa_audit", "qa/audit", head=candidate, verdict=audit["verdict"])
+                if audit["verdict"] != "pass":
+                    feedback.extend(audit["findings"] or ["Independent audit did not confirm acceptance."])
+            if not feedback:
+                result = await self.ask("delivery", f"delivery/{key}", "director", "director", snapshot, {
+                    "terms": self.route, "council": self.decisions,
+                    "tasks": {task_id: self.state.get(f"done/{task_id}") for task_id in self.tasks},
+                    "artifacts": self.artifacts(), "configured_checks": checks,
+                    "diff_stat": git_text(snapshot, "diff", "--stat", self.trees.base, candidate),
+                    "candidate_commit": candidate, "verification_audit": proof["audit"],
+                    "qa_checks_passed": sum(len(lane["checks"]) for lane in qa_results),
+                    "planning_only": self.request["plan"],
+                }, tier="fast" if checks and len(self.tasks) == 1 and not self.decisions else None)
+                self.state.set("result", result)
+                if result["verdict"] == "pass":
+                    break
+                feedback = result["remaining"] or [result["summary"]]
+            if revision >= self.options["max_revisions"]:
+                raise TeamError("Delivery acceptance failed after the configured revisions. See the worktrees and logs.")
+            if candidate not in rejected:
+                rejected.append(candidate)
+                self.state.set("rejected_candidates", rejected)
+            self.state.event("verification_rejected", head=candidate, failures=len(feedback))
+            self.phase("delivery repair")
+            pending = {"rejected": candidate, "feedback": feedback, "targets": targets}
+            self.state.set("pending_repair", pending)
+            await self.repair_delivery(**pending)
+            self.state.set("pending_repair", None)
+        if head(self.trees.integration) != candidate or dirty_paths(self.trees.integration):
+            raise TeamError("The worktree changed after verification. Inspect it before delivery or release.")
+        self.state.set("head", candidate)
+        if self.request["release"]:
+            self.phase("release")
+            self.state.set("release_head", candidate)
+            results = await self.commands("release", 0)
+            if any(command["exit"] for command in results):
+                raise TeamError("Release command failed. Inspect its log and external effects before starting another release.")
+        self.phase("complete")
+        self.write_report()
+
+    def save_verification(self, proof, frozen):
+        if self.quality == "max":
+            directory = self.state.path / "verification"
+            directory.mkdir(exist_ok=True)
+            report = directory / (proof["head"] + ".json")
+            pending = report.with_suffix(".tmp")
+            pending.write_text(json.dumps({**proof, "frozen_plan": frozen}, indent=2, ensure_ascii=False) + "\n",
+                               encoding="utf-8")
+            pending.replace(report)
+            proof["report"] = str(report)
+        self.state.set("verification", proof)
+
+    def design_changed(self, baseline):
+        paths = {path for task in self.tasks.values() if task["stream"] == "design" for path in task["paths"]}
+        if not paths:
+            return False
+        return bool(git_text(self.trees.integration, "--literal-pathspecs", "diff", "--name-only", baseline,
+                             "HEAD", "--", *sorted(paths)))
+
+    def write_report(self):
+        result = self.state.get("result")
+        lines = [
+            "# Delivery", "", result["summary"], "",
+            f"Branch: `{self.trees.branch}`  ",
+            f"Commit: `{self.state.get('head')}`", "",
+            "## Acceptance", "", *[f"- {item}" for item in self.route["acceptance"]], "",
+        ]
+        if guide := self.state.get("project_guide"):
+            lines.extend([f"Project guide `{guide['path']}` at SHA-256 `{guide['sha256']}`.", ""])
+        if self.quality == "max":
+            proof = self.state.get("verification") or {}
+            lines.extend(["## Independent verification", "", f"Verified commit `{proof['head']}`.", ""])
+            for lane in proof["lanes"]:
+                for check in lane["checks"]:
+                    lines.append(f"- {lane['lane']}/{check['id']} · {check['verdict']} · {check['criterion']}")
+            audit = proof.get("audit") or {}
+            lines.extend(["", *[f"- {item}" for item in audit.get("evidence", [])], ""])
+            if report := proof.get("report"):
+                lines.extend([f"Verification record `{report}`.", ""])
+        for title, items in (
+            ("Evidence", result["evidence"]), ("Assumptions", self.route["assumptions"]),
+            ("Decisions", self.decisions.get("decisions", [])),
+            ("Open risks", self.decisions.get("unresolved_risks", []) + result["remaining"]),
+            ("Artifacts", [item["name"] for item in self.artifacts()]),
+        ):
+            if items:
+                lines.extend([f"## {title}", "", *[f"- {item}" for item in items], ""])
+        for task_id in self.tasks:
+            packet = self.state.get(f"done/{task_id}")
+            lines.extend([f"## {task_id}", "", packet["result"]["summary"], "",
+                          *[f"- {item}" for item in packet["result"]["evidence"]], ""])
+            if packet["review"]:
+                lines.extend(["Review evidence", "", *[f"- {item}" for item in packet["review"]["evidence"]], ""])
+        if consultation := self.state.get("consultation"):
+            lines.extend(["## Consultation", ""])
+            for actor, challenge in consultation["challenges"].items():
+                lines.extend([f"### {actor}", "", challenge["recommendation"], "",
+                              *[f"- {item}" for item in challenge["objections"]], "",
+                              *[f"- {item}" for item in challenge["evidence"]], ""])
+        report = self.state.path / "delivery.md"
+        report.write_text("\n".join(lines), encoding="utf-8")
+        self.state.set("report", str(report))

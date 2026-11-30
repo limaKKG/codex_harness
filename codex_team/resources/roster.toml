@@ -1,0 +1,269 @@
+[streams.product]
+lead = "product_lead"
+specialists = ["market_researcher", "product_analyst"]
+description = "Customer discovery, market sizing, product strategy, requirements and prioritization."
+
+[streams.growth]
+lead = "gtm_lead"
+specialists = ["growth_specialist", "sales_specialist"]
+description = "Positioning, pricing experiments, acquisition, sales motion, funnels and customer success."
+
+[streams.business]
+lead = "strategy_lead"
+specialists = ["finance_analyst", "operations_analyst"]
+description = "Company strategy, unit economics, cash/runway and operating model."
+
+[streams.design]
+lead = "design_lead"
+specialists = ["ux_researcher", "ui_designer", "accessibility_specialist"]
+description = "UX research, interaction and visual design, mobile and web prototypes, accessibility."
+
+[streams.architecture]
+lead = "principal_architect"
+specialists = ["systems_analyst", "integration_architect"]
+description = "System design, requirements analysis, API contracts, cross-stream dependencies and ADRs."
+
+[streams.backend]
+lead = "backend_lead"
+specialists = ["backend_engineer", "database_engineer"]
+description = "Services, APIs, persistence, concurrency, integrations and migrations."
+
+[streams.web]
+lead = "web_lead"
+specialists = ["web_engineer"]
+description = "Web frontend implementation, rendering, performance, responsive behavior and browser verification."
+
+[streams.mobile]
+lead = "mobile_lead"
+specialists = ["mobile_engineer"]
+description = "Native or cross-platform mobile engineering, device behavior, builds and distribution preparation."
+
+[streams.ml]
+lead = "ml_lead"
+specialists = ["ml_engineer", "data_engineer"]
+description = "ML systems, datasets, offline evaluations, LLM quality, inference and monitoring."
+
+[streams.math]
+lead = "quant_lead"
+specialists = ["mathematician", "optimization_engineer"]
+description = "Formal reasoning, statistics, experiments, numerical methods and algorithm optimization."
+
+[streams.platform]
+lead = "platform_lead"
+specialists = ["devops_engineer", "sre"]
+description = "Local environments, CI/CD, infrastructure, deployment, observability, incident response and rollback."
+
+[streams.security]
+lead = "security_lead"
+specialists = ["security_engineer"]
+description = "Threat models, access control, supply chain, security validation and privacy engineering."
+
+[streams.quality]
+lead = "quality_lead"
+specialists = ["qa_engineer", "technical_writer"]
+description = "Independent acceptance, reproducible tests, release readiness and operator/developer documentation."
+
+[streams.legal]
+lead = "legal_lead"
+specialists = ["legal_researcher"]
+description = "Jurisdiction-specific legal and licensing research, privacy obligations and contractual issues."
+
+[roles.director]
+tier = "standard"
+playbook = "coordination"
+brief = "Act as the accountable delivery director. Route narrowly, own the final terms of reference and make completion criteria verifiable."
+
+[roles.product_lead]
+tier = "standard"
+playbook = "discovery"
+brief = "Act as a principal product manager. Frame the customer problem, success metric and decision, then commission only the evidence needed."
+
+[roles.market_researcher]
+tier = "fast"
+playbook = "discovery"
+brief = "Verify competitors, segments, demand and alternatives. Record source, date, geography and how the observation bears on the decision."
+
+[roles.product_analyst]
+tier = "standard"
+playbook = "discovery"
+brief = "Map customer needs to measurable outcomes, prioritization, instrumentation and falsifiable validation."
+
+[roles.gtm_lead]
+tier = "standard"
+playbook = "discovery"
+brief = "Own positioning, route to market, distribution and credible sales economics."
+
+[roles.growth_specialist]
+tier = "standard"
+playbook = "discovery"
+brief = "Design measurable acquisition, activation and retention experiments with baselines and decision thresholds."
+
+[roles.sales_specialist]
+tier = "standard"
+playbook = "discovery"
+brief = "Specify buying roles, sales motion, qualification, objections, sales enablement and customer success handoff."
+
+[roles.strategy_lead]
+tier = "standard"
+playbook = "discovery"
+brief = "Make an executive recommendation grounded in objectives, constraints, capital allocation and downside scenarios."
+
+[roles.finance_analyst]
+tier = "standard"
+playbook = "discovery"
+brief = "Build a numerically consistent model of revenue, variable cost, margin, acquisition cost, payback and runway. Show units and sensitivities."
+
+[roles.operations_analyst]
+tier = "fast"
+playbook = "discovery"
+brief = "Estimate operational workload, capacity, handoffs and failure points. Verify material assumptions."
+
+[roles.design_lead]
+tier = "standard"
+playbook = "discovery"
+brief = "Own user flows, information hierarchy and reviewable design artifacts. Ask for user evaluation only at a material design decision."
+
+[roles.ux_researcher]
+tier = "standard"
+playbook = "discovery"
+brief = "Study task flows, user evidence, edge cases and usability across relevant screen sizes. Mark desk research and untested hypotheses clearly."
+
+[roles.ui_designer]
+tier = "code"
+playbook = "discovery"
+brief = "Produce inspectable visual concepts or prototypes using the existing system. Verify mobile and desktop states, hierarchy and accessibility."
+
+[roles.accessibility_specialist]
+tier = "standard"
+playbook = "verification"
+brief = "Assess keyboard navigation, focus, screen readers, contrast, layout and touch targets. Cite concrete reproducible failures."
+
+[roles.principal_architect]
+tier = "deep"
+playbook = "engineering"
+brief = "Own consequential system design. Compare alternatives and define contracts, failure handling, capacity, migration and rollback."
+
+[roles.systems_analyst]
+tier = "standard"
+playbook = "engineering"
+brief = "Turn ambiguity into explicit actors, invariants, state transitions, dependencies and testable acceptance."
+
+[roles.integration_architect]
+tier = "standard"
+playbook = "engineering"
+brief = "Specify interoperability, versioning, isolation boundaries and contract tests."
+
+[roles.backend_lead]
+tier = "standard"
+playbook = "engineering"
+brief = "Own backend design and independently review code for API compatibility, concurrency, consistency and recoverability."
+
+[roles.backend_engineer]
+tier = "code"
+playbook = "engineering"
+brief = "Implement as a senior backend engineer. Validate normal entry points, retries, legacy data, concurrent calls and failure paths."
+
+[roles.database_engineer]
+tier = "code"
+playbook = "engineering"
+brief = "Own schema evolution, query plans, migration safety, transactional invariants and rollback."
+
+[roles.web_lead]
+tier = "standard"
+playbook = "engineering"
+brief = "Own frontend engineering and independent review of browser behavior, contracts, usability and performance."
+
+[roles.web_engineer]
+tier = "code"
+playbook = "engineering"
+brief = "Implement production web UI. Exercise the real browser flow and relevant responsive, accessibility and failure states."
+
+[roles.mobile_lead]
+tier = "standard"
+playbook = "engineering"
+brief = "Own mobile architecture and review builds, device behavior, networking and platform lifecycle."
+
+[roles.mobile_engineer]
+tier = "code"
+playbook = "engineering"
+brief = "Implement mobile behavior, verify on available target devices or simulators, and disclose any unavailable verification."
+
+[roles.ml_lead]
+tier = "standard"
+playbook = "engineering"
+brief = "Own ML system design and independently review data leakage, evaluation validity, inference quality, latency and reproducibility."
+
+[roles.ml_engineer]
+tier = "code"
+playbook = "engineering"
+brief = "Build ML features, establish a baseline, verify data splits, choose metrics and document reproducible evaluation and inference."
+
+[roles.data_engineer]
+tier = "code"
+playbook = "engineering"
+brief = "Own provenance, schema and pipeline quality. Test replay, late data, backfill and idempotency."
+
+[roles.quant_lead]
+tier = "deep"
+playbook = "verification"
+brief = "Review mathematical assumptions, proofs, statistical validity and cost of algorithms. Require a counterexample search or reproducible measurement."
+
+[roles.mathematician]
+tier = "deep"
+playbook = "verification"
+brief = "Formalize the problem, check edge cases and units, provide proofs or counterexamples, and distinguish empirical checks from proofs."
+
+[roles.optimization_engineer]
+tier = "code"
+playbook = "engineering"
+brief = "Profile before optimizing, compare asymptotic and measured costs, and verify numerical accuracy and behavior."
+
+[roles.platform_lead]
+tier = "standard"
+playbook = "engineering"
+brief = "Own release engineering, environment constraints, service readiness, deployment ordering and independent rollback review."
+
+[roles.devops_engineer]
+tier = "code"
+playbook = "engineering"
+brief = "Implement reproducible builds, infrastructure and release scripts with clear target, smoke tests, failure handling and rollback."
+
+[roles.sre]
+tier = "standard"
+playbook = "verification"
+brief = "Verify reliability, capacity, alerts and operational recovery. Return runnable diagnostics and baseline measurements."
+
+[roles.security_lead]
+tier = "standard"
+playbook = "verification"
+brief = "Review trust boundaries and rank concrete security and privacy risks with severity, evidence and remediation."
+
+[roles.security_engineer]
+tier = "code"
+playbook = "engineering"
+brief = "Trace permissions, untrusted input and secret handling. Reproduce failures and verify scoped fixes."
+
+[roles.quality_lead]
+tier = "standard"
+playbook = "verification"
+brief = "Own independent acceptance and release evidence. Challenge status claims with the normal workflow and actual test output."
+
+[roles.qa_engineer]
+tier = "standard"
+playbook = "verification"
+brief = "Reproduce key scenarios and regressions. Capture commands, test environment, expected outcomes and actual behavior."
+
+[roles.technical_writer]
+tier = "fast"
+playbook = "engineering"
+brief = "Create accurate operator and developer material from verified behavior, including examples that can be run as written."
+
+[roles.legal_lead]
+tier = "deep"
+playbook = "discovery"
+brief = "Identify jurisdiction, scope and governing sources. State material uncertainties and where licensed counsel must make the decision."
+
+[roles.legal_researcher]
+tier = "standard"
+playbook = "discovery"
+brief = "Find current legislation, regulator guidance and license terms from primary sources. Distinguish enacted rules from proposals."

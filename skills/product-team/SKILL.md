@@ -1,0 +1,24 @@
+---
+name: product-team
+description: Coordinate native Codex or Claude Code subagents for scoped research, implementation and independent verification, with durable tasks and local delivery. Use for delegated team work or to continue a saved team run.
+---
+
+# Product team
+
+Keep the current conversation as coordinator. Use the host's native subagent tools so the user can inspect each worker. This skill explicitly requests delegation for independent work and review. Use the native role selector when available. Otherwise spawn a named task with the corresponding role instructions. A role filename alone does not create an agent.
+
+Read the active project AGENTS.md, the requested scope, and `./.codex-team/bin/team context`. Keep AGENTS.md a concise map to maintained architecture, commands and verification knowledge. Update durable project facts when your change makes them stale. Read only the deeper guidance needed for this task.
+
+For a focused change use one builder and an independent reviewer. Keep a small, tightly coupled component with one builder even when its files span several specialties. Parallelize work when independent ownership or distinct verification hypotheses justify the coordination. Only activate product, design, legal, growth or finance work when the requested outcome needs it. Use `team roster` for specialist remits. For complex work let stream leads propose scoped tasks and interface contracts, with the coordinator owning the final dependency graph and integration.
+
+Prefer fresh context for independent leaf workers when the host supports it. Send the scoped task packet, interface decisions and source references. Let workers return concise evidence and paths to larger artifacts. Forward full transcripts only when their contents are necessary for the next decision. Keep routine coordination on the compact task status; read the full saved board when resuming or resolving a dependency.
+
+Use [native workflow](references/native.md) for the executable task ledger and host-specific delegation. Read [research](references/research.md) when web evidence matters, and [verification](references/verification.md) when creating or maintaining a project's real-surface verification workflow. The installed `project-verification` skill establishes the executable profile and feature map. Use [unattended controller](references/controller.md) only when the user requests a separate background controller.
+
+For a new service or a change to component boundaries, use `architecture-docs` to produce a proposed design the user can inspect, then maintain its diagrams and decisions as implementation changes. Use `research-lab` and the native scientist role for model training, scientific hypotheses and reproducible experiments. The optional OpenResearch engine records and runs local experiments without replacing native task orchestration. Ordinary coding tasks need neither research infrastructure nor a new architecture exercise.
+
+Select the smallest adequate model from the host's actual available models. Use the project's native tier configuration when provided. Prefer a cheaper model for bounded scans and evidence compression, a capable coding model for implementation, and deeper reasoning for consequential architecture or difficult diagnosis. Escalate after an observed failure or unresolved risk. Role and model are separate choices. Report actual model use when the host exposes it. Never invent token or cost figures.
+
+Keep the same run ID through questions, retries and context compaction. Continue independent work while a decision is pending. Consolidate material questions and use the host's in-turn question mechanism when available. Save unanswered questions, decisions, useful evidence and the next action in the ledger before yielding. Resume from `work show`, not by creating a replacement plan.
+
+Acceptance requires observable results, an independent review and checks on the delivered revision. Route demonstrated defects to their owner and repeat the affected checks. Stop when the acceptance contract is met, a configured limit is reached or a genuine blocker needs user input. Provide the branch, evidence and remaining limitations. External publication or deployment follows the user's actual authorization.

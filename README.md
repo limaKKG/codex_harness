@@ -1,1 +1,201 @@
-# codex_harness
+# Codex Team
+
+Codex Team coordinates a local product and engineering team inside Codex or Claude Code. Your current chat is the coordinator. It delegates scoped work through the host’s native subagent tools, while a local ledger preserves tasks, ownership, decisions, evidence and the reviewed delivery branch.
+
+## Install into a project
+
+Requires Python 3.11+, Git, and a signed-in Codex or Claude Code host for agent work. Clone or extract Codex Team into a directory outside the project you want to develop. Keep the project’s input files in a Git commit before starting implementation.
+
+```bash
+git clone https://github.com/limaKKG/codex_harness.git /path/to/codex_harness
+cd /path/to/codex_harness
+./team -C /path/to/project install --host both
+cd /path/to/project
+./.codex-team/bin/team doctor --native
+```
+
+Use `--host codex` or `--host claude` for one host. For a local update, run the same installer with `--upgrade`. Installation preserves project configuration, custom role files and manually edited skill content, and reports files that need attention. It adds missing native settings and registrations. Existing disabled-agent settings and model choices remain authoritative.
+
+Open the project in a fresh Codex or Claude Code session after installation. Restart the host when role or skill discovery is cached. In Codex invoke `$product-team`. In Claude Code invoke `/product-team`. Give the skill the outcome, constraints and relevant files, for example:
+
+> Use product-team to implement the API and ML scoring feature. Activate backend and ML work. Run independent acceptance checks and deliver a reviewed local branch.
+
+The coordinator spawns real children using the host’s delegation tools, so their activity appears in its subagent UI. When a custom role selector is available it selects the installed role. A host that exposes only named delegation receives the corresponding role instructions in the child’s prompt. Role definitions become active when the host invokes them.
+
+## Scope and parallel work
+
+A focused change needs a builder and an independent reviewer. Keep a small, tightly coupled component with one builder; parallel ownership needs a concrete benefit. Larger work can activate research, architecture, backend, web, mobile, ML, mathematics, design, product, growth, finance, security, platform or legal work according to the requested outcome. Stream leads return concrete contracts and tasks. Independent owners work in separate Git worktrees, and successful integration unlocks dependent work.
+
+The native workflow uses `team_researcher`, `team_architect`, `team_builder`, `team_reviewer`, `team_verifier`, `team_product`, `team_designer`, `team_analyst` and `team_scientist` in Codex. Claude uses the corresponding `team-researcher` names. The project roster supplies narrower specialist remits. Native concurrency follows both the project’s configured limit and the actual host’s capacity.
+
+Extra verification lanes should investigate different failure hypotheses. Reproduced defects, relevant checks, runtime journeys and inspectable artifacts provide the acceptance evidence. Consequential design decisions can receive a focused independent challenge before implementation. The [November research record](docs/RESEARCH-2026-11.md) explains the upstream methods and their limits.
+
+## Durable work and delivery
+
+Below, `team` means `./.codex-team/bin/team` in the original project. The skill drives these commands while the host runs its agents.
+
+| Operation | Command |
+| --- | --- |
+| Start a native ledger | `team work start --provider codex --brief 'The agreed outcome and constraints'` |
+| Continue in Claude Code | Use `--provider claude` when starting from that host |
+| Inspect tasks, ready work, notes and inputs | `team work show RUN` |
+| Append tasks discovered during research | `team work plan RUN --file NEW_TASKS.json --extend` |
+| Inspect a saved run after reopening the chat | `team resume RUN` |
+| Save a handoff or decision | `team work note RUN --agent HOST_ID --text 'Evidence and next action'` |
+| Record a question | Add `--question` to the note command |
+| Answer in the same run | `team answer RUN 'Your decision'` |
+| Record web evidence | `team sources add RUN --file /path/to/source-packet.json` |
+| Inspect the bibliography | `team sources show RUN` |
+| Run configured acceptance commands | `team work check RUN` |
+| Apply the accepted branch to the original checkout | `team apply RUN` |
+
+For native runs, `resume` displays the saved board. The coordinator resumes available native children or gives the saved assignment to a replacement after stopping its prior owner. The ledger retains completed work, questions, source packets and the current next action across chat turns and context compaction.
+
+Research can uncover implementation work after the original plan has started. Use `work plan --extend` with new task IDs in the same run. The ledger validates the combined dependency graph and file ownership, preserves existing assignments and completed evidence, and counts discovered tasks against the run’s `max_tasks` budget. New tasks can depend on existing research or implementation tasks. After extending, complete the added work and rerun acceptance before delivery.
+
+The full [native workflow](codex_team/resources/product-team/references/native.md) describes planning, claiming with the host’s actual agent ID, task packets, submission tokens, review, repair and final audit. Writers own specific paths. Submission seals a candidate commit and creates a clean review checkout. Independent review approves that submission, integration produces a delivery revision, and configured checks run in a fresh retained audit snapshot. Give the independent final auditor the returned `audit_cwd` and preserve its tested files, including build outputs. If inspection changes them, rerun checks before finishing. Completion checks the exact SHA, current acceptance commands, runtime tree and unresolved questions.
+
+The original checkout stays at its starting revision while work proceeds on the delivery branch. `team apply RUN` fast-forwards a clean checkout at the recorded base. Native IDs and model names are supplied host identities recorded in the ledger. The host supplies live execution status and any usage measurements it exposes.
+
+## Project knowledge and research
+
+Keep `AGENTS.md` a concise map to the project’s architecture, entry points, commands, ownership and detailed references. The installer creates a starter guide when the standard root guides are absent. Claude receives an import of the active project guide through its project instructions.
+
+```bash
+./.codex-team/bin/team context
+./.codex-team/bin/team guide --check
+./.codex-team/bin/team context --refresh
+```
+
+`context` discovers project references, candidate check commands, configured checks and source fingerprint changes. Candidate commands still need execution before they become trusted acceptance gates. `guide --check` checks local guide links and reports changed context sources. Refresh the fingerprint after reviewing the project’s durable knowledge. `guide --sync` updates the managed guide section while preserving surrounding author text.
+
+Each run pins the active root `AGENTS.override.md` or `AGENTS.md`, including current uncommitted instruction edits. Task packets add applicable component guides from their Git base. Implementation worktrees start from committed project code.
+
+Research agents use the current host’s web tools or connected sources. Source packets contain the research question, queries, claims, URLs, source kind, access status and relevant dates, versions and limitations. The ledger records their author and digest. These are attributed research handoffs. A source marked as a snippet or unavailable retains that access limit. See the [research workflow](codex_team/resources/product-team/references/research.md).
+
+## Verify the real product
+
+Invoke `$project-verification` in Codex or `/project-verification` in Claude Code to establish or maintain the project’s verification workflow. It reads the real app and existing drivers, then maintains `.codex-team/verification.json` and a feature map in `.codex-team/feature-map.md` or the project’s established documentation.
+
+The feature map connects a user-facing feature to its entry point, launch and readiness, preconditions, navigation or selectors, expected outcome, failure/recovery behavior and evidence. This follows Lauren Tan’s runtime verification approach. Reusable drivers make the evidence repeatable, and recurring demonstrated mistakes can become executable project checks. [Research and source comparisons](docs/RESEARCH-2026-11.md)
+
+Run an established profile with:
+
+```bash
+./.codex-team/bin/team verify --profile .codex-team/verification.json
+```
+
+A profile supplies a name, surface and journey argument arrays. It can also name a local server start command, a loopback readiness URL and source paths. Each journey can require evidence files written beneath its `CODEX_TEAM_ARTIFACTS` directory. The runner preserves logs and hashed evidence, checks source preservation, and stops the service process group it started. A health response establishes readiness. Browser or mobile acceptance also requires the actual UI journey and inspection of its captured artifacts. Commands run under the caller’s environment and permissions.
+
+For example, this profile checks that the version command in the Codex Team source repository exits successfully. Product acceptance drivers should also assert meaningful payloads and side effects.
+
+```json
+{
+  "name": "Codex Team CLI",
+  "surface": "cli",
+  "source_paths": ["team", "codex_team"],
+  "journeys": [
+    {
+      "id": "version",
+      "title": "CLI exit-code smoke check",
+      "argv": ["python3", "-B", "team", "--version"],
+      "expected_exit": 0,
+      "evidence": []
+    }
+  ]
+}
+```
+
+Use `team benchmark` for a frozen comparison against independent executable acceptance cases stored outside the candidate project:
+
+```bash
+./.codex-team/bin/team benchmark --spec /path/outside-project/acceptance.json \
+  --baseline BASE_SHA --candidate CANDIDATE_SHA --repeat 3 --output /tmp/team-comparison.json
+```
+
+The specification contains `name` and `cases`. Each case has an `id`, an `argv` array pointing to its acceptance command and an optional `expected_exit`. Declare absolute external driver files in optional `inputs`, for example `"inputs": ["/path/outside-project/check_export.py"]`. The runner retains byte snapshots and hashes, executes the original command paths, and checks originals and snapshots before and after each case. Changed inputs stop the comparison. Absolute external file operands after the executable must be declared. An inline `python -c` driver is captured by the specification’s JSON content. The fingerprint covers these explicit inputs. Interpreter installations, undeclared imports and network data retain their own environment assumptions.
+
+The runner resolves both commits, executes cases in detached checkouts, records repetitions and compares outcomes and duration. Optional `mutants` name deliberately broken revisions to test whether the acceptance checks catch the intended defect. Mutation evidence requires a behavioral failure; syntax and import failures are ineligible. A workflow comparison also needs the same brief, tooling, model budget and independent review. See the [verification workflow](codex_team/resources/product-team/references/verification.md).
+
+## Research and architecture tools
+
+The installed `research-lab` skill and native `team_scientist` role handle literature-grounded ML hypotheses, training and experiments when the task needs them. The optional OpenResearch adapter keeps experiment infrastructure behind the native worker, with the same task ID, source packets and independent review. Its engine runs locally without opening another UI. Setup and engine-build requirements are described in [integrations](docs/INTEGRATIONS.md).
+
+```bash
+./.codex-team/bin/team research setup --engine
+./.codex-team/bin/team research start --revision HEAD
+./.codex-team/bin/team research status
+```
+
+Plain `research setup` installs only the literature CLI. Engine setup builds the pinned backend with its agent-management startup disabled. The scientist creates a bounded experiment, records its code and data provenance, and has an independent verifier assess the result. Ordinary installation requires neither Rust nor Node.js.
+
+Use `$architecture-docs` in Codex or `/architecture-docs` in Claude to document a new service or maintain changed boundaries. It keeps editable Mermaid diagrams, proposed/accepted decisions and source references in `docs/architecture/architecture.json`. Pele renders a local HTML view and Markdown overview:
+
+```bash
+./.codex-team/bin/team architecture setup
+./.codex-team/bin/team architecture init
+./.codex-team/bin/team architecture render
+./.codex-team/bin/team architecture check
+```
+
+Run `init` only for a project without an architecture model. Replace its illustrative scaffold with actual components before treating it as a service plan. `setup` installs pinned `pele@1.13.0` locally and requires Node.js 20+ and npm; rendering uses no hosted service. `check` detects source, renderer and generated-output drift. Independent review still needs to verify that the diagram accurately describes the implementation.
+
+The harness's own [architecture overview](docs/architecture/site/overview.md) and [local HTML view](docs/architecture/site/index.html) demonstrate this workflow. Proposed designs remain visibly marked until the relevant decision is made. This lets you inspect what the team plans to build while independent work continues.
+
+## Models and project settings
+
+Edit `.codex-team/team.toml` for accepted commands and concurrency:
+
+```toml
+[run]
+parallel = 4
+max_revisions = 2
+checks = [["python3", "-B", "-m", "unittest", "discover"]]
+```
+
+Native roles use `fast`, `standard`, `code` and `deep` tiers. Codex role files inherit the current host model and reasoning settings unless a native tier override supplies them. Full-history child forks can also inherit the parent model. Claude role defaults use Haiku for bounded analysis, Sonnet for implementation and research, and Opus for architecture and review. Select models through the host’s supported mechanisms and actual available catalog.
+
+Optional tier overrides are applied when native definitions are installed or upgraded:
+
+```toml
+[native.codex.code]
+model = "gpt-6.1-terra"
+effort = "medium"
+
+[native.claude.code]
+model = "sonnet"
+effort = "medium"
+```
+
+Choose supported values for the installed host. `team doctor --native` reports runtimes, discovered role files and configured native settings without an inference request. Actual usage and cost belong to the host’s exposed measurements. A separate Codex or Claude session can join a staged workflow through the same ledger and task packets.
+
+## Unattended controller
+
+`team run` starts the separate Codex app-server controller for a requested background job:
+
+```bash
+./.codex-team/bin/team run --quality max --parallel 8 --streams backend,ml --file /path/to/brief.md
+```
+
+This mode owns its inference loop, model catalog routing, scheduling and retries. Its `--quality max` preset adds independent executable QA, calibrated regression probes, scoped repairs and an audit of the integrated commit. It defaults to eight concurrent turns, 28 tasks, 100 turns, 3.5 million reported tokens and four repair rounds. Project settings and explicit CLI flags take precedence. The token limit gates new turns using reported usage, so active turns can exceed it.
+
+An interactive controller run can wait for an answer in the same terminal. In non-interactive mode exit 20 identifies a saved decision checkpoint. `team answer RUN TEXT` continues it, and `team resume RUN` continues an interrupted controller run. Explicitly configured `run.release` commands execute after acceptance when the run includes `--release`.
+
+## Observe, package and validate
+
+```bash
+./.codex-team/bin/team dashboard
+./.codex-team/bin/team trace RUN > /tmp/team-trace.jsonl
+./.codex-team/bin/team trace RUN --format chrome > /tmp/team-trace.json
+```
+
+The local dashboard at `127.0.0.1:8765` shows the recorded task board, phases, agents, reviews, check receipts and timeline. The host’s subagent UI shows native live activity. `team status RUN` identifies the durable SQLite state, worktrees, report and artifacts. State defaults to `~/.local/state/codex-team`, with `XDG_STATE_HOME` and `CODEX_TEAM_STATE` overrides. Detailed controller tool excerpts require `run --trace-content` and `trace --details` or `dashboard --details` when reading them.
+
+```bash
+./team package --output dist/codex-team-0.4.0.tar.gz
+python3 -m unittest discover -s tests -v
+```
+
+The extracted archive includes the launcher and installers for reuse in another local repository. The native Codex fixture completed its independent final audit in 458.39 seconds. Independent acceptance scored the candidate 58/58 and the base 6/58. Two repeated passes reproduced 116/116 and 12/116 respectively. The checks caught each of five behavioral mutants twice, while an unchanged control survived. Syntax and import failures were excluded from mutation evidence.
+
+The single-agent comparison also passed 58/58 in 153.72 seconds on the same brief and model. The four-worker workflow added independent review evidence and took about three times as long on this small fixture. This supports selective staffing; it does not demonstrate a team quality advantage. Claude discovered the installed native roles, while a real Claude inference run awaits login on this machine. Measurements and their limits are recorded in [verification](docs/VERIFICATION.md).

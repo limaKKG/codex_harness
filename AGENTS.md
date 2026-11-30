@@ -1,0 +1,31 @@
+# Codex Team project guide
+
+Codex Team is a local, portable workflow for native Codex and Claude Code teams. The active chat delegates through its host, and a durable local ledger preserves scoped tasks, evidence and a reviewed Git delivery branch. A separate app-server controller supports explicitly requested unattended jobs.
+
+## Repository map
+
+- `team` and `codex_team/cli.py` expose the CLI. `native.py` owns the native task ledger and `native_install.py` installs host-specific roles and skills.
+- `project.py` records project context and research packets. `guide.py` handles pinned root and scoped component instructions. `state.py` stores resumable state.
+- `git.py` isolates and seals work. `verify.py` runs project journeys and preserves evidence. `evaluation.py` compares frozen commits with external acceptance cases.
+- `research.py` wraps the optional, pinned OpenResearch CLI and patched headless experiment engine. `architecture.py` and `resources/pele-render.mjs` maintain and render architecture documentation with Pele.
+- `runner.py`, `codex.py`, `scheduler.py`, `quality.py` and `probes.py` implement the unattended controller and its independent QA.
+- `codex_team/resources/` contains native roles, playbooks, the dashboard and four canonical skills. Keep the matching `skills/` copies and product-team references in sync.
+- `README.md` documents normal use. `docs/architecture/README.md` links the editable service model and rendered view. `docs/INTEGRATIONS.md` covers optional engines; `docs/RESEARCH-2026-11.md` and `docs/VERIFICATION.md` record sources, evidence and known gaps.
+
+## Development and verification
+
+- Use Python 3.11 or newer and the standard library for the controller.
+- Run `python3 -m unittest discover -s tests -v` from the repository root. Inspect native setup with `./team doctor --native` and project guidance with `./team guide --check`.
+- Exercise CLI and installation changes in disposable Git repositories. `python3 tests/live_quality.py prepare` creates the existing live evaluation fixture.
+- Build with `./team package --output dist/codex-team-VERSION.tar.gz` and verify installation from the extracted copy.
+- After a service boundary or documented source changes, review `docs/architecture/architecture.json`, run `./team architecture render`, and verify `./team architecture check`. Optional engines are installed separately; their binaries, caches and experiment data stay in ignored local storage.
+
+## Durable conventions
+
+- Native agents run through the active host’s delegation tools. Record returned host IDs and exposed model data honestly, and resume the existing ledger across handoffs and context compaction.
+- Keep root guidance concise and project-specific. Pin it at run start, apply component guides from the task base, and maintain source packets and feature maps when their facts change.
+- Preserve the user’s checkout and manual settings. Isolate writers, enforce owned paths, and bind review, checks and audit to the exact submitted and delivered revisions.
+- Use real product journeys and executable evidence for acceptance. Promote repeated demonstrated errors into scoped checks or APIs. Respect project restrictions on persistent tests, comments and artifacts.
+- Use the native scientist for experimental reasoning and independent verification. OpenResearch supplies local execution and provenance; it must not start another coding-agent loop or silently change the user's model tools.
+- Release commands and external actions follow the user’s authorization. Keep development artifacts and traces local unless sharing is authorized.
+- Update this guide for durable structure or operating changes. Put individual run outcomes in the run state or verification record.

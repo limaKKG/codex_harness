@@ -1,0 +1,540 @@
+from hashlib import sha256
+from pathlib import Path
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+
+from . import TeamError
+from .contracts import assert_acyclic, validate_path
+from .git import Worktrees, dirty_paths, git_text, head, safe_scope
+from .guide import instructions, root_guide, scoped_guides
+from .settings import SLUG, load_settings
+from .state import State, encode, new_id, state_root
+
+
+def add_parser(subs):
+    parser = subs.add_parser("work", help="Coordinate the host's native subagents through a durable local ledger")
+    modes = parser.add_subparsers(dest="work_command", required=True)
+    start = modes.add_parser("start")
+    start.add_argument("--brief", required=True)
+    start.add_argument("--provider", choices=("codex", "claude"), required=True)
+    plan = modes.add_parser("plan")
+    plan.add_argument("run_id")
+    plan.add_argument("--file", required=True)
+    plan.add_argument("--extend", action="store_true", help="Append discovered tasks without changing existing assignments")
+    for name in ("claim", "submit", "review", "retry", "repair"):
+        action = modes.add_parser(name)
+        action.add_argument("run_id")
+        action.add_argument("task")
+        action.add_argument("--agent", required=True)
+        if name == "claim":
+            action.add_argument("--model")
+        elif name == "submit":
+            action.add_argument("--summary", required=True)
+        elif name == "review":
+            action.add_argument("--submission", required=True)
+            action.add_argument("--verdict", choices=("pass", "revise"), required=True)
+            action.add_argument("--evidence", required=True)
+        elif name == "repair":
+            action.add_argument("--reason", required=True)
+    integrate = modes.add_parser("integrate")
+    integrate.add_argument("run_id")
+    integrate.add_argument("task")
+    check = modes.add_parser("check")
+    check.add_argument("run_id")
+    finish = modes.add_parser("finish")
+    finish.add_argument("run_id")
+    finish.add_argument("--agent", required=True)
+    finish.add_argument("--head", required=True)
+    finish.add_argument("--evidence", required=True)
+    note = modes.add_parser("note")
+    note.add_argument("run_id")
+    note.add_argument("--agent", required=True)
+    note.add_argument("--text", required=True)
+    note.add_argument("--question", action="store_true")
+    show = modes.add_parser("show")
+    show.add_argument("run_id")
+
+
+def bounded(value, name, maximum):
+    if not isinstance(value, str) or not value.strip() or "\x00" in value or len(value) > maximum:
+        raise TeamError(f"{name} must contain 1–{maximum} characters")
+    return value.strip()
+
+
+def fingerprint(value):
+    return sha256(encode(value).encode("utf-8")).hexdigest()
+
+
+def checked_tree(cwd):
+    entries = []
+    for directory, folders, files in os.walk(cwd, followlinks=False):
+        folders[:] = sorted(name for name in folders if name != ".git")
+        for name in sorted(set(folders + files) - {".git"}):
+            path = Path(directory) / name
+            if path.is_symlink():
+                value = ["symlink", os.readlink(path)]
+            elif path.is_file():
+                digest = sha256()
+                with path.open("rb") as source:
+                    while block := source.read(131072):
+                        digest.update(block)
+                value = [path.stat().st_mode, digest.hexdigest()]
+            elif path.is_dir():
+                value = ["directory", path.stat().st_mode]
+            else:
+                raise TeamError(f"Unsupported file in acceptance snapshot: {path}")
+            entries.append([path.relative_to(cwd).as_posix(), value])
+    return fingerprint(entries)
+
+
+def validated_plan(value, limit):
+    if not isinstance(value, dict) or set(value) != {"tasks"} or not isinstance(value["tasks"], list):
+        raise TeamError("Plan must contain a tasks array")
+    if not 1 <= len(value["tasks"]) <= limit:
+        raise TeamError(f"Plan must contain 1–{limit} tasks")
+    tasks = {}
+    keys = {"id", "role", "title", "mode", "paths", "depends_on", "acceptance"}
+    for task in value["tasks"]:
+        if not isinstance(task, dict) or set(task) != keys:
+            raise TeamError("Each task needs id, role, title, mode, paths, depends_on and acceptance")
+        for field in ("id", "role"):
+            if not isinstance(task[field], str) or not SLUG.fullmatch(task[field]):
+                raise TeamError(f"Task {field} must be a lowercase slug")
+        name = task["id"]
+        if name in tasks:
+            raise TeamError(f"Duplicate task: {name}")
+        bounded(task["title"], "Task title", 600)
+        if not isinstance(task["mode"], str) or task["mode"] not in {"read", "write"}:
+            raise TeamError(f"Task {name} mode must be read or write")
+        for field in ("paths", "depends_on", "acceptance"):
+            items = task[field]
+            if not isinstance(items, list) or any(not isinstance(item, str) for item in items):
+                raise TeamError(f"Task {name} {field} must be a string array")
+            if len(items) > 64 or len(items) != len(set(items)):
+                raise TeamError(f"Task {name} {field} must have at most 64 distinct entries")
+        if not task["acceptance"] or (task["mode"] == "write" and not task["paths"]):
+            raise TeamError(f"Task {name} needs acceptance criteria and owned paths for writes")
+        for criterion in task["acceptance"]:
+            bounded(criterion, "Acceptance criterion", 2000)
+        for path in task["paths"]:
+            validate_path(path)
+        tasks[name] = {**task, "status": "queued", "attempt": 0, "revision": 0}
+    graph = {key: task["depends_on"] for key, task in tasks.items()}
+    assert_acyclic(graph)
+
+    lineage = {}
+
+    def ancestors(name):
+        if name in lineage:
+            return lineage[name]
+        result = set(graph[name])
+        for dep in graph[name]:
+            result.update(ancestors(dep))
+        lineage[name] = result
+        return result
+
+    lineage = {key: ancestors(key) for key in tasks}
+    writers = [task for task in tasks.values() if task["mode"] == "write"]
+    for index, left in enumerate(writers):
+        for right in writers[index + 1:]:
+            overlaps = any(a == b or a.startswith(b + "/") or b.startswith(a + "/")
+                           for a in left["paths"] for b in right["paths"])
+            if overlaps and left["id"] not in lineage[right["id"]] and right["id"] not in lineage[left["id"]]:
+                raise TeamError(f"Overlapping writers need an ordered dependency: {left['id']} and {right['id']}")
+    return tasks
+
+
+def save_tasks(state, tasks):
+    with state.db:
+        state._set("data", "native_tasks", tasks)
+        state._set("data", "task_status", {key: task["status"] for key, task in tasks.items()})
+
+
+def task_for(tasks, name):
+    if name not in tasks:
+        raise TeamError(f"Unknown task: {name}")
+    return tasks[name]
+
+
+def clean_head(trees):
+    if dirty_paths(trees.integration):
+        raise TeamError(f"Inspect unexpected integration changes at {trees.integration}")
+    return head(trees.integration)
+
+
+def context(state, repo, task):
+    nested = scoped_guides(repo, task["base"], task["paths"])
+    return {"cwd": task["cwd"], "base": task["base"], "task": task,
+            "native_agent_id": task["agent"], "project_guide": state.get("project_guide"),
+            "scoped_guides": nested, "instructions": instructions(state.get("project_guide"), nested)}
+
+
+def board(state):
+    tasks = state.get("native_tasks", {})
+    ready = [key for key, task in tasks.items() if task["status"] == "queued"
+             and all(tasks[dep]["status"] == "integrated" for dep in task["depends_on"])]
+    return {**state.summary(), "kind": "native", "provider": state.get("provider"),
+            "brief": state.get("request", {}).get("brief"), "ready": ready,
+            "parallel": state.get("settings")["run"]["parallel"], "board": tasks,
+            "checks": state.get("native_checks"), "project_guide": state.get("project_guide"),
+            "source_packets": state.get("source_packets", []),
+            "notes": state.get("native_notes", [])[-30:], "inputs": state.inputs()[-16:]}
+
+
+def start(args, repo):
+    brief = bounded(args.brief, "Brief", 50000)
+    settings = load_settings(repo)
+    base = head(repo)
+    with State(state_root(repo), new_id(), create=True) as state:
+        with state.lock():
+            for key, value in {"kind": "native", "provider": args.provider, "request": {"brief": brief},
+                               "settings": settings, "base": base, "head": base, "status": "running",
+                               "phase": "planning", "project_guide": root_guide(repo), "native_tasks": {}}.items():
+                state.set(key, value)
+            Worktrees(repo, state).start()
+            state.event("native_started", provider=args.provider, head=base)
+            return board(state)
+
+
+def claim(args, state, repo, trees, tasks):
+    task = task_for(tasks, args.task)
+    actor = bounded(args.agent, "Native agent ID", 200)
+    if task["status"] in {"claimed", "revise"} and task.get("agent") == actor:
+        return context(state, repo, task)
+    if task["status"] != "queued":
+        raise TeamError("Task is already assigned. Resume its owner or use work retry after stopping it.")
+    if any(tasks[dep]["status"] != "integrated" for dep in task["depends_on"]):
+        raise TeamError("Task dependencies must be integrated before claim")
+    if sum(item["status"] in {"claimed", "revise"} for item in tasks.values()) >= state.get("settings")["run"]["parallel"]:
+        raise TeamError("The configured native task concurrency limit is occupied")
+    base = clean_head(trees)
+    suffix = f"native-{task['attempt']}"
+    cwd = trees.worker(args.task, base, suffix) if task["mode"] == "write" else trees.snapshot(base, f"{args.task}-{suffix}")
+    safe_scope(cwd, task["paths"])
+    task.update(agent=actor, base=base, cwd=str(cwd), status="claimed")
+    if args.model:
+        task["model"] = bounded(args.model, "Model ID", 200)
+    state.set("native_plan_locked", True)
+    participants = set(state.get("native_authors", []))
+    state.set("native_authors", sorted(participants | {actor}))
+    save_tasks(state, tasks)
+    state.set("phase", "execution")
+    state.event("native_claimed", actor, task=args.task, model=task.get("model"), head=base, mode=task["mode"])
+    return context(state, repo, task)
+
+
+def submit(args, state, trees, tasks):
+    task = task_for(tasks, args.task)
+    if task.get("agent") != args.agent or task["status"] not in {"claimed", "revise", "submitted", "reviewed"}:
+        raise TeamError("Only this task's current native owner can submit its work")
+    summary = bounded(args.summary, "Submission evidence summary", 10000)
+    cwd = Path(task["cwd"])
+    if task["mode"] == "write":
+        candidate = trees.seal(cwd, task["paths"], task["base"], f"Native {state.run_id} {args.task}")
+    else:
+        if head(cwd) != task["base"] or dirty_paths(cwd):
+            raise TeamError("Read task changed its snapshot")
+        candidate = task["base"]
+    previous = task.get("submission")
+    if (previous and git_text(cwd, "rev-parse", previous["candidate_commit"] + "^{tree}")
+            == git_text(cwd, "rev-parse", candidate + "^{tree}") and previous["summary"] == summary
+            and task["status"] in {"submitted", "reviewed"}):
+        return {"task": args.task, "submission": previous["token"], **previous}
+    if task["revision"] >= state.get("settings")["run"]["max_revisions"] + 1:
+        raise TeamError("The task submission revision allowance is exhausted")
+    revision = task["revision"] + 1
+    token = fingerprint([state.run_id, args.task, revision, candidate, summary])
+    review_cwd = trees.snapshot(candidate, f"native-review-{args.task}-{revision}")
+    task.update(status="submitted", revision=revision,
+                submission={"token": token, "candidate_commit": candidate, "revision": revision,
+                            "summary": summary, "author": args.agent, "review_cwd": str(review_cwd)})
+    task.pop("review", None)
+    save_tasks(state, tasks)
+    state.event("native_submitted", args.agent, task=args.task, head=candidate, revision=revision)
+    return {"task": args.task, "submission": token, "candidate_commit": candidate,
+            "revision": revision, "review_cwd": str(review_cwd), "summary": summary}
+
+
+def review(args, state, trees, tasks):
+    task = task_for(tasks, args.task)
+    supplied = task.get("submission")
+    actor = bounded(args.agent, "Reviewer native agent ID", 200)
+    if task["status"] not in {"submitted", "reviewed"} or not supplied or supplied["token"] != args.submission:
+        raise TeamError("Review must identify the exact current submission token")
+    if actor == supplied["author"]:
+        raise TeamError("A different native agent must independently review this submission")
+    evidence = bounded(args.evidence, "Review evidence", 10000)
+    snapshot = trees.snapshot(supplied["candidate_commit"], f"native-review-{args.task}-{task['revision']}")
+    task["review"] = {"agent": actor, "verdict": args.verdict, "evidence": evidence,
+                      "submission": supplied["token"], "head": head(snapshot)}
+    task["status"] = "reviewed" if args.verdict == "pass" else "revise"
+    state.set("native_reviewers", sorted(set(state.get("native_reviewers", [])) | {actor}))
+    save_tasks(state, tasks)
+    state.event("native_reviewed", actor, task=args.task, head=head(snapshot), verdict=args.verdict, revision=task["revision"])
+    return {"task": args.task, **task["review"], "status": task["status"]}
+
+
+def integrate(args, state, trees, tasks):
+    task = task_for(tasks, args.task)
+    if task["status"] == "integrated":
+        return {"task": args.task, "head": task["integrated_head"], "status": "integrated"}
+    supplied, approval = task.get("submission"), task.get("review")
+    if (task["status"] != "reviewed" or not supplied or not approval or approval["verdict"] != "pass"
+            or approval["submission"] != supplied["token"] or approval["head"] != supplied["candidate_commit"]):
+        raise TeamError("Integration requires independent approval of the current immutable submission")
+    clean_head(trees)
+    trees.snapshot(supplied["candidate_commit"], f"native-review-{args.task}-{task['revision']}")
+    if task["mode"] == "write" and supplied["candidate_commit"] != task["base"]:
+        if not trees.integrate(supplied["candidate_commit"]):
+            task["status"] = "conflict"
+            task.pop("review", None)
+            save_tasks(state, tasks)
+            state.event("native_conflict", task=args.task, head=head(trees.integration))
+            raise TeamError("Integration conflicted. Use work retry, then claim and rebuild against the latest integrated head.")
+    current = clean_head(trees)
+    task.update(status="integrated", integrated_head=current)
+    save_tasks(state, tasks)
+    state.set("head", current)
+    state.set("native_checks", None)
+    state.event("native_integrated", supplied["author"], task=args.task, head=current, candidate=supplied["candidate_commit"])
+    return {"task": args.task, "head": current, "status": "integrated"}
+
+
+def retry(args, state, tasks):
+    task = task_for(tasks, args.task)
+    actor = bounded(args.agent, "Coordinator native agent ID", 200)
+    if task["status"] == "integrated":
+        raise TeamError("Integrated work is immutable. Start a new run for follow-up work.")
+    if task["attempt"] >= state.get("settings")["run"]["max_revisions"]:
+        raise TeamError("The task retry allowance is exhausted")
+    kept = {key: task[key] for key in ("id", "role", "title", "mode", "paths", "depends_on", "acceptance", "revision")}
+    kept.update(status="queued", attempt=task["attempt"] + 1)
+    tasks[args.task] = kept
+    save_tasks(state, tasks)
+    state.event("native_retried", actor, task=args.task, attempt=kept["attempt"])
+    return {"task": args.task, "status": "queued", "attempt": kept["attempt"]}
+
+
+def repair(args, state, trees, tasks):
+    source = task_for(tasks, args.task)
+    actor = bounded(args.agent, "Coordinator native agent ID", 200)
+    reason = bounded(args.reason, "Repair reason", 10000)
+    if any(task["status"] != "integrated" for task in tasks.values()):
+        raise TeamError("Integrate all existing tasks before scheduling a final repair")
+    repairs = state.get("native_repairs", [])
+    settings = state.get("settings")["run"]
+    if len(repairs) >= settings["max_revisions"]:
+        raise TeamError("The run's final repair allowance is exhausted")
+    if len(tasks) >= settings["max_tasks"]:
+        raise TeamError("The run's task allowance is exhausted")
+    candidate = clean_head(trees)
+    proof = state.get("native_checks") or {}
+    current = (proof.get("head") == candidate
+               and proof.get("commands_digest") == fingerprint(load_settings(trees.repo)["run"]["checks"]))
+    trigger = "check_failure" if current and not proof.get("passed") else "audit_defect"
+    number = len(repairs) + 1
+    suffix = f"-repair-{number}"
+    name = source["id"][:40 - len(suffix)] + suffix
+    if name in tasks:
+        raise TeamError(f"Repair task ID already exists: {name}")
+    task = {key: source[key] for key in ("role", "mode", "paths", "acceptance")}
+    task.update(id=name, title=f"Repair {source['id']}: {reason[:500]}", depends_on=[source["id"]],
+                status="queued", attempt=0, revision=0, repair_reason=reason)
+    tasks[name] = task
+    repairs.append({"task": name, "source": source["id"], "head": candidate,
+                    "reason": reason, "trigger": trigger, "agent": actor})
+    with state.db:
+        state._set("data", "native_repairs", repairs)
+        state._set("data", "native_checks", None)
+        state._set("data", "phase", "repair")
+        state._set("data", "native_tasks", tasks)
+        state._set("data", "task_status", {key: task["status"] for key, task in tasks.items()})
+    state.event("native_repair_planned", actor, task=name, source=source["id"], head=candidate, trigger=trigger)
+    return {"task": task, "trigger": trigger, "head": candidate}
+
+
+def note(args, state):
+    actor = bounded(args.agent, "Native agent ID", 200)
+    text = bounded(args.text, "Native team note", 4000)
+    notes = state.get("native_notes", [])
+    item = {"id": len(notes) + 1, "agent": actor, "text": text,
+            "question": args.question, "time": time.time()}
+    notes.append(item)
+    with state.db:
+        state._set("data", "native_notes", notes)
+        if args.question:
+            pending = state.get("pending", [])
+            pending.append({"id": f"native-note-{item['id']}", "actor": actor,
+                            "prompt": text, "why": "A native team decision needs input", "options": []})
+            state._set("data", "pending", pending)
+    state.event("native_question" if args.question else "native_note", actor, note=item["id"])
+    return item
+
+
+def run_checks(state, repo, trees, tasks):
+    if not tasks or any(task["status"] != "integrated" for task in tasks.values()):
+        raise TeamError("All planned tasks must be integrated before final checks")
+    config = load_settings(repo)["run"]
+    commands = config["checks"]
+    if not commands and any(task["mode"] == "write" for task in tasks.values()):
+        raise TeamError("Configure executable run.checks in .codex-team/team.toml before accepting write work")
+    candidate = clean_head(trees)
+    audit_name = f"native-check-{time.time_ns()}"
+    checked = trees.snapshot(candidate, audit_name)
+    receipts = []
+    state.set("phase", "verification")
+    state.set("native_checks", None)
+    for index, argv in enumerate(commands, 1):
+        log = state.path / "logs" / "native-checks" / candidate / f"{time.time_ns()}-{index}.log"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        state.event("native_check_started", head=candidate, index=index)
+        started = time.monotonic()
+        kind, code = "completed", 127
+        with log.open("wb") as output:
+            try:
+                scratch = log.parent / (log.stem + "-artifacts")
+                scratch.mkdir()
+                environment = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", CODEX_TEAM_ARTIFACTS=str(scratch))
+                child = subprocess.Popen(argv, cwd=checked, env=environment, stdin=subprocess.DEVNULL,
+                                         stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
+                try:
+                    code = child.wait(timeout=config["check_timeout"])
+                    if code < 0:
+                        kind = "signal"
+                except (subprocess.TimeoutExpired, KeyboardInterrupt) as exc:
+                    if isinstance(exc, KeyboardInterrupt):
+                        raise
+                    kind, code = "timeout", 124
+                finally:
+                    try:
+                        os.killpg(child.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    child.wait()
+            except OSError as exc:
+                output.write(str(exc).encode("utf-8"))
+                kind = "launch_error"
+        with log.open("rb") as output:
+            output.seek(max(0, log.stat().st_size - 4000))
+            tail = output.read().decode("utf-8", errors="replace")
+        if head(checked) != candidate or dirty_paths(checked):
+            kind, code = "modified_worktree", 125
+        receipt = {"argv": argv, "head": candidate, "kind": kind, "exit": code, "log": str(log),
+                   "tail": tail, "duration_ms": round((time.monotonic() - started) * 1000)}
+        receipts.append(receipt)
+        state.event("native_check_completed", head=candidate, index=index, status=kind, exit_code=code)
+        if code:
+            break
+    proof = {"head": candidate, "audit_cwd": str(checked), "audit_name": audit_name,
+             "working_tree_digest": checked_tree(checked),
+             "commands_digest": fingerprint(commands), "receipts": receipts,
+             "passed": len(receipts) == len(commands) and all(r["exit"] == 0 and r["kind"] == "completed" for r in receipts)}
+    state.set("native_checks", proof)
+    return proof
+
+
+def finish(args, state, repo, trees, tasks):
+    actor = bounded(args.agent, "Auditor native agent ID", 200)
+    evidence = bounded(args.evidence, "Final audit evidence", 10000)
+    if not tasks or any(task["status"] != "integrated" for task in tasks.values()):
+        raise TeamError("All planned tasks require independent review and integration")
+    if actor in set(state.get("native_authors", [])) | set(state.get("native_reviewers", [])):
+        raise TeamError("The final auditor must be independent of task authors and reviewers")
+    candidate = clean_head(trees)
+    if args.head != candidate:
+        raise TeamError("The final auditor must identify the exact current delivery HEAD")
+    if state.get("pending", []):
+        raise TeamError("Resolve the native team's pending questions before finish")
+    commands = load_settings(repo)["run"]["checks"]
+    if not commands and any(task["mode"] == "write" for task in tasks.values()):
+        raise TeamError("Write work requires configured executable run.checks")
+    proof = state.get("native_checks")
+    if (not proof or not proof["passed"] or proof["head"] != candidate
+            or proof["commands_digest"] != fingerprint(commands) or "working_tree_digest" not in proof):
+        raise TeamError("Run work check against the current commit and current configured commands before finish")
+    checked = trees.snapshot(candidate, proof["audit_name"])
+    if checked_tree(checked) != proof["working_tree_digest"]:
+        raise TeamError("The tested runtime files changed after verification. Run work check again.")
+    report = state.path / "delivery.md"
+    lines = ["# Native team delivery", "", state.get("request")["brief"], "", f"Commit {candidate}", "", evidence]
+    for key, task in tasks.items():
+        lines.extend(["", f"## {key}", "", task["submission"]["summary"], "", task["review"]["evidence"]])
+    report.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    state.set("head", candidate)
+    state.set("result", {"summary": evidence, "evidence": [receipt["log"] for receipt in proof["receipts"]], "remaining": []})
+    state.set("verification", {"head": candidate, "lanes": [], "configured_checks": proof["receipts"],
+                               "audit": {"agent": actor, "verdict": "pass", "evidence": evidence}})
+    state.set("report", str(report))
+    paths = git_text(trees.integration, "diff", "--name-only", trees.base, candidate).splitlines()
+    state.set("artifacts", [{"name": name, "path": str(trees.integration / name)} for name in paths
+                             if (trees.integration / name).is_file()])
+    state.set("status", "complete")
+    state.set("phase", "complete")
+    state.event("native_finished", actor, head=candidate)
+    return board(state)
+
+
+def command(args, repo):
+    if args.work_command == "start":
+        result = start(args, repo)
+    else:
+        with State(state_root(repo), args.run_id) as state:
+            if state.get("kind") != "native":
+                raise TeamError("This run uses the app-server lifecycle. Choose a native work run.")
+            if args.work_command == "show":
+                result = board(state)
+            else:
+                with state.lock():
+                    if state.get("status") == "complete":
+                        raise TeamError("This run is complete. Start a new run for further work.")
+                    trees = Worktrees(repo, state)
+                    trees.start()
+                    tasks = state.get("native_tasks", {})
+                    if args.work_command == "plan":
+                        if state.get("native_plan_locked") and not args.extend:
+                            raise TeamError("Existing tasks are immutable after the first claim; use plan --extend for new work")
+                        try:
+                            raw = sys.stdin.read() if args.file == "-" else Path(args.file).read_text(encoding="utf-8")
+                            plan = json.loads(raw)
+                            if args.extend:
+                                if (not isinstance(plan, dict) or set(plan) != {"tasks"}
+                                        or not isinstance(plan["tasks"], list) or not plan["tasks"]):
+                                    raise TeamError("An extension needs a nonempty tasks array")
+                                keys = ("id", "role", "title", "mode", "paths", "depends_on", "acceptance")
+                                existing = [{key: task[key] for key in keys} for task in tasks.values()]
+                                plan = {"tasks": existing + plan["tasks"]}
+                            updated = validated_plan(plan, state.get("settings")["run"]["max_tasks"])
+                            tasks = {**updated, **tasks} if args.extend else updated
+                        except (OSError, ValueError) as exc:
+                            raise TeamError(f"Could not read task plan: {exc}") from exc
+                        save_tasks(state, tasks)
+                        state.set("native_checks", None)
+                        state.set("active_streams", sorted({task["role"] for task in tasks.values()}))
+                        state.event("native_planned", tasks=len(tasks), extended=args.extend)
+                        result = board(state)
+                    elif args.work_command == "claim":
+                        result = claim(args, state, repo, trees, tasks)
+                    elif args.work_command == "submit":
+                        result = submit(args, state, trees, tasks)
+                    elif args.work_command == "review":
+                        result = review(args, state, trees, tasks)
+                    elif args.work_command == "integrate":
+                        result = integrate(args, state, trees, tasks)
+                    elif args.work_command == "retry":
+                        result = retry(args, state, tasks)
+                    elif args.work_command == "repair":
+                        result = repair(args, state, trees, tasks)
+                    elif args.work_command == "note":
+                        result = note(args, state)
+                    elif args.work_command == "check":
+                        result = run_checks(state, repo, trees, tasks)
+                    elif args.work_command == "finish":
+                        result = finish(args, state, repo, trees, tasks)
+                    else:
+                        raise TeamError("Unknown native work command")
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 1 if args.work_command == "check" and not result["passed"] else 0

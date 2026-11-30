@@ -1,0 +1,46 @@
+[run]
+profile = "auto"
+quality = "standard"
+parallel = 4
+max_tasks = 18
+max_turns = 45
+max_tokens = 1000000
+max_revisions = 2
+turn_timeout = 900
+check_timeout = 300
+web_search = true
+shell_network = false
+trace_content = false
+# List command argument vectors. These run in the integration worktree.
+checks = []
+# Configured commands run only when the operator adds --release to the run.
+release = []
+
+[quality.max]
+parallel = 8
+max_tasks = 28
+max_turns = 100
+max_tokens = 3500000
+max_revisions = 4
+
+[models.fast]
+candidates = ["gpt-6-luna", "gpt-5.6-luna", "gpt-6.1-sol", "gpt-5.6-sol", "@default"]
+effort = "low"
+
+[models.standard]
+candidates = ["gpt-6.1-sol", "gpt-6-sol", "gpt-5.6-sol", "@default"]
+effort = "medium"
+
+[models.code]
+candidates = ["gpt-6.1-terra", "gpt-6.1-sol", "gpt-5.6-terra", "gpt-5.6-sol", "@default"]
+effort = "medium"
+
+[models.deep]
+candidates = ["gpt-6-astra", "gpt-6.1-sol", "gpt-5.6-sol", "@default"]
+effort = "high"
+
+[profiles.engineering]
+streams = ["architecture", "backend", "web", "mobile", "ml", "math", "platform", "security", "quality"]
+
+[profiles.research]
+streams = ["product", "growth", "business", "design", "architecture", "ml", "math", "security", "legal"]
