@@ -35,3 +35,16 @@ For general latency diagnosis, use the installed platform-engineering skill by n
 [HdrHistogram](https://github.com/HdrHistogram/HdrHistogram) can retain latency distributions, but coordinated-omission correction depends on an explicit expected arrival interval. Keep raw and corrected interpretations distinct. Its [inspected root license](https://github.com/HdrHistogram/HdrHistogram/blob/de84b0a7de2378abfc405da503bf4898e84ea98e/LICENSE.txt) provides public-domain/CC0 text and an optional BSD-2-Clause license; language ports need their own checks.
 
 Report the execution assumptions that dominate the result, the data/calibration gaps and the strongest adverse scenario. Offline replay or synthetic agent profits do not establish a deployable live edge.
+
+## Requested rollout handoff
+
+Apply this section only when paper or live rollout readiness is requested. For the proposed scope, map each agreed control to its configuration, trigger response and observed evidence:
+
+- Position/exposure, order size or rate, and loss controls, with measurement windows and limits chosen for the task.
+- Stale-data and disconnect behavior, including what happens to new submissions and existing orders when cancellation cannot be confirmed.
+- Verified shutdown behavior: stopped submissions, disposition of outstanding orders and residual positions, and the condition for resuming.
+- Reconciliation of cash, positions and order states against authoritative records, including fills, fees and unresolved discrepancies.
+
+Use authorized failure scenarios or supplied run evidence and identify whether observations came from mocks, replay, paper or live operation. A configuration value alone does not demonstrate enforcement. Missing evidence remains a handoff requirement even when the current rollout is rejected.
+
+The [NautilusTrader execution guide](https://nautilustrader.io/docs/latest/concepts/execution/) describes risk checks, execution routing and reconciliation. Verify the selected release and adapter instead of inferring that an engine name covers every requested control. This assessment grants no authority to connect accounts, submit orders or change controls.

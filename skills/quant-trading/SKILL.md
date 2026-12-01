@@ -29,4 +29,6 @@ Compare against a fixed baseline under the same data and costs. Preserve uncerta
 
 Reconcile positions, cash, fees and fills. Use small hand-auditable scenarios for causal ordering and execution mechanics, then independently reproduce key results on the sealed candidate. Selection diagnostics can assess a recorded search process; they do not repair an incorrect backtest.
 
+When paper or live rollout readiness is requested, require explicit position, order and loss controls; stale-data and disconnect behavior; verified shutdown; and cash, position and order reconciliation evidence. Record the agreed limits, trigger response, tested environment and observed artifacts. Use the [rollout handoff](references/hft.md#requested-rollout-handoff) for details. List missing evidence even if rollout is already rejected. A readiness assessment does not authorize trading or establish that a named engine supplies these controls.
+
 Deliver the question, source-backed rationale, dataset and code/config identities, trial history, executed comparisons, measured results and failure limits. Distinguish a working simulator, a historically calibrated execution model and any separately authorized paper or live evaluation. If required data or calibration is missing, return the supported conclusion and a bounded next experiment rather than a claim of tradable performance.
