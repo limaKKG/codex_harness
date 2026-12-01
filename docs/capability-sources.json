@@ -1,0 +1,1667 @@
+{
+  "checked_on": "2026-12-01",
+  "method": "Primary pages and selected source files were read with the scopes below. Repository metadata is a separate GitHub API snapshot, not an audit of every repository or a content hash of the mutable documentation. No listed tool was installed by this research. Original skill synthesis; upstream source code and prompts are not vendored.",
+  "searches": 21,
+  "search_result_slots_requested": 175,
+  "domain_source_records": [
+    {
+      "id": "D01",
+      "url": "https://github.com/anthropics/skills/blob/HEAD/skills/frontend-design/SKILL.md",
+      "title": "Anthropic frontend-design skill",
+      "type": "primary skill source",
+      "repo": "anthropics/skills",
+      "read_scope": "Read the complete fetched SKILL.md, including brief grounding, design plan, visual direction, self-critique and UI writing guidance; read the skill-local LICENSE.txt header directly.",
+      "quality": "Original provider-maintained skill with an inspectable method. Aesthetic prescriptions and assumed client history are prompt choices, not empirical proof of better interfaces.",
+      "license": {
+        "name": "Apache-2.0",
+        "evidence": "https://raw.githubusercontent.com/anthropics/skills/main/skills/frontend-design/LICENSE.txt",
+        "verification": "Skill-local license retrieved; Apache License 2.0 header read."
+      },
+      "access_limits": "Public source. Read live HEAD without a fixed commit; parent metadata batch should bind the inspected source if vendoring is later proposed. No upstream text copied into proposed skills.",
+      "stream": "design",
+      "repository_snapshot": {
+        "repo": "anthropics/skills",
+        "head": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "D02",
+      "url": "https://github.com/vercel-labs/agent-skills",
+      "title": "Vercel React performance and composition skills",
+      "type": "primary skill and rule sources",
+      "repo": "vercel-labs/agent-skills",
+      "read_scope": "Read react-best-practices/SKILL.md and composition-patterns/SKILL.md; directly read rules/async-parallel.md and rules/state-context-interface.md. Inspected repository root listing to resolve license placement.",
+      "quality": "First-party engineering skill sources with concrete examples and version-specific React 19 caveats. Their impact labels and numerical speedup claims are author claims, not measurements on this project.",
+      "license": {
+        "name": "MIT declared in inspected skill frontmatter",
+        "evidence": "https://github.com/vercel-labs/agent-skills/blob/main/skills/react-best-practices/SKILL.md",
+        "verification": "Both skill entrypoints declare MIT. Root LICENSE, root LICENSE.md and skill LICENSE.txt returned 404; root contents show no license file. Do not silently describe a root license file as verified."
+      },
+      "access_limits": "Public live main. Framework-specific; rules must be selected for installed React/Next versions. Recommend original summaries and links, not wholesale prompt import.",
+      "content_urls": [
+        "https://github.com/vercel-labs/agent-skills/blob/main/skills/react-best-practices/SKILL.md",
+        "https://github.com/vercel-labs/agent-skills/blob/main/skills/composition-patterns/SKILL.md",
+        "https://raw.githubusercontent.com/vercel-labs/agent-skills/main/skills/react-best-practices/rules/async-parallel.md",
+        "https://raw.githubusercontent.com/vercel-labs/agent-skills/main/skills/composition-patterns/rules/state-context-interface.md"
+      ],
+      "stream": "design",
+      "repository_snapshot": {
+        "repo": "vercel-labs/agent-skills",
+        "head": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "D03",
+      "url": "https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/",
+      "title": "W3C APG keyboard interface guidance",
+      "type": "primary accessibility guidance",
+      "repo": "w3c/aria-practices",
+      "read_scope": "Read introduction, keyboard conventions, visible/persistent focus, focus versus selection, selection-following-focus, tab sequence and entry into composite widgets. Fetched content capped at 16,000 characters; later roving-tabindex details were not fully read. Read repository LICENSE.md.",
+      "quality": "Authoritative implementer guidance tied to ARIA patterns; gives concrete behavior and failure conditions. This page contains acknowledged unfinished editorial sections and is guidance, not a product conformance result.",
+      "license": {
+        "name": "W3C Software and Document License",
+        "evidence": "https://raw.githubusercontent.com/w3c/aria-practices/main/LICENSE.md",
+        "verification": "Complete short repository license notice read."
+      },
+      "access_limits": "Public. Select the affected widget pattern at implementation time; web ARIA behavior is not a native-mobile accessibility contract.",
+      "stream": "design",
+      "repository_snapshot": {
+        "repo": "w3c/aria-practices",
+        "head": "f14b2490a6728cda85fd7feafbd148b3c3eaf038",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "D04",
+      "url": "https://playwright.dev/docs/accessibility-testing",
+      "title": "Playwright accessibility testing",
+      "type": "primary tool documentation",
+      "repo": "microsoft/playwright",
+      "read_scope": "Read the full fetched accessibility-testing page: current-state axe scans, interaction before scan, scoping/tags, known issue handling and results attachments. Read repository LICENSE header.",
+      "quality": "Tool-maintainer documentation with executable examples and explicit limitations. Supports a repeatable browser evidence recipe; does not establish usability or complete WCAG compliance.",
+      "license": {
+        "name": "Apache-2.0",
+        "evidence": "https://raw.githubusercontent.com/microsoft/playwright/main/LICENSE",
+        "verification": "Repository license retrieved; Apache 2.0 header read."
+      },
+      "access_limits": "Local automation requires a usable project server and supported browser runtime. Page reviewed here documents the web wrapper; native device behavior is outside this recipe.",
+      "stream": "design",
+      "repository_snapshot": {
+        "repo": "microsoft/playwright",
+        "head": "f0d64ab8bfb9f6854bb26766d7b6d1beae705f0c",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "D05",
+      "url": "https://storybook.js.org/docs/writing-tests/interaction-testing",
+      "title": "Storybook interaction testing",
+      "type": "primary tool documentation",
+      "repo": "storybookjs/storybook",
+      "read_scope": "Read component stories/play functions, role/label-first queries, awaited user interactions/assertions, mount setup and per-story state cleanup. Content capped at 16,000 characters before later afterEach details. Read full repository MIT license.",
+      "quality": "Maintainer-authored component workflow with actual APIs and isolation mechanics. Best fit when an existing component catalog or library task makes isolated states valuable.",
+      "license": {
+        "name": "MIT",
+        "evidence": "https://raw.githubusercontent.com/storybookjs/storybook/next/LICENSE",
+        "verification": "Complete MIT notice read."
+      },
+      "access_limits": "Optional dependency with project integration cost. Current documentation uses the Vitest addon; installed Storybook version and framework adapter must be checked. Story execution does not cover full backend/navigation journeys.",
+      "stream": "design",
+      "repository_snapshot": {
+        "repo": "storybookjs/storybook",
+        "head": "18ce75a7cc0124c3f16863bbea4b8c7afb31f608",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "D06",
+      "url": "https://www.designtokens.org/TR/2025.10/format/",
+      "title": "Design Tokens Format Module 2025.10",
+      "type": "primary stable specification report",
+      "repo": "design-tokens/community-group",
+      "read_scope": "Read document status, interoperability purpose, types/groups/aliases, JSON format, name restrictions, type resolution and extension preservation. Content capped at 16,000 characters; not an exhaustive audit of every token type. Read complete repository license notice.",
+      "quality": "Versioned official Design Tokens Community Group report intended for implementation. It explicitly is not a W3C Standard or on the W3C Standards Track.",
+      "license": {
+        "name": "Reports: W3C Software and Document License; specification contributions: W3C CLA; test suites/software: W3C 3-clause BSD",
+        "evidence": "https://raw.githubusercontent.com/design-tokens/community-group/main/LICENSE.md",
+        "verification": "Complete license allocation notice read; the report also identifies the Community Final Specification Agreement."
+      },
+      "access_limits": "Public stable 2025.10 report. Interchange support must be verified for the actual design tool/exporter; this research did not prove any vendor's current importer or round trip.",
+      "stream": "design",
+      "repository_snapshot": {
+        "repo": "design-tokens/community-group",
+        "head": "882ebd6716abef9a46d8ef5fb12e82009d6cee2e",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "D07",
+      "url": "https://reactnative.dev/docs/testing-overview",
+      "title": "React Native testing, AppState and Linking",
+      "type": "primary framework documentation",
+      "repo": "facebook/react-native",
+      "read_scope": "Read testing overview through the E2E/release-build introduction, all fetched AppState reference, and all fetched Linking reference including warm versus cold starts and native configuration. Testing page capped at 16,000 characters. Read runtime and website MIT license notices.",
+      "quality": "Framework-maintainer docs explain concrete cross-platform differences and failure boundaries. They support a distinct native engineering workflow, not a claim that React Native is the preferred framework.",
+      "license": {
+        "name": "MIT for runtime and documentation repository",
+        "evidence": [
+          "https://raw.githubusercontent.com/facebook/react-native/main/LICENSE",
+          "https://raw.githubusercontent.com/facebook/react-native-website/main/LICENSE"
+        ],
+        "verification": "Both complete MIT notices read."
+      },
+      "access_limits": "Public live docs. Native configuration differs between managed Expo, exposed native projects, scene lifecycles and platform/SDK versions; inspect the actual project before applying examples.",
+      "content_urls": [
+        "https://reactnative.dev/docs/testing-overview",
+        "https://reactnative.dev/docs/appstate",
+        "https://reactnative.dev/docs/linking"
+      ],
+      "stream": "design",
+      "repository_snapshot": {
+        "repo": "react/react-native",
+        "head": "c3c3b7bb533d2267ba09b3f8a94bfbfad82892e0",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "D08",
+      "url": "https://docs.flutter.dev/perf/ui-performance",
+      "title": "Flutter performance profiling",
+      "type": "primary framework documentation",
+      "repo": "flutter/flutter",
+      "read_scope": "Read full fetched page: physical-device/profile-mode requirements, DevTools/overlay, UI versus raster diagnosis, offscreen-layer and image-cache tradeoffs. Read full Flutter runtime BSD license and website license declaration.",
+      "quality": "Framework-maintainer guide with a concrete diagnostic sequence and explicit reasons debug/simulator performance can mislead. Guidance is not a measurement of any app in this task.",
+      "license": {
+        "name": "Runtime: BSD-3-Clause; website content: CC-BY-3.0 except noted; code samples: BSD",
+        "evidence": [
+          "https://raw.githubusercontent.com/flutter/flutter/master/LICENSE",
+          "https://raw.githubusercontent.com/flutter/website/main/LICENSE"
+        ],
+        "verification": "Runtime license fully read; website declaration read."
+      },
+      "access_limits": "A representative physical device is required for convincing native performance conclusions. Flutter web profiling uses browser tooling; native DevTools assumptions do not automatically apply.",
+      "stream": "design",
+      "repository_snapshot": {
+        "repo": "flutter/flutter",
+        "head": "5a1b24f9ad935817a3b474dfe3cde9ba2159ea7e",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "D09",
+      "url": "https://github.com/mobile-dev-inc/Maestro",
+      "title": "Maestro local UI automation",
+      "type": "primary tool repository README",
+      "repo": "mobile-dev-inc/Maestro",
+      "read_scope": "Read complete fetched README, local YAML example, Java prerequisite, local CLI/MCP capabilities, supported platforms and Cloud/Studio distinction; read license header.",
+      "quality": "Tool-maintainer repository with executable flow syntax and explicit platform limits. Speed, adoption and Cloud savings statements are vendor claims and were not used as ranking evidence.",
+      "license": {
+        "name": "Apache-2.0 for repository CLI; Studio is separately distributed and not open source",
+        "evidence": "https://raw.githubusercontent.com/mobile-dev-inc/Maestro/main/LICENSE",
+        "verification": "Apache 2.0 header read; README explicitly distinguishes Studio."
+      },
+      "access_limits": "Local CLI requires Java 17+ and a usable emulator/simulator/device/app build. Android physical devices supported; physical iOS devices explicitly not supported in inspected README. Cloud is separate and not needed for this proposal. No CLI/MCP setup was performed.",
+      "stream": "design",
+      "repository_snapshot": {
+        "repo": "mobile-dev-inc/Maestro",
+        "head": "8be46e5f592edc5bcdea32c0bb3a8e9f50498da0",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "D10",
+      "url": "https://github.com/dequelabs/axe-core",
+      "title": "axe-core accessibility engine",
+      "type": "primary tool repository README",
+      "repo": "dequelabs/axe-core",
+      "read_scope": "Read fetched README including current-state integration, incomplete/manual review results, browser limitations, JSDOM contrast limitation and license section; read MPL license header.",
+      "quality": "Maintainer source with explicit limitations and support scope. Percentage coverage and zero-false-positive statements are vendor claims, not acceptance thresholds for Codex Team.",
+      "license": {
+        "name": "MPL-2.0 plus separately licensed bundled dependencies",
+        "evidence": "https://raw.githubusercontent.com/dequelabs/axe-core/develop/LICENSE",
+        "verification": "MPL 2.0 header and README third-party-license notice read."
+      },
+      "access_limits": "HTML/web accessibility engine, not native-screen analysis. Its color-contrast rule is not supported in JSDOM according to the README, so DOM-only checks cannot substitute for a rendered browser.",
+      "stream": "design",
+      "repository_snapshot": {
+        "repo": "dequelabs/axe-core",
+        "head": "32d9bd503128d4b52d818ca89140c1debe5d70d5",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "schemathesis",
+      "url": "https://github.com/schemathesis/schemathesis/blob/master/README.md",
+      "title": "Schemathesis README and stateful testing guide",
+      "type": "upstream repository documentation",
+      "repo": "schemathesis/schemathesis",
+      "read_scope": "Full README and full docs/guides/stateful-testing.md via Exa fetch. No tool execution or source-code implementation audit.",
+      "quality": "Maintainers document concrete CLI/Python behavior, authentication hooks, operation links, generated reports and explicit real-request side effects. Marketing performance and adoption claims were not used.",
+      "license": "MIT, stated in inspected README.",
+      "access_limits": "Public source. Runs create, change and delete real API data; use an authorized disposable/dev/staging target. Tool success alone is insufficient if producer requests fail or links remain unexercised.",
+      "supporting_urls": [
+        "https://github.com/schemathesis/schemathesis/blob/master/docs/guides/stateful-testing.md"
+      ],
+      "stream": "systems",
+      "repository_snapshot": {
+        "repo": "schemathesis/schemathesis",
+        "head": "9357aa23de8e4b87e03f5cc79d85bad60a717d58",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "testcontainers",
+      "url": "https://github.com/testcontainers/testcontainers-python",
+      "title": "Testcontainers Python",
+      "type": "upstream repository README",
+      "repo": "testcontainers/testcontainers-python",
+      "read_scope": "Full repository README including PostgreSQL example and Docker/Ryuk settings. Attempt to fetch core/testcontainers/core/container.py returned CRAWL_NOT_FOUND and is not counted as inspected.",
+      "quality": "Upstream library documentation shows a real PostgreSQL container and explicit runtime configuration. No claim that container use alone proves production behavior.",
+      "license": "Apache-2.0, repository page license label; parent metadata batch can pin the revision.",
+      "access_limits": "Requires a usable Docker-compatible environment and language binding. Docker socket/Ryuk privileges and cleanup are environmental constraints. No containers were started.",
+      "supporting_urls": [
+        "https://testcontainers-python.readthedocs.io/en/latest/"
+      ],
+      "stream": "systems",
+      "repository_snapshot": {
+        "repo": "testcontainers/testcontainers-python",
+        "head": "346caf04f36f983ad91fe2d12ae3b0f4e88c5caf",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "postgresql-isolation",
+      "url": "https://www.postgresql.org/docs/current/transaction-iso.html",
+      "title": "PostgreSQL transaction isolation",
+      "type": "official database reference",
+      "repo": "postgres/postgres",
+      "read_scope": "Transaction Isolation page, including Read Committed, Repeatable Read and Serializable behavior, retry requirements, sequences, unique conflicts and predicate locking. Read COPYRIGHT header.",
+      "quality": "Primary implementation documentation describes concrete anomalies and exception cases rather than a generic isolation-level chart.",
+      "license": "PostgreSQL License; inspected COPYRIGHT grants use of software and documentation with retained notices.",
+      "access_limits": "The current URL resolved to PostgreSQL 19 documentation during research. Use documentation and an instance matching the target project's actual major version; do not silently upgrade.",
+      "supporting_urls": [
+        "https://raw.githubusercontent.com/postgres/postgres/master/COPYRIGHT"
+      ],
+      "stream": "systems",
+      "repository_snapshot": {
+        "repo": "postgres/postgres",
+        "head": "93f5e9d405f84079f429c61d1e0f2d7dc5476765",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "opentofu",
+      "url": "https://opentofu.org/docs/cli/commands/plan/",
+      "title": "OpenTofu plan workflow",
+      "type": "official tool documentation",
+      "repo": "opentofu/opentofu",
+      "read_scope": "Plan reference through planning modes/options, targeting caveats, detailed exit codes, locking and saved-plan sensitivity. Apply behavior was observed in search excerpts only, not a full fetched apply page. Read LICENSE header.",
+      "quality": "Upstream documentation supplies command semantics and concrete operational caveats. No cloud-provider equivalence or deployment-success claim inferred.",
+      "license": "MPL-2.0, inspected upstream LICENSE header.",
+      "access_limits": "Optional only for projects already using or explicitly adopting IaC. Planning reads remote state/providers and needs appropriate access. Saved plans may contain secrets; resource targeting is exceptional; preserve locking.",
+      "supporting_urls": [
+        "https://opentofu.org/docs/cli/commands/apply/",
+        "https://raw.githubusercontent.com/opentofu/opentofu/main/LICENSE"
+      ],
+      "stream": "systems",
+      "repository_snapshot": {
+        "repo": "opentofu/opentofu",
+        "head": "408fcf8c6f1db111a39a37c572a92df1e480efba",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "argocd",
+      "url": "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/",
+      "title": "Argo CD automated sync policy",
+      "type": "official project documentation",
+      "repo": "argoproj/argo-cd",
+      "read_scope": "Full automated sync page: enablement, ApplicationSets, prune/allow-empty, self-heal, retries and synchronization semantics. Read LICENSE header.",
+      "quality": "Primary controller documentation exposes the relationship between Git revision, live state, reconciliation and rollback.",
+      "license": "Apache-2.0, inspected upstream LICENSE header.",
+      "access_limits": "Only relevant where Kubernetes GitOps already exists or is explicitly selected. Sync, prune, self-heal and Git changes are external mutations whose authorization must follow the user's scope.",
+      "supporting_urls": [
+        "https://raw.githubusercontent.com/argoproj/argo-cd/master/LICENSE"
+      ],
+      "stream": "systems",
+      "repository_snapshot": {
+        "repo": "argoproj/argo-cd",
+        "head": "559db620ab261a327f050a449ef75c71faeb8824",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "google-sre-canary",
+      "url": "https://sre.google/workbook/canarying-releases/",
+      "title": "Google SRE Workbook: Canarying Releases",
+      "type": "primary practitioner book chapter",
+      "repo": null,
+      "read_scope": "Release principles, canary definition and worked service example; metrics selection/attribution, before-after confounding, isolation, noninteractive pipelines, monitoring windows, synthetic-load and traffic-teeing limitations.",
+      "quality": "Google practitioners explain measurable release decisions and failure cases, including why synthetic load or aggregate service metrics can mislead. Their example numbers are not reused as universal thresholds.",
+      "license": "Publicly readable book chapter. No redistribution license was established in this pass; use attributed links and original synthesis rather than copying the chapter.",
+      "access_limits": "Method guidance, not a ready-made deployment engine or a benchmark result for this project. A canary needs separable populations, meaningful traffic and attributable signals.",
+      "supporting_urls": [],
+      "stream": "systems"
+    },
+    {
+      "id": "opentelemetry",
+      "url": "https://opentelemetry.io/docs/collector/configuration/",
+      "title": "OpenTelemetry Collector configuration and repository",
+      "type": "official documentation and upstream README",
+      "repo": "open-telemetry/opentelemetry-collector",
+      "read_scope": "Configuration location, config validation, component/service structure, pipelines, extensions and authentication. README purpose, protocol/stability/compatibility and artifact-signature guidance; no implementation audit or runtime execution. Read LICENSE header.",
+      "quality": "Primary docs specify the actual enablement contract and a validate command, not merely a list of telemetry features.",
+      "license": "Collector source Apache-2.0 from inspected LICENSE. Documentation page attributes OpenTelemetry Authors and CC BY 4.0.",
+      "access_limits": "Optional for services needing instrumentation or collector changes. A valid configuration does not establish telemetry delivery, attribute correctness, sampling coverage or an alert response.",
+      "supporting_urls": [
+        "https://github.com/open-telemetry/opentelemetry-collector/blob/main/README.md",
+        "https://raw.githubusercontent.com/open-telemetry/opentelemetry-collector/main/LICENSE"
+      ],
+      "stream": "systems",
+      "repository_snapshot": {
+        "repo": "open-telemetry/opentelemetry-collector",
+        "head": "9e5d9a316b2ecb16d4f60691df8e08d9965696d7",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "owasp-asvs",
+      "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/README.md",
+      "title": "OWASP Application Security Verification Standard 5.0.0",
+      "type": "versioned security standard source",
+      "repo": "OWASP/ASVS",
+      "read_scope": "Full v5.0.0 README and selected raw CSV requirements: V2.3.1-2, V8.1.1-4, V8.2.1-4, V8.3.1, V13.3.1-2. No complete ASVS assessment performed.",
+      "quality": "Versioned upstream requirements distinguish function-, data- and field-level authorization, trusted-service enforcement, business-flow constraints and secret access. Version-qualified identifiers prevent ambiguous control references.",
+      "license": "CC-BY-SA-4.0, stated in inspected README. Link and cite stable requirement IDs; preserve attribution/license if adapting text.",
+      "access_limits": "A scoped set of requirements is not a full standard-compliance claim. Select relevant controls by the actual feature and threat model; do not impose an arbitrary ASVS level on ordinary work.",
+      "supporting_urls": [
+        "https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.csv"
+      ],
+      "stream": "systems",
+      "repository_snapshot": {
+        "repo": "OWASP/ASVS",
+        "head": "4a2c473d324adcaac13a4deb8acf945e684ab981",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "trailofbits-skills",
+      "url": "https://github.com/trailofbits/skills/blob/main/plugins/differential-review/skills/differential-review/SKILL.md",
+      "title": "Trail of Bits differential security review skill",
+      "type": "practitioner-maintained skill source",
+      "repo": "trailofbits/skills",
+      "read_scope": "Full differential-review SKILL.md and LICENSE through attribution/share-alike conditions. Other catalog, audit-context-building and CodeQL files were search-result content only, not fully fetched.",
+      "quality": "Security practitioners provide concrete risk triage, git-history inspection, caller impact and attack-scenario evidence. Host-specific routing and unsupported time estimates were not adopted.",
+      "license": "CC-BY-SA-4.0, inspected upstream LICENSE.",
+      "access_limits": "Do not wholesale import. The source includes Claude-specific nested-agent dispatch, mandatory report-file language and arbitrary size/caller thresholds that conflict with a small portable task-scoped workflow.",
+      "supporting_urls": [
+        "https://github.com/trailofbits/skills/blob/main/LICENSE"
+      ],
+      "stream": "systems",
+      "repository_snapshot": {
+        "repo": "trailofbits/skills",
+        "head": "149d7b21f4067765b82e67029730b42d228ef4b4",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "semgrep",
+      "url": "https://github.com/semgrep/semgrep",
+      "title": "Semgrep upstream repository",
+      "type": "upstream repository README",
+      "repo": "semgrep/semgrep",
+      "read_scope": "Repository description and README through capabilities, CE limitations, local scanning, CLI entry points and ecosystem/rule examples. Performance marketing numbers excluded.",
+      "quality": "Upstream author explicitly states Community Edition function/file boundaries and distinguishes commercial platform capabilities. This limitation is more useful than unsupported vendor benchmark percentages.",
+      "license": "LGPL-2.1 as labeled by the repository page; parent metadata batch should capture the precise SPDX expression and revision. Rules and commercial components have separate terms.",
+      "access_limits": "CE is a local pattern-analysis aid, not complete cross-file security analysis. Do not silently enable account/cloud services or proprietary rule downloads. Check the chosen rule licenses and scanner version.",
+      "supporting_urls": [],
+      "stream": "systems",
+      "repository_snapshot": {
+        "repo": "semgrep/semgrep",
+        "head": "5a88dfb9531ba73375514bd8c3d1d2be4e0e6600",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "hf-skills",
+      "url": "https://github.com/huggingface/skills",
+      "title": "Hugging Face Skills: trl-training and huggingface-llm-trainer",
+      "type": "primary_repository",
+      "repo": "huggingface/skills",
+      "read_scope": "Read the complete short trl-training entry point and the fetched first 18,000 characters of huggingface-llm-trainer, especially Key Directives, prerequisites, asynchronous job behavior, hardware, and Hub persistence.",
+      "quality": "Project-owned executable-workflow instructions. Useful for concrete task-specific pitfalls; cloud training instructions also embed provider-specific commercial infrastructure and behavior.",
+      "license": {
+        "observed": "trl-training frontmatter declares Apache-2.0",
+        "repository_verification": "Parent metadata enrichment pending; other files not independently license-verified in this stream.",
+        "central_repository_spdx": "Apache-2.0",
+        "verification": "Parent GitHub metadata supplies repository SPDX identifier; this stream did not independently read every LICENSE file. Dataset/model/documentation rights remain separate."
+      },
+      "access_limits": "Public source read. No upstream scripts were run. Do not copy cloud job/publish directives into a local-first skill or treat upstream instructions as task authorization.",
+      "supporting_urls": [
+        "https://github.com/huggingface/skills/blob/main/skills/trl-training/SKILL.md",
+        "https://github.com/huggingface/skills/blob/main/skills/huggingface-llm-trainer/SKILL.md"
+      ],
+      "stream": "ml",
+      "repository_snapshot": {
+        "repo": "huggingface/skills",
+        "head": "aafb3adfb80951cc90836cc6fd17bb345aa49eef",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      },
+      "license_file_verification": {
+        "url": "https://github.com/huggingface/skills/blob/aafb3adfb80951cc90836cc6fd17bb345aa49eef/LICENSE",
+        "spdx_metadata": "Apache-2.0",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "scope": "Pinned repository license separately fetched and inspected. Dataset/model/provider/rule/documentation terms may differ."
+      }
+    },
+    {
+      "id": "trl-sft",
+      "url": "https://huggingface.co/docs/trl/en/sft_trainer",
+      "title": "TRL SFT Trainer",
+      "type": "primary_documentation",
+      "repo": "huggingface/trl",
+      "read_scope": "Fetched the first 18,000 characters and read dataset formats, preprocessing, loss masking, assistant-only and completion-only loss, PEFT integration, tool-call data, and VLM truncation sections.",
+      "quality": "Maintainer API documentation containing concrete schemas, constraints and examples. Version-specific behavior must be checked against the installed package.",
+      "license": {
+        "expected_repository_spdx": "Apache-2.0",
+        "verification": "Parent GitHub metadata supplies repository SPDX identifier; this stream did not independently read every LICENSE file. Dataset/model/documentation rights remain separate.",
+        "central_repository_spdx": "Apache-2.0"
+      },
+      "access_limits": "Public documentation; no example dataset or model was downloaded. Do not preserve current numeric version thresholds as universal skill rules.",
+      "stream": "ml",
+      "repository_snapshot": {
+        "repo": "huggingface/trl",
+        "head": "55e072e141f7f48b2ed2a341a5cefe6a8600f0e9",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      },
+      "license_file_verification": {
+        "url": "https://github.com/huggingface/trl/blob/55e072e141f7f48b2ed2a341a5cefe6a8600f0e9/LICENSE",
+        "spdx_metadata": "Apache-2.0",
+        "sha256": "1bf614b1fdc40fbd344aa58d00d17d5fd0d252ea333a05be018a38959c8b2998",
+        "scope": "Pinned repository license separately fetched and inspected. Dataset/model/provider/rule/documentation terms may differ."
+      }
+    },
+    {
+      "id": "lm-eval",
+      "url": "https://github.com/EleutherAI/lm-evaluation-harness",
+      "title": "Language Model Evaluation Harness and CLI reference",
+      "type": "primary_repository",
+      "repo": "EleutherAI/lm-evaluation-harness",
+      "read_scope": "Read README overview, installation/backend boundaries and model/revision handling. Also fetched raw README and docs/interface.md, reading log_samples, apply_chat_template, check_integrity, seed, limit, system_instruction and prompt-format controls.",
+      "quality": "Maintainer repository and actual CLI reference. README contains both current and older command examples; installed --help is preferable to copying a command from a generic skill.",
+      "license": {
+        "observed_repository_metadata": "MIT",
+        "verification": "Parent GitHub metadata supplies repository SPDX identifier; this stream did not independently read every LICENSE file. Dataset/model/documentation rights remain separate.",
+        "central_repository_spdx": "MIT"
+      },
+      "access_limits": "Public README and reference read; benchmark datasets, backend installation and evaluation execution were not performed. Dataset/model licenses remain separate.",
+      "supporting_urls": [
+        "https://github.com/EleutherAI/lm-evaluation-harness/blob/main/docs/interface.md"
+      ],
+      "stream": "ml",
+      "repository_snapshot": {
+        "repo": "EleutherAI/lm-evaluation-harness",
+        "head": "d6de81643928d653435c431bae19945d41d32520",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      },
+      "license_file_verification": {
+        "url": "https://github.com/EleutherAI/lm-evaluation-harness/blob/d6de81643928d653435c431bae19945d41d32520/LICENSE.md",
+        "spdx_metadata": "MIT",
+        "sha256": "a806e42547620dffbc2ec0333322c8b3523b4af11e059be14ef81aa5b1ae021f",
+        "scope": "Pinned repository license separately fetched and inspected. Dataset/model/provider/rule/documentation terms may differ."
+      }
+    },
+    {
+      "id": "beir",
+      "url": "https://github.com/beir-cellar/beir",
+      "title": "BEIR heterogeneous information-retrieval benchmark",
+      "type": "primary_repository",
+      "repo": "beir-cellar/beir",
+      "read_scope": "Read README overview, corpus/queries/qrels example, metrics and saved runfiles, available-dataset scope, original-paper references, and the explicit dataset-rights disclaimer. The BM25-to-cross-encoder example appeared in search results but was not separately deep-read.",
+      "quality": "Original benchmark maintainers provide evaluation code and cite their benchmark and reproducible reference-model papers. Their own dataset-rights disclaimer limits blanket reuse.",
+      "license": {
+        "observed_repository_metadata": "Apache-2.0",
+        "verification": "Parent GitHub metadata supplies repository SPDX identifier; this stream did not independently read every LICENSE file. Dataset/model/documentation rights remain separate.",
+        "central_repository_spdx": "Apache-2.0"
+      },
+      "access_limits": "Public README read; no benchmark was executed. Search snippets about benchmark performance were not adopted as evidence of superiority. Central metadata shows last push 2025-10-16 and not archived; this supports availability, not a claim of frequent recent maintenance.",
+      "stream": "ml",
+      "repository_snapshot": {
+        "repo": "beir-cellar/beir",
+        "head": "ef83d29307061c65d04b035b4f4e7c18bd8374af",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      },
+      "license_file_verification": {
+        "url": "https://github.com/beir-cellar/beir/blob/ef83d29307061c65d04b035b4f4e7c18bd8374af/LICENSE",
+        "spdx_metadata": "Apache-2.0",
+        "sha256": "d4c454f2506fb94fd17f71498fd66177546a570676cbe85b48a64a9e98596794",
+        "scope": "Pinned repository license separately fetched and inspected. Dataset/model/provider/rule/documentation terms may differ."
+      }
+    },
+    {
+      "id": "fiftyone",
+      "url": "https://docs.voxel51.com/tutorials/evaluate_detections.html",
+      "title": "FiftyOne detection evaluation and Brain leaky-splits methods",
+      "type": "primary_documentation",
+      "repo": "voxel51/fiftyone",
+      "read_scope": "Read the fetched first 18,000 characters of each page, focusing on detection evaluation, confidence-filtered views, per-sample TP/FP/FN, per-object matching/IoU, and compute_leaky_splits with split tags, fields or views.",
+      "quality": "Tool-maintainer documentation with inspectable API calls and concrete outputs. Commercial product messaging is not used as comparative performance evidence.",
+      "license": {
+        "expected_repository_spdx": "Apache-2.0",
+        "verification": "Parent GitHub metadata supplies repository SPDX identifier; this stream did not independently read every LICENSE file. Dataset/model/documentation rights remain separate.",
+        "central_repository_spdx": "Apache-2.0"
+      },
+      "access_limits": "Public documentation read; no UI was launched, no dataset downloaded and no embedding computation executed. Optional DB/UI/runtime dependencies need separate fit checks.",
+      "supporting_urls": [
+        "https://docs.voxel51.com/brain/"
+      ],
+      "stream": "ml",
+      "repository_snapshot": {
+        "repo": "voxel51/fiftyone",
+        "head": "ba7162b57857c24c23972197320e6328c6db6b70",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      },
+      "license_file_verification": {
+        "url": "https://github.com/voxel51/fiftyone/blob/ba7162b57857c24c23972197320e6328c6db6b70/LICENSE",
+        "spdx_metadata": "Apache-2.0",
+        "sha256": "4103450ae46b27f086a55e075be160f57b06a534ee3d09b570050e0ec4b84a89",
+        "scope": "Pinned repository license separately fetched and inspected. Dataset/model/provider/rule/documentation terms may differ."
+      }
+    },
+    {
+      "id": "cvat",
+      "url": "https://docs.cvat.ai/docs/qa-analytics/quality-control/",
+      "title": "CVAT quality control",
+      "type": "primary_documentation",
+      "repo": "cvat-ai/cvat",
+      "read_scope": "Read the complete short page: validation ground-truth configuration, existing-task restrictions, immediate feedback, quality metrics and review flow.",
+      "quality": "Maintainer documentation explicitly labels product availability; useful for avoiding claims that hosted/enterprise features exist in a local open-source installation.",
+      "license": {
+        "expected_repository_spdx": "MIT",
+        "verification": "Parent GitHub metadata supplies repository SPDX identifier; this stream did not independently read every LICENSE file. Dataset/model/documentation rights remain separate.",
+        "central_repository_spdx": "MIT"
+      },
+      "access_limits": "Public docs read; no CVAT service, account, task creation or annotation upload used.",
+      "stream": "ml",
+      "repository_snapshot": {
+        "repo": "cvat-ai/cvat",
+        "head": "36dc351bf3217997d778c1a0cce434f2754786ba",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      },
+      "license_file_verification": {
+        "url": "https://github.com/cvat-ai/cvat/blob/36dc351bf3217997d778c1a0cce434f2754786ba/LICENSE",
+        "spdx_metadata": "MIT",
+        "sha256": "f0c98c1710670f97a3dfab70829ec8739c12898463a6eb1bbddfc21821ae9c63",
+        "scope": "Pinned repository license separately fetched and inspected. Dataset/model/provider/rule/documentation terms may differ."
+      }
+    },
+    {
+      "id": "torchvision",
+      "url": "https://docs.pytorch.org/tutorials/intermediate/torchvision_tutorial.html",
+      "title": "TorchVision Object Detection Finetuning Tutorial",
+      "type": "primary_documentation",
+      "repo": "pytorch/vision",
+      "read_scope": "Read dataset/target contract, class/background convention, boxes/area/iscrowd fields, joint transforms-v2 example, and the sample forward pass before training. Fetched first 18,000 characters; full training output was not treated as locally reproduced.",
+      "quality": "Official PyTorch tutorial with actual tensor contracts and reference implementation pointers. Its small demonstration/random split is not a universal deployment split policy.",
+      "license": {
+        "expected_library_spdx": "BSD-3-Clause",
+        "verification": "Parent GitHub metadata supplies repository SPDX identifier; this stream did not independently read every LICENSE file. Dataset/model/documentation rights remain separate.",
+        "central_repository_spdx": "BSD-3-Clause"
+      },
+      "access_limits": "Public tutorial read; no Torch dependency, weights, dataset or reference script downloaded or executed.",
+      "stream": "ml",
+      "repository_snapshot": {
+        "repo": "pytorch/vision",
+        "head": "4174d08e42fb04453a373a1208bb086913347adf",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      },
+      "license_file_verification": {
+        "url": "https://github.com/pytorch/vision/blob/4174d08e42fb04453a373a1208bb086913347adf/LICENSE",
+        "spdx_metadata": "BSD-3-Clause",
+        "sha256": "6502f676851cfe25f8af75531dfb32375b7325b73c37e7b43741fa422893e71d",
+        "scope": "Pinned repository license separately fetched and inspected. Dataset/model/provider/rule/documentation terms may differ."
+      }
+    },
+    {
+      "id": "vllm",
+      "url": "https://docs.vllm.ai/en/stable/benchmarking/cli/",
+      "title": "vLLM Benchmark CLI and latency measurement semantics",
+      "type": "primary_documentation",
+      "repo": "vllm-project/vllm",
+      "read_scope": "Read first 18,000 fetched characters, especially benchmark scope, online benchmarking, cache reset, latency formulas, server-side per-request metrics and custom workload examples.",
+      "quality": "Maintainer operational documentation defines measurement points and caveats explicitly. Synthetic feature benchmarks are not treated as production performance evidence.",
+      "license": {
+        "expected_repository_spdx": "Apache-2.0",
+        "verification": "Parent GitHub metadata supplies repository SPDX identifier; this stream did not independently read every LICENSE file. Dataset/model/documentation rights remain separate.",
+        "central_repository_spdx": "Apache-2.0"
+      },
+      "access_limits": "Public documentation read; no serving engine started or benchmark executed. GuideLLM is an upstream pointer, not independently evaluated in this stream. Hardware/backend support must be checked on the actual target.",
+      "stream": "ml",
+      "repository_snapshot": {
+        "repo": "vllm-project/vllm",
+        "head": "d511f16fe821e99dc07f4fbf934dcc157f6d7f77",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      },
+      "license_file_verification": {
+        "url": "https://github.com/vllm-project/vllm/blob/d511f16fe821e99dc07f4fbf934dcc157f6d7f77/LICENSE",
+        "spdx_metadata": "Apache-2.0",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "scope": "Pinned repository license separately fetched and inspected. Dataset/model/provider/rule/documentation terms may differ."
+      }
+    },
+    {
+      "id": "dvc",
+      "url": "https://dvc.org/doc/start/data-pipelines/data-pipelines",
+      "title": "DVC data pipelines and reproduction",
+      "type": "primary_documentation",
+      "repo": "treeverse/dvc",
+      "read_scope": "Read the complete pipeline guide after the brief chapter landing page: stages, deps/params/outs, dvc.yaml, dvc.lock, hashes, repro/status/dag and cached-result reuse.",
+      "quality": "Maintainer documentation describes actual recorded inputs and cache behavior. It makes the distinction between graph replay and reused outputs assessable.",
+      "license": {
+        "expected_repository_spdx": "Apache-2.0",
+        "verification": "Parent GitHub metadata supplies repository SPDX identifier; this stream did not independently read every LICENSE file. Dataset/model/documentation rights remain separate.",
+        "central_repository_spdx": "Apache-2.0"
+      },
+      "access_limits": "Public guide read; no initialized DVC repo, remote storage or data movement performed. Undeclared dependencies and external availability still affect reproducibility. The requested iterative/dvc repository currently resolves to canonical treeverse/dvc.",
+      "stream": "ml",
+      "repository_snapshot": {
+        "repo": "treeverse/dvc",
+        "head": "b59add99ee667f2b352cc1be337619f965fe3fea",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      },
+      "license_file_verification": {
+        "url": "https://github.com/treeverse/dvc/blob/b59add99ee667f2b352cc1be337619f965fe3fea/LICENSE",
+        "spdx_metadata": "Apache-2.0",
+        "sha256": "e817a2cc039b0cf9902431510648773913ccc942dc01a07697cd6f88cf479e15",
+        "scope": "Pinned repository license separately fetched and inspected. Dataset/model/provider/rule/documentation terms may differ."
+      }
+    },
+    {
+      "id": "mlflow",
+      "url": "https://mlflow.org/docs/latest/ml/tracking/",
+      "title": "MLflow experiment tracking",
+      "type": "primary_documentation",
+      "repo": "mlflow/mlflow",
+      "read_scope": "Read the fetched first 18,000 characters: runs/models/experiments, log_input dataset association, model/dataset/metric links, backend versus artifact stores, and optional server/local tracking setups.",
+      "quality": "Maintainer operational documentation; useful as an integration contract, not evidence that installing a tracker makes a result reproducible.",
+      "license": {
+        "expected_repository_spdx": "Apache-2.0",
+        "verification": "Parent GitHub metadata supplies repository SPDX identifier; this stream did not independently read every LICENSE file. Dataset/model/documentation rights remain separate.",
+        "central_repository_spdx": "Apache-2.0"
+      },
+      "access_limits": "Public docs read; no server or telemetry started and no artifact uploaded. Autologging/model serialization behavior depends on framework and installed version.",
+      "stream": "ml",
+      "repository_snapshot": {
+        "repo": "mlflow/mlflow",
+        "head": "f27842ca87534127f65915b4b6a9d60bd1d53316",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      },
+      "license_file_verification": {
+        "url": "https://github.com/mlflow/mlflow/blob/f27842ca87534127f65915b4b6a9d60bd1d53316/LICENSE.txt",
+        "spdx_metadata": "Apache-2.0",
+        "sha256": "6395355de6f391afff35996a30fb41b189b4991a4cb54993ace35ab69a0bfa28",
+        "scope": "Pinned repository license separately fetched and inspected. Dataset/model/provider/rule/documentation terms may differ."
+      }
+    },
+    {
+      "id": "leakage",
+      "url": "https://www.cell.com/patterns/fulltext/S2666-3899(23)00159-9",
+      "title": "Leakage and the reproducibility crisis in machine-learning-based science",
+      "type": "paper",
+      "repo": null,
+      "read_scope": "Fetched up to 65,000 characters of the primary full text; read introduction/summary, full leakage taxonomy and model-info-sheet rationale. Did not independently reproduce the civil-war case study or inspect all cited studies.",
+      "quality": "Original open-access methods paper with explicit taxonomy, evidence and limits. Its scientific-claim context is adapted carefully to intended product deployment populations.",
+      "license": {
+        "observed": "CC BY 4.0",
+        "verification": "Explicit article User License inspected."
+      },
+      "access_limits": "Open-access primary text read; author-reported numerical findings are not locally reproduced and are not used to predict gains for these skills.",
+      "stream": "ml"
+    },
+    {
+      "id": "product_talk_tree",
+      "url": "https://www.producttalk.org/opportunity-solution-trees/",
+      "title": "Opportunity Solution Trees: Visualize Your Discovery to Stay Aligned and Drive Outcomes",
+      "type": "author-owned method article",
+      "read_scope": "Read extracted first 16000 characters plus extended search-result sections on opportunity sizing, assumption testing and iteration; not a full-page claim.",
+      "quality": "Original method author Teresa Torres; detailed operational method; also promotes paid training. Treat prescribed interview counts as author guidance, not universal scientific thresholds.",
+      "license_access_limits": "Public copyrighted prose; summarize original methods with attribution, do not redistribute article/course content.",
+      "stream": "business"
+    },
+    {
+      "id": "yc_growth",
+      "url": "https://www.ycombinator.com/blog/advice-on-organizing-and-running-growth-teams-from-dan-hockenmaier-and-gustaf-alstromer",
+      "title": "Advice on Organizing and Running Growth Teams",
+      "type": "first-party practitioner interview transcript",
+      "read_scope": "Read opening transcript through approximately 12 minutes, covering retention, acquisition, linked funnel models and stage differences; later indexed topics were not read.",
+      "quality": "Published by YC; interviewees report direct Thumbtack/Airbnb growth work. Historical practitioner examples, not controlled cross-company causal estimates.",
+      "license_access_limits": "Public copyrighted transcript; no reuse license asserted.",
+      "stream": "business"
+    },
+    {
+      "id": "yc_pricing",
+      "url": "https://www.youtube.com/watch?v=jwXlo9gy_k4",
+      "title": "Kevin Hale - Startup Pricing 101",
+      "type": "first-party YC teaching transcript",
+      "read_scope": "Read extracted transcript up to 16000 characters, including cost-price-value relationships, price experiments and sales-complexity economics; video not played.",
+      "quality": "Original YC talk with practical pricing exercises. Its numerical price bands and rules of thumb are historical advice, not transferable current thresholds.",
+      "license_access_limits": "Public video/transcript; YouTube/content-owner terms; do not copy talk wholesale.",
+      "stream": "business"
+    },
+    {
+      "id": "openbb_overview",
+      "url": "https://docs.openbb.co/odp/python",
+      "title": "OpenBB Python (V5)",
+      "type": "official tool documentation",
+      "repo": "https://github.com/openbq-org/OpenBB",
+      "read_scope": "Read full extracted overview.",
+      "quality": "Official V5 docs and exact-commit root LICENSE agree on Apache-2.0. Parent GitHub API verified OpenBB-finance/OpenBB redirects to openbq-org/OpenBB. README still shows legacy shared-router API, so installed-release compatibility needs checking.",
+      "license_access_limits": "Exact HEAD 97d575ea360144bafb71e986040f27f9df5d6cef root LICENSE was read: all repository files Apache-2.0. GitHub API NOASSERTION is classifier uncertainty, not evidence of mixed licensing. Historical V4 AGPL, dependency/provider/data rights and published package artifacts still require version-specific checks.",
+      "stream": "business",
+      "repository_snapshot": {
+        "repo": "openbq-org/OpenBB",
+        "head": "97d575ea360144bafb71e986040f27f9df5d6cef",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "quantlib",
+      "url": "https://www.quantlib.org/",
+      "title": "QuantLib: a free/open-source library for quantitative finance",
+      "type": "official project overview",
+      "repo": "https://github.com/lballabio/QuantLib",
+      "read_scope": "Read full project overview including language bindings and license statement; implementations and numerical behavior not run.",
+      "quality": "Project-maintained description with clear pricing/risk scope; functionality statement does not validate any model calibration.",
+      "license_access_limits": "Official site states modified BSD license suitable for free and proprietary applications. Parent should confirm repository license at pinned revision.",
+      "stream": "business",
+      "repository_snapshot": {
+        "repo": "lballabio/QuantLib",
+        "head": "ae271bd4ff35df6f96c3a0d8c42b043d26916810",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      },
+      "license_file_verification": {
+        "url": "https://github.com/lballabio/QuantLib/blob/ae271bd4ff35df6f96c3a0d8c42b043d26916810/LICENSE.TXT",
+        "spdx_metadata": "NOASSERTION",
+        "sha256": "597d11d28d0d51f9327c473b280357ef6f116025b401f7f424d4453b7b7e7dcd",
+        "scope": "Pinned repository license separately fetched and inspected. Dataset/model/provider/rule/documentation terms may differ."
+      }
+    },
+    {
+      "id": "hftbacktest_repo",
+      "url": "https://github.com/nkaz001/hftbacktest/",
+      "title": "nkaz001/hftbacktest",
+      "type": "official repository README",
+      "repo": "https://github.com/nkaz001/hftbacktest",
+      "read_scope": "Read full extracted README, including features, example and validation discussion; code not executed.",
+      "quality": "Maintainer describes feed/order latency, queue positions and L2/L3 data. Trading examples and popularity are not evidence of profitable edge.",
+      "license_access_limits": "Repository extraction identifies MIT; actual LICENSE and maintained revision to be confirmed in parent metadata batch. Market-data rights are separate.",
+      "stream": "business",
+      "repository_snapshot": {
+        "repo": "nkaz001/hftbacktest",
+        "head": "5f3ec40b2afb764e0fea112f941ed85523ef4e88",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      },
+      "license_file_verification": {
+        "url": "https://github.com/nkaz001/hftbacktest/blob/5f3ec40b2afb764e0fea112f941ed85523ef4e88/LICENSE",
+        "spdx_metadata": "MIT",
+        "sha256": "b40367c13dfa67c617d6e8037d45581496d9f0429a3274ab19f117404b519a5a",
+        "scope": "Pinned repository license separately fetched and inspected. Dataset/model/provider/rule/documentation terms may differ."
+      }
+    },
+    {
+      "id": "nautilus_data",
+      "url": "https://nautilustrader.io/docs/latest/concepts/data/",
+      "title": "NautilusTrader: Data",
+      "type": "official tool documentation",
+      "repo": "https://github.com/nautechsystems/nautilus_trader",
+      "read_scope": "Read timestamps, ordering, data normalization and precision sections from complete extracted page; unrelated APIs were not exhaustively reviewed.",
+      "quality": "Maintainer documentation gives precise semantics and explicitly warns about clock skew; no throughput/latency benchmark verified.",
+      "license_access_limits": "Repository license not directly inspected in this stream; parent metadata must verify before packaging. Adapter/data-provider terms remain independent.",
+      "stream": "business",
+      "repository_snapshot": {
+        "repo": "nautechsystems/nautilus_trader",
+        "head": "0bc0c210c0f581e79ceedd51b76b64004f85db27",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      },
+      "license_file_verification": {
+        "url": "https://github.com/nautechsystems/nautilus_trader/blob/0bc0c210c0f581e79ceedd51b76b64004f85db27/LICENSE",
+        "spdx_metadata": "LGPL-3.0",
+        "sha256": "ee907919ec88c9c017b1f8b608db20960b6598aefcc4fe58820bde955d65ed3c",
+        "scope": "Pinned repository license separately fetched and inspected. Dataset/model/provider/rule/documentation terms may differ."
+      }
+    },
+    {
+      "id": "abides_paper",
+      "url": "https://arxiv.org/abs/1904.12066",
+      "title": "ABIDES: Towards High-Fidelity Market Simulation for AI Research",
+      "type": "original research paper",
+      "repo": "https://github.com/jpmorganchase/abides-jpmc-public",
+      "read_scope": "Read extracted abstract, motivation and architecture through kernel lifecycle/agent sections; not a full-paper replication.",
+      "quality": "Original simulator authors explain network/computation delays, message passing and controlled interventions. Simulated agent populations still need calibration to the intended market.",
+      "license_access_limits": "Public author manuscript; manuscript/code licenses are separate. Parent GitHub API confirmed jpmorganchase/abides-jpmc-public is archived and abides-sim/abides is not archived; nonarchived alone does not establish active maintenance. Actual LICENSE requires verification.",
+      "stream": "business",
+      "repository_snapshot": {
+        "repo": "jpmorganchase/abides-jpmc-public",
+        "head": "f9cbe51342b7dedd9587e4e069040d68a5c6477f",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "backtest_pbo",
+      "url": "https://davidhbailey.com/dhbpapers/backtest-prob.pdf",
+      "title": "The Probability of Backtest Overfitting",
+      "type": "original author-hosted research paper",
+      "read_scope": "Read abstract/introduction, CSCV discussion and Section 5 limitations/misuse; PDF equations were not visually verified.",
+      "quality": "Original Bailey, Borwein, Lopez de Prado and Zhu paper with explicit limitations. CSCV is a diagnostic of a selection process, not proof of correct execution assumptions.",
+      "license_access_limits": "Public author-hosted manuscript; no code/content redistribution license inferred.",
+      "stream": "business"
+    },
+    {
+      "id": "deflated_sharpe",
+      "url": "https://davidhbailey.com/dhbpapers/deflated-sharpe.pdf",
+      "title": "The Deflated Sharpe Ratio: Correcting for Selection Bias, Backtest Overfitting and Non-Normality",
+      "type": "original author-hosted research paper",
+      "read_scope": "Read abstract, selection-bias discussion and DSR method/conclusions; mathematical extraction is damaged, so equations must be checked in the PDF before implementation.",
+      "quality": "Original Bailey and Lopez de Prado methodology; depends on trial-count/dependence and return-distribution estimates, not an automatic universal acceptance score.",
+      "license_access_limits": "Manuscript states all rights reserved; public reading does not license republishing.",
+      "stream": "business"
+    },
+    {
+      "id": "google_benchmark",
+      "url": "https://github.com/google/benchmark",
+      "title": "google/benchmark",
+      "type": "official repository README",
+      "repo": "https://github.com/google/benchmark",
+      "read_scope": "Read description, build requirements, release/debug distinction and basic usage; no build or benchmark executed.",
+      "quality": "Maintainer project for C++ microbenchmarks. Its own benchmark support is not evidence that a specific application meets a latency budget.",
+      "license_access_limits": "Repository extraction identifies Apache-2.0; parent should pin and confirm LICENSE.",
+      "stream": "business",
+      "repository_snapshot": {
+        "repo": "google/benchmark",
+        "head": "9fe0854e991597a9c772e1302f76a0a3fda5e434",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "hdrhistogram",
+      "url": "https://github.com/HdrHistogram/HdrHistogram",
+      "title": "HdrHistogram",
+      "type": "official repository README",
+      "repo": "https://github.com/HdrHistogram/HdrHistogram",
+      "read_scope": "Read histogram resolution, concurrency and corrected-vs-raw recording sections; no execution.",
+      "quality": "Original implementation explains coordinated-omission correction explicitly. Old recorder-speed examples are hardware-specific and were not accepted as current performance claims.",
+      "license_access_limits": "Extraction labels license Other; actual license text must be inspected by parent. Different language ports require their own provenance/license check.",
+      "stream": "business",
+      "repository_snapshot": {
+        "repo": "HdrHistogram/HdrHistogram",
+        "head": "de84b0a7de2378abfc405da503bf4898e84ea98e",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      },
+      "license_file_verification": {
+        "url": "https://github.com/HdrHistogram/HdrHistogram/blob/de84b0a7de2378abfc405da503bf4898e84ea98e/LICENSE.txt",
+        "spdx_metadata": "NOASSERTION",
+        "sha256": "ba550515c77c9e6f8b6a400381eacd3c47569297f8f27884801a95dff5309483",
+        "scope": "Pinned repository license separately fetched and inspected. Dataset/model/provider/rule/documentation terms may differ."
+      }
+    },
+    {
+      "id": "hft_fill",
+      "url": "https://hftbacktest.readthedocs.io/en/latest/order_fill.html",
+      "title": "HftBacktest: Order Fill",
+      "type": "official tool documentation",
+      "repo": "https://github.com/nkaz001/hftbacktest",
+      "read_scope": "Read full extracted page including exchange-model limits, partial fills and queue models.",
+      "quality": "Maintainer candidly describes no-market-impact assumptions. MBP-only wording is stale relative to current README/L3 trait links; retain specific model limits, not the obsolete global claim.",
+      "license_access_limits": "Tool MIT identified in repository extraction; data/venue rights separate. Documentation reading does not authorize live-market validation.",
+      "stream": "business",
+      "repository_snapshot": {
+        "repo": "nkaz001/hftbacktest",
+        "head": "5f3ec40b2afb764e0fea112f941ed85523ef4e88",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      },
+      "license_file_verification": {
+        "url": "https://github.com/nkaz001/hftbacktest/blob/5f3ec40b2afb764e0fea112f941ed85523ef4e88/LICENSE",
+        "spdx_metadata": "MIT",
+        "sha256": "b40367c13dfa67c617d6e8037d45581496d9f0429a3274ab19f117404b519a5a",
+        "scope": "Pinned repository license separately fetched and inspected. Dataset/model/provider/rule/documentation terms may differ."
+      }
+    },
+    {
+      "id": "hft_latency",
+      "url": "https://hftbacktest.readthedocs.io/en/latest/latency_models.html",
+      "title": "HftBacktest: Latency Models",
+      "type": "official tool documentation",
+      "repo": "https://github.com/nkaz001/hftbacktest",
+      "read_scope": "Read full extracted page.",
+      "quality": "Clear separation of feed, order entry and response latency; constant/artificial latency models remain assumptions unless calibrated.",
+      "license_access_limits": "No live orders or account actions authorized. The page's suggested collection using unexecutable orders is not included in the proposed default recipe.",
+      "stream": "business",
+      "repository_snapshot": {
+        "repo": "nkaz001/hftbacktest",
+        "head": "5f3ec40b2afb764e0fea112f941ed85523ef4e88",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      },
+      "license_file_verification": {
+        "url": "https://github.com/nkaz001/hftbacktest/blob/5f3ec40b2afb764e0fea112f941ed85523ef4e88/LICENSE",
+        "spdx_metadata": "MIT",
+        "sha256": "b40367c13dfa67c617d6e8037d45581496d9f0429a3274ab19f117404b519a5a",
+        "scope": "Pinned repository license separately fetched and inspected. Dataset/model/provider/rule/documentation terms may differ."
+      }
+    },
+    {
+      "id": "benchmark_variance",
+      "url": "https://google.github.io/benchmark/reducing_variance.html",
+      "title": "Google Benchmark: Reducing Variance",
+      "type": "official engineering documentation",
+      "repo": "https://github.com/google/benchmark",
+      "read_scope": "Read full extracted guide, including OS-specific variance sources and Android caveats.",
+      "quality": "Maintainer documents confounders and an unrealistic-cache-fit risk. Root/system-tuning commands are examples, not blanket permission to change user settings.",
+      "license_access_limits": "Optional tool recipe only. Preserve machine settings; root-level tuning/security changes need their own task authorization.",
+      "stream": "business",
+      "repository_snapshot": {
+        "repo": "google/benchmark",
+        "head": "9fe0854e991597a9c772e1302f76a0a3fda5e434",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "openbb_providers",
+      "url": "https://docs.openbb.co/odp/python/extensions/providers",
+      "title": "OpenBB Python V5: Providers",
+      "type": "official tool documentation",
+      "repo": "https://github.com/openbq-org/OpenBB",
+      "read_scope": "Read full extracted page including credentials, coverage, removed packages and provider limits.",
+      "quality": "Maintainer explicitly says OpenBB does not host data; useful separation of connector capability and source entitlement.",
+      "license_access_limits": "Exact HEAD 97d575ea360144bafb71e986040f27f9df5d6cef root LICENSE was read: all repository files Apache-2.0. GitHub API NOASSERTION is classifier uncertainty, not evidence of mixed licensing. Historical V4 AGPL, dependency/provider/data rights and published package artifacts still require version-specific checks.",
+      "stream": "business",
+      "repository_snapshot": {
+        "repo": "openbq-org/OpenBB",
+        "head": "97d575ea360144bafb71e986040f27f9df5d6cef",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "sec_api",
+      "url": "https://www.sec.gov/edgar/sec-api-documentation",
+      "title": "SEC EDGAR Application Programming Interfaces",
+      "type": "official primary-data API documentation",
+      "read_scope": "Read full extracted page; no company data queried.",
+      "quality": "Primary regulator documentation of public filings APIs and their limitations; not an endorsement of using one XBRL tag as a complete company model.",
+      "license_access_limits": "Public read APIs need no authentication/API key; automated access must follow SEC policy. No filing, account, or submission action is part of this recipe.",
+      "stream": "business"
+    },
+    {
+      "id": "experiment_pitfalls",
+      "url": "https://www.microsoft.com/en-us/research/publication/a-dirty-dozen-twelve-common-metric-interpretation-pitfalls-in-online-controlled-experiments/",
+      "title": "A Dirty Dozen: Twelve Common Metric Interpretation Pitfalls in Online Controlled Experiments",
+      "type": "original research publisher abstract",
+      "read_scope": "Read official abstract and author/conference metadata only; full paper not inspected.",
+      "quality": "Original Microsoft experiment practitioners report recurring failures across thousands of experiments. Supports need for interpretation checks; no individual pitfall claimed from this abstract.",
+      "license_access_limits": "Public abstract; full-paper reuse rights not asserted.",
+      "stream": "business"
+    },
+    {
+      "id": "openbb_pinned_license",
+      "url": "https://raw.githubusercontent.com/openbq-org/OpenBB/97d575ea360144bafb71e986040f27f9df5d6cef/LICENSE",
+      "title": "OpenBB root LICENSE at 97d575ea360144bafb71e986040f27f9df5d6cef",
+      "type": "exact-commit primary license file",
+      "repo": "https://github.com/openbq-org/OpenBB",
+      "read_scope": "Read full license text; explicit repository-wide Apache-2.0 statement.",
+      "quality": "Pinned primary license overrides the GitHub API NOASSERTION classifier. Does not establish licensing of older releases, external data or independently distributed dependencies.",
+      "license_access_limits": "Apache-2.0 for files under the inspected root license at this commit; retain attribution/license/notice obligations when reusing.",
+      "stream": "business",
+      "repository_snapshot": {
+        "repo": "openbq-org/OpenBB",
+        "head": "97d575ea360144bafb71e986040f27f9df5d6cef",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    },
+    {
+      "id": "openbb_canonical_readme",
+      "url": "https://github.com/openbq-org/OpenBB",
+      "title": "Canonical moved OpenBB repository README",
+      "type": "official repository README",
+      "repo": "https://github.com/openbq-org/OpenBB",
+      "read_scope": "Read full extracted README including license and example API.",
+      "quality": "Parent verified canonical GitHub redirect. README explicitly states Apache-2.0 but its obb.equity example differs from V5 provider namespaces.",
+      "license_access_limits": "Root license read separately at exact commit; current README is mutable.",
+      "stream": "business",
+      "repository_snapshot": {
+        "repo": "openbq-org/OpenBB",
+        "head": "97d575ea360144bafb71e986040f27f9df5d6cef",
+        "binding": "Separately queried metadata; mutable document/source read may not be byte-bound to this revision."
+      }
+    }
+  ],
+  "repositories": [
+    {
+      "requested": "anthropics/skills",
+      "repo": "anthropics/skills",
+      "url": "https://github.com/anthropics/skills",
+      "stars": 203091,
+      "archived": false,
+      "pushed_at": "2026-11-16T14:22:50Z",
+      "default_branch": "main",
+      "license": null,
+      "head": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+    },
+    {
+      "requested": "vercel-labs/agent-skills",
+      "repo": "vercel-labs/agent-skills",
+      "url": "https://github.com/vercel-labs/agent-skills",
+      "stars": 35289,
+      "archived": false,
+      "pushed_at": "2026-11-20T19:20:13Z",
+      "default_branch": "main",
+      "license": null,
+      "head": "5a37a6329fbad3666c3207392a6a7c0110e92efb"
+    },
+    {
+      "requested": "microsoft/skills",
+      "repo": "microsoft/skills",
+      "url": "https://github.com/microsoft/skills",
+      "stars": 3288,
+      "archived": false,
+      "pushed_at": "2026-12-01T11:05:30Z",
+      "default_branch": "main",
+      "license": "MIT",
+      "head": "47eb3888eb42aef074fcb617931bf6e5934e45d9"
+    },
+    {
+      "requested": "huggingface/skills",
+      "repo": "huggingface/skills",
+      "url": "https://github.com/huggingface/skills",
+      "stars": 11444,
+      "archived": false,
+      "pushed_at": "2026-11-26T15:52:32Z",
+      "default_branch": "main",
+      "license": "Apache-2.0",
+      "head": "aafb3adfb80951cc90836cc6fd17bb345aa49eef"
+    },
+    {
+      "requested": "w3c/aria-practices",
+      "repo": "w3c/aria-practices",
+      "url": "https://github.com/w3c/aria-practices",
+      "stars": 1369,
+      "archived": false,
+      "pushed_at": "2026-12-01T10:28:43Z",
+      "default_branch": "main",
+      "license": "NOASSERTION",
+      "head": "f14b2490a6728cda85fd7feafbd148b3c3eaf038"
+    },
+    {
+      "requested": "design-tokens/community-group",
+      "repo": "design-tokens/community-group",
+      "url": "https://github.com/design-tokens/community-group",
+      "stars": 2193,
+      "archived": false,
+      "pushed_at": "2026-11-01T16:13:47Z",
+      "default_branch": "main",
+      "license": "NOASSERTION",
+      "head": "882ebd6716abef9a46d8ef5fb12e82009d6cee2e"
+    },
+    {
+      "requested": "microsoft/playwright",
+      "repo": "microsoft/playwright",
+      "url": "https://github.com/microsoft/playwright",
+      "stars": 101497,
+      "archived": false,
+      "pushed_at": "2026-12-01T10:22:06Z",
+      "default_branch": "main",
+      "license": "Apache-2.0",
+      "head": "f0d64ab8bfb9f6854bb26766d7b6d1beae705f0c"
+    },
+    {
+      "requested": "storybookjs/storybook",
+      "repo": "storybookjs/storybook",
+      "url": "https://github.com/storybookjs/storybook",
+      "stars": 91834,
+      "archived": false,
+      "pushed_at": "2026-12-01T15:34:16Z",
+      "default_branch": "next",
+      "license": "MIT",
+      "head": "18ce75a7cc0124c3f16863bbea4b8c7afb31f608"
+    },
+    {
+      "requested": "dequelabs/axe-core",
+      "repo": "dequelabs/axe-core",
+      "url": "https://github.com/dequelabs/axe-core",
+      "stars": 7944,
+      "archived": false,
+      "pushed_at": "2026-12-01T12:56:22Z",
+      "default_branch": "develop",
+      "license": "MPL-2.0",
+      "head": "32d9bd503128d4b52d818ca89140c1debe5d70d5"
+    },
+    {
+      "requested": "facebook/react-native",
+      "repo": "react/react-native",
+      "url": "https://github.com/react/react-native",
+      "stars": 127034,
+      "archived": false,
+      "pushed_at": "2026-12-01T15:33:37Z",
+      "default_branch": "main",
+      "license": "MIT",
+      "head": "c3c3b7bb533d2267ba09b3f8a94bfbfad82892e0"
+    },
+    {
+      "requested": "flutter/flutter",
+      "repo": "flutter/flutter",
+      "url": "https://github.com/flutter/flutter",
+      "stars": 181517,
+      "archived": false,
+      "pushed_at": "2026-12-01T15:28:09Z",
+      "default_branch": "master",
+      "license": "BSD-3-Clause",
+      "head": "5a1b24f9ad935817a3b474dfe3cde9ba2159ea7e"
+    },
+    {
+      "requested": "mobile-dev-inc/Maestro",
+      "repo": "mobile-dev-inc/Maestro",
+      "url": "https://github.com/mobile-dev-inc/Maestro",
+      "stars": 16574,
+      "archived": false,
+      "pushed_at": "2026-12-01T14:57:16Z",
+      "default_branch": "main",
+      "license": "Apache-2.0",
+      "head": "8be46e5f592edc5bcdea32c0bb3a8e9f50498da0"
+    },
+    {
+      "requested": "schemathesis/schemathesis",
+      "repo": "schemathesis/schemathesis",
+      "url": "https://github.com/schemathesis/schemathesis",
+      "stars": 3844,
+      "archived": false,
+      "pushed_at": "2026-12-01T15:33:49Z",
+      "default_branch": "master",
+      "license": "MIT",
+      "head": "9357aa23de8e4b87e03f5cc79d85bad60a717d58"
+    },
+    {
+      "requested": "testcontainers/testcontainers-python",
+      "repo": "testcontainers/testcontainers-python",
+      "url": "https://github.com/testcontainers/testcontainers-python",
+      "stars": 2325,
+      "archived": false,
+      "pushed_at": "2026-12-01T04:23:22Z",
+      "default_branch": "main",
+      "license": "Apache-2.0",
+      "head": "346caf04f36f983ad91fe2d12ae3b0f4e88c5caf"
+    },
+    {
+      "requested": "postgres/postgres",
+      "repo": "postgres/postgres",
+      "url": "https://github.com/postgres/postgres",
+      "stars": 23022,
+      "archived": false,
+      "pushed_at": "2026-12-01T14:18:41Z",
+      "default_branch": "master",
+      "license": "NOASSERTION",
+      "head": "93f5e9d405f84079f429c61d1e0f2d7dc5476765"
+    },
+    {
+      "requested": "opentofu/opentofu",
+      "repo": "opentofu/opentofu",
+      "url": "https://github.com/opentofu/opentofu",
+      "stars": 31052,
+      "archived": false,
+      "pushed_at": "2026-12-01T00:25:22Z",
+      "default_branch": "main",
+      "license": "MPL-2.0",
+      "head": "408fcf8c6f1db111a39a37c572a92df1e480efba"
+    },
+    {
+      "requested": "argoproj/argo-cd",
+      "repo": "argoproj/argo-cd",
+      "url": "https://github.com/argoproj/argo-cd",
+      "stars": 24730,
+      "archived": false,
+      "pushed_at": "2026-12-01T14:07:16Z",
+      "default_branch": "master",
+      "license": "Apache-2.0",
+      "head": "559db620ab261a327f050a449ef75c71faeb8824"
+    },
+    {
+      "requested": "open-telemetry/opentelemetry-collector",
+      "repo": "open-telemetry/opentelemetry-collector",
+      "url": "https://github.com/open-telemetry/opentelemetry-collector",
+      "stars": 7824,
+      "archived": false,
+      "pushed_at": "2026-12-01T15:35:44Z",
+      "default_branch": "main",
+      "license": "Apache-2.0",
+      "head": "9e5d9a316b2ecb16d4f60691df8e08d9965696d7"
+    },
+    {
+      "requested": "OWASP/ASVS",
+      "repo": "OWASP/ASVS",
+      "url": "https://github.com/OWASP/ASVS",
+      "stars": 3844,
+      "archived": false,
+      "pushed_at": "2026-12-01T10:42:05Z",
+      "default_branch": "master",
+      "license": "CC-BY-SA-4.0",
+      "head": "4a2c473d324adcaac13a4deb8acf945e684ab981"
+    },
+    {
+      "requested": "trailofbits/skills",
+      "repo": "trailofbits/skills",
+      "url": "https://github.com/trailofbits/skills",
+      "stars": 8571,
+      "archived": false,
+      "pushed_at": "2026-11-27T20:59:28Z",
+      "default_branch": "main",
+      "license": "CC-BY-SA-4.0",
+      "head": "149d7b21f4067765b82e67029730b42d228ef4b4"
+    },
+    {
+      "requested": "semgrep/semgrep",
+      "repo": "semgrep/semgrep",
+      "url": "https://github.com/semgrep/semgrep",
+      "stars": 18115,
+      "archived": false,
+      "pushed_at": "2026-12-01T00:02:50Z",
+      "default_branch": "develop",
+      "license": "LGPL-2.1",
+      "head": "5a88dfb9531ba73375514bd8c3d1d2be4e0e6600"
+    },
+    {
+      "requested": "huggingface/transformers",
+      "repo": "huggingface/transformers",
+      "url": "https://github.com/huggingface/transformers",
+      "stars": 169474,
+      "archived": false,
+      "pushed_at": "2026-12-01T15:35:32Z",
+      "default_branch": "main",
+      "license": "Apache-2.0",
+      "head": "3cb107ec5cb556ebee1d54a0e799fd5a82930da3"
+    },
+    {
+      "requested": "huggingface/trl",
+      "repo": "huggingface/trl",
+      "url": "https://github.com/huggingface/trl",
+      "stars": 19881,
+      "archived": false,
+      "pushed_at": "2026-12-01T13:45:03Z",
+      "default_branch": "main",
+      "license": "Apache-2.0",
+      "head": "55e072e141f7f48b2ed2a341a5cefe6a8600f0e9"
+    },
+    {
+      "requested": "huggingface/peft",
+      "repo": "huggingface/peft",
+      "url": "https://github.com/huggingface/peft",
+      "stars": 21937,
+      "archived": false,
+      "pushed_at": "2026-12-01T04:48:19Z",
+      "default_branch": "main",
+      "license": "Apache-2.0",
+      "head": "7276f64b795b4b71a4b96f70b44f6b060455f4f1"
+    },
+    {
+      "requested": "EleutherAI/lm-evaluation-harness",
+      "repo": "EleutherAI/lm-evaluation-harness",
+      "url": "https://github.com/EleutherAI/lm-evaluation-harness",
+      "stars": 14566,
+      "archived": false,
+      "pushed_at": "2026-11-04T14:34:40Z",
+      "default_branch": "main",
+      "license": "MIT",
+      "head": "d6de81643928d653435c431bae19945d41d32520"
+    },
+    {
+      "requested": "vllm-project/vllm",
+      "repo": "vllm-project/vllm",
+      "url": "https://github.com/vllm-project/vllm",
+      "stars": 97965,
+      "archived": false,
+      "pushed_at": "2026-12-01T15:33:36Z",
+      "default_branch": "main",
+      "license": "Apache-2.0",
+      "head": "d511f16fe821e99dc07f4fbf934dcc157f6d7f77"
+    },
+    {
+      "requested": "iterative/dvc",
+      "repo": "treeverse/dvc",
+      "url": "https://github.com/treeverse/dvc",
+      "stars": 16016,
+      "archived": false,
+      "pushed_at": "2026-12-01T02:02:48Z",
+      "default_branch": "main",
+      "license": "Apache-2.0",
+      "head": "b59add99ee667f2b352cc1be337619f965fe3fea"
+    },
+    {
+      "requested": "mlflow/mlflow",
+      "repo": "mlflow/mlflow",
+      "url": "https://github.com/mlflow/mlflow",
+      "stars": 29044,
+      "archived": false,
+      "pushed_at": "2026-12-01T15:22:35Z",
+      "default_branch": "master",
+      "license": "Apache-2.0",
+      "head": "f27842ca87534127f65915b4b6a9d60bd1d53316"
+    },
+    {
+      "requested": "voxel51/fiftyone",
+      "repo": "voxel51/fiftyone",
+      "url": "https://github.com/voxel51/fiftyone",
+      "stars": 11359,
+      "archived": false,
+      "pushed_at": "2026-12-01T14:17:32Z",
+      "default_branch": "main",
+      "license": "Apache-2.0",
+      "head": "ba7162b57857c24c23972197320e6328c6db6b70"
+    },
+    {
+      "requested": "cvat-ai/cvat",
+      "repo": "cvat-ai/cvat",
+      "url": "https://github.com/cvat-ai/cvat",
+      "stars": 17240,
+      "archived": false,
+      "pushed_at": "2026-12-01T14:39:34Z",
+      "default_branch": "develop",
+      "license": "MIT",
+      "head": "36dc351bf3217997d778c1a0cce434f2754786ba"
+    },
+    {
+      "requested": "pytorch/vision",
+      "repo": "pytorch/vision",
+      "url": "https://github.com/pytorch/vision",
+      "stars": 18042,
+      "archived": false,
+      "pushed_at": "2026-12-01T11:39:25Z",
+      "default_branch": "main",
+      "license": "BSD-3-Clause",
+      "head": "4174d08e42fb04453a373a1208bb086913347adf"
+    },
+    {
+      "requested": "beir-cellar/beir",
+      "repo": "beir-cellar/beir",
+      "url": "https://github.com/beir-cellar/beir",
+      "stars": 2340,
+      "archived": false,
+      "pushed_at": "2025-10-16T06:38:03Z",
+      "default_branch": "main",
+      "license": "Apache-2.0",
+      "head": "ef83d29307061c65d04b035b4f4e7c18bd8374af"
+    },
+    {
+      "requested": "OpenBB-finance/OpenBB",
+      "repo": "openbq-org/OpenBB",
+      "url": "https://github.com/openbq-org/OpenBB",
+      "stars": 75971,
+      "archived": false,
+      "pushed_at": "2026-11-29T20:31:11Z",
+      "default_branch": "develop",
+      "license": "NOASSERTION",
+      "head": "97d575ea360144bafb71e986040f27f9df5d6cef"
+    },
+    {
+      "requested": "lballabio/QuantLib",
+      "repo": "lballabio/QuantLib",
+      "url": "https://github.com/lballabio/QuantLib",
+      "stars": 7820,
+      "archived": false,
+      "pushed_at": "2026-12-01T11:58:48Z",
+      "default_branch": "master",
+      "license": "NOASSERTION",
+      "head": "ae271bd4ff35df6f96c3a0d8c42b043d26916810"
+    },
+    {
+      "requested": "nkaz001/hftbacktest",
+      "repo": "nkaz001/hftbacktest",
+      "url": "https://github.com/nkaz001/hftbacktest",
+      "stars": 5169,
+      "archived": false,
+      "pushed_at": "2025-12-23T15:57:58Z",
+      "default_branch": "master",
+      "license": "MIT",
+      "head": "5f3ec40b2afb764e0fea112f941ed85523ef4e88"
+    },
+    {
+      "requested": "nautechsystems/nautilus_trader",
+      "repo": "nautechsystems/nautilus_trader",
+      "url": "https://github.com/nautechsystems/nautilus_trader",
+      "stars": 31969,
+      "archived": false,
+      "pushed_at": "2026-12-01T14:16:19Z",
+      "default_branch": "develop",
+      "license": "LGPL-3.0",
+      "head": "0bc0c210c0f581e79ceedd51b76b64004f85db27"
+    },
+    {
+      "requested": "jpmorganchase/abides-jpmc-public",
+      "repo": "jpmorganchase/abides-jpmc-public",
+      "url": "https://github.com/jpmorganchase/abides-jpmc-public",
+      "stars": 178,
+      "archived": true,
+      "pushed_at": "2024-07-22T15:22:04Z",
+      "default_branch": "main",
+      "license": "NOASSERTION",
+      "head": "f9cbe51342b7dedd9587e4e069040d68a5c6477f"
+    },
+    {
+      "requested": "abides-sim/abides",
+      "repo": "abides-sim/abides",
+      "url": "https://github.com/abides-sim/abides",
+      "stars": 609,
+      "archived": false,
+      "pushed_at": "2023-07-06T21:34:29Z",
+      "default_branch": "master",
+      "license": "NOASSERTION",
+      "head": "c4bf157678928934417aba6073eb0651aeaf6d15"
+    },
+    {
+      "requested": "google/benchmark",
+      "repo": "google/benchmark",
+      "url": "https://github.com/google/benchmark",
+      "stars": 10547,
+      "archived": false,
+      "pushed_at": "2026-11-30T15:03:37Z",
+      "default_branch": "main",
+      "license": "Apache-2.0",
+      "head": "9fe0854e991597a9c772e1302f76a0a3fda5e434"
+    },
+    {
+      "requested": "HdrHistogram/HdrHistogram",
+      "repo": "HdrHistogram/HdrHistogram",
+      "url": "https://github.com/HdrHistogram/HdrHistogram",
+      "stars": 2320,
+      "archived": false,
+      "pushed_at": "2024-06-27T13:01:32Z",
+      "default_branch": "master",
+      "license": "NOASSERTION",
+      "head": "de84b0a7de2378abfc405da503bf4898e84ea98e"
+    }
+  ],
+  "license_file_receipts": [
+    {
+      "repo": "huggingface/skills",
+      "requested": "huggingface/skills",
+      "head": "aafb3adfb80951cc90836cc6fd17bb345aa49eef",
+      "path": "LICENSE",
+      "spdx": "Apache-2.0",
+      "url": "https://github.com/huggingface/skills/blob/aafb3adfb80951cc90836cc6fd17bb345aa49eef/LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357
+    },
+    {
+      "repo": "huggingface/trl",
+      "requested": "huggingface/trl",
+      "head": "55e072e141f7f48b2ed2a341a5cefe6a8600f0e9",
+      "path": "LICENSE",
+      "spdx": "Apache-2.0",
+      "url": "https://github.com/huggingface/trl/blob/55e072e141f7f48b2ed2a341a5cefe6a8600f0e9/LICENSE",
+      "sha256": "1bf614b1fdc40fbd344aa58d00d17d5fd0d252ea333a05be018a38959c8b2998",
+      "bytes": 11355
+    },
+    {
+      "repo": "huggingface/peft",
+      "requested": "huggingface/peft",
+      "head": "7276f64b795b4b71a4b96f70b44f6b060455f4f1",
+      "path": "LICENSE",
+      "spdx": "Apache-2.0",
+      "url": "https://github.com/huggingface/peft/blob/7276f64b795b4b71a4b96f70b44f6b060455f4f1/LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357
+    },
+    {
+      "repo": "beir-cellar/beir",
+      "requested": "beir-cellar/beir",
+      "head": "ef83d29307061c65d04b035b4f4e7c18bd8374af",
+      "path": "LICENSE",
+      "spdx": "Apache-2.0",
+      "url": "https://github.com/beir-cellar/beir/blob/ef83d29307061c65d04b035b4f4e7c18bd8374af/LICENSE",
+      "sha256": "d4c454f2506fb94fd17f71498fd66177546a570676cbe85b48a64a9e98596794",
+      "bytes": 11348
+    },
+    {
+      "repo": "vllm-project/vllm",
+      "requested": "vllm-project/vllm",
+      "head": "d511f16fe821e99dc07f4fbf934dcc157f6d7f77",
+      "path": "LICENSE",
+      "spdx": "Apache-2.0",
+      "url": "https://github.com/vllm-project/vllm/blob/d511f16fe821e99dc07f4fbf934dcc157f6d7f77/LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357
+    },
+    {
+      "repo": "treeverse/dvc",
+      "requested": "iterative/dvc",
+      "head": "b59add99ee667f2b352cc1be337619f965fe3fea",
+      "path": "LICENSE",
+      "spdx": "Apache-2.0",
+      "url": "https://github.com/treeverse/dvc/blob/b59add99ee667f2b352cc1be337619f965fe3fea/LICENSE",
+      "sha256": "e817a2cc039b0cf9902431510648773913ccc942dc01a07697cd6f88cf479e15",
+      "bytes": 11340
+    },
+    {
+      "repo": "mlflow/mlflow",
+      "requested": "mlflow/mlflow",
+      "head": "f27842ca87534127f65915b4b6a9d60bd1d53316",
+      "path": "LICENSE.txt",
+      "spdx": "Apache-2.0",
+      "url": "https://github.com/mlflow/mlflow/blob/f27842ca87534127f65915b4b6a9d60bd1d53316/LICENSE.txt",
+      "sha256": "6395355de6f391afff35996a30fb41b189b4991a4cb54993ace35ab69a0bfa28",
+      "bytes": 11382
+    },
+    {
+      "repo": "voxel51/fiftyone",
+      "requested": "voxel51/fiftyone",
+      "head": "ba7162b57857c24c23972197320e6328c6db6b70",
+      "path": "LICENSE",
+      "spdx": "Apache-2.0",
+      "url": "https://github.com/voxel51/fiftyone/blob/ba7162b57857c24c23972197320e6328c6db6b70/LICENSE",
+      "sha256": "4103450ae46b27f086a55e075be160f57b06a534ee3d09b570050e0ec4b84a89",
+      "bytes": 11349
+    },
+    {
+      "repo": "cvat-ai/cvat",
+      "requested": "cvat-ai/cvat",
+      "head": "36dc351bf3217997d778c1a0cce434f2754786ba",
+      "path": "LICENSE",
+      "spdx": "MIT",
+      "url": "https://github.com/cvat-ai/cvat/blob/36dc351bf3217997d778c1a0cce434f2754786ba/LICENSE",
+      "sha256": "f0c98c1710670f97a3dfab70829ec8739c12898463a6eb1bbddfc21821ae9c63",
+      "bytes": 1123
+    },
+    {
+      "repo": "pytorch/vision",
+      "requested": "pytorch/vision",
+      "head": "4174d08e42fb04453a373a1208bb086913347adf",
+      "path": "LICENSE",
+      "spdx": "BSD-3-Clause",
+      "url": "https://github.com/pytorch/vision/blob/4174d08e42fb04453a373a1208bb086913347adf/LICENSE",
+      "sha256": "6502f676851cfe25f8af75531dfb32375b7325b73c37e7b43741fa422893e71d",
+      "bytes": 1517
+    },
+    {
+      "repo": "EleutherAI/lm-evaluation-harness",
+      "requested": "EleutherAI/lm-evaluation-harness",
+      "head": "d6de81643928d653435c431bae19945d41d32520",
+      "path": "LICENSE.md",
+      "spdx": "MIT",
+      "url": "https://github.com/EleutherAI/lm-evaluation-harness/blob/d6de81643928d653435c431bae19945d41d32520/LICENSE.md",
+      "sha256": "a806e42547620dffbc2ec0333322c8b3523b4af11e059be14ef81aa5b1ae021f",
+      "bytes": 1067
+    },
+    {
+      "repo": "nkaz001/hftbacktest",
+      "requested": "nkaz001/hftbacktest",
+      "head": "5f3ec40b2afb764e0fea112f941ed85523ef4e88",
+      "path": "LICENSE",
+      "spdx": "MIT",
+      "url": "https://github.com/nkaz001/hftbacktest/blob/5f3ec40b2afb764e0fea112f941ed85523ef4e88/LICENSE",
+      "sha256": "b40367c13dfa67c617d6e8037d45581496d9f0429a3274ab19f117404b519a5a",
+      "bytes": 1079
+    },
+    {
+      "repo": "nautechsystems/nautilus_trader",
+      "requested": "nautechsystems/nautilus_trader",
+      "head": "0bc0c210c0f581e79ceedd51b76b64004f85db27",
+      "path": "LICENSE",
+      "spdx": "LGPL-3.0",
+      "url": "https://github.com/nautechsystems/nautilus_trader/blob/0bc0c210c0f581e79ceedd51b76b64004f85db27/LICENSE",
+      "sha256": "ee907919ec88c9c017b1f8b608db20960b6598aefcc4fe58820bde955d65ed3c",
+      "bytes": 7651
+    },
+    {
+      "repo": "HdrHistogram/HdrHistogram",
+      "requested": "HdrHistogram/HdrHistogram",
+      "head": "de84b0a7de2378abfc405da503bf4898e84ea98e",
+      "path": "LICENSE.txt",
+      "spdx": "NOASSERTION",
+      "url": "https://github.com/HdrHistogram/HdrHistogram/blob/de84b0a7de2378abfc405da503bf4898e84ea98e/LICENSE.txt",
+      "sha256": "ba550515c77c9e6f8b6a400381eacd3c47569297f8f27884801a95dff5309483",
+      "bytes": 2173
+    },
+    {
+      "repo": "lballabio/QuantLib",
+      "requested": "lballabio/QuantLib",
+      "head": "ae271bd4ff35df6f96c3a0d8c42b043d26916810",
+      "path": "LICENSE.TXT",
+      "spdx": "NOASSERTION",
+      "url": "https://github.com/lballabio/QuantLib/blob/ae271bd4ff35df6f96c3a0d8c42b043d26916810/LICENSE.TXT",
+      "sha256": "597d11d28d0d51f9327c473b280357ef6f116025b401f7f424d4453b7b7e7dcd",
+      "bytes": 9024
+    }
+  ],
+  "cross_cutting_sources": [
+    {
+      "url": "https://agentskills.io/specification",
+      "title": "Agent Skills specification",
+      "read_scope": "Directory format, frontmatter constraints, progressive disclosure and references; fetched primary page.",
+      "kind": "primary"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices.md",
+      "title": "Anthropic skill authoring practices",
+      "read_scope": "Fetched first 12,000 characters; concision, specificity, structure and progressive disclosure. Evaluation guidance also inspected in search extract.",
+      "kind": "primary"
+    },
+    {
+      "url": "https://developers.openai.com/blog/eval-skills",
+      "title": "OpenAI skill evaluations",
+      "read_scope": "Fetched first 12,000 characters; outcome/process/style/efficiency goals, frozen representative prompts, negative controls and trace-based grading.",
+      "kind": "primary"
+    },
+    {
+      "url": "https://github.com/microsoft/skills",
+      "title": "Microsoft skills collection",
+      "read_scope": "Fetched first 12,000 characters; provider-specific catalog and selective loading. Evaluation overview inspected in search extract, not reproduced.",
+      "kind": "primary"
+    }
+  ],
+  "refinement_sources": [
+    {
+      "url": "https://nautilustrader.io/docs/latest/concepts/execution/",
+      "read_scope": "Official page extracted first 12000 characters, including execution flow, OMS and Risk engine checks/account selection; no claim to full-page review.",
+      "observed": "Documentation distinguishes risk validation, execution routes, account/position updates and reconciliation concerns. It does not establish that a selected application enforces every proposed rollout control.",
+      "use": "Added a primary-doc link and general acceptance language; no new API-specific capability claim.",
+      "additional_independent_read": "Coordinator fetched 14,000 characters and inspected execution flow, RiskEngine checks/routing and reconciliation links."
+    }
+  ]
+}

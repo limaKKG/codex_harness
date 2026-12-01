@@ -1,0 +1,67 @@
+[skills.product-team]
+roles = ["team_architect", "team_builder", "team_reviewer"]
+focus = "Native orchestration and durable reviewed delivery"
+
+[skills.project-verification]
+roles = ["team_verifier", "team_reviewer"]
+focus = "Executable product journeys and acceptance evidence"
+
+[skills.architecture-docs]
+roles = ["team_architect", "team_builder"]
+focus = "Editable service maps and decisions"
+
+[skills.research-lab]
+roles = ["team_scientist", "team_verifier"]
+focus = "Bounded experiments and reproducible provenance"
+
+[skills.design-quality]
+roles = ["team_designer", "team_reviewer"]
+focus = "Interface systems, interaction and rendered UX/UI acceptance"
+
+[skills.frontend-engineering]
+roles = ["team_builder", "team_verifier"]
+focus = "Browser state, component architecture and measured frontend performance"
+
+[skills.mobile-engineering]
+roles = ["team_builder", "team_verifier"]
+focus = "Native lifecycle, device integration and app verification"
+
+[skills.backend-engineering]
+roles = ["team_builder", "team_architect"]
+focus = "API contracts, persistence, idempotency and concurrent invariants"
+
+[skills.platform-engineering]
+roles = ["team_builder", "team_verifier"]
+focus = "DevOps, rollout/recovery, observability and latency evidence"
+
+[skills.security-engineering]
+roles = ["team_reviewer", "team_builder"]
+focus = "Threats, reachable control failures and verified remediation"
+
+[skills.nlp-engineering]
+roles = ["team_scientist", "team_builder"]
+focus = "Retrieval, language-model adaptation and evaluation contracts"
+
+[skills.computer-vision]
+roles = ["team_scientist", "team_builder"]
+focus = "Image/video data, geometry, model errors and deployment evidence"
+
+[skills.ml-systems]
+roles = ["team_builder", "team_scientist"]
+focus = "Training resources, experiment lineage and inference serving"
+
+[skills.product-discovery]
+roles = ["team_product", "team_researcher"]
+focus = "Customer evidence, opportunities and falsifiable product choices"
+
+[skills.go-to-market]
+roles = ["team_product", "team_researcher"]
+focus = "Positioning, pricing, sales channels and growth experiments"
+
+[skills.financial-analysis]
+roles = ["team_analyst", "team_product"]
+focus = "Reconciled financial models, unit economics and cash scenarios"
+
+[skills.quant-trading]
+roles = ["team_scientist", "team_analyst"]
+focus = "Point-in-time trading research, HFT execution assumptions and risk evidence"

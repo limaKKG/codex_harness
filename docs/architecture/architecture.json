@@ -1,7 +1,7 @@
 {
   "name": "Codex Team architecture",
   "status": "implemented",
-  "summary": "The active Codex or Claude conversation schedules native specialists and their consultations. The local Python ledger preserves scoped assignments, immutable candidates, independent reviews, required checks and bounded repairs. An explicit app-server controller supports unattended runs; optional research and diagram engines support specialist work.",
+  "summary": "The active Codex or Claude conversation selects domain skills and schedules native specialists. A discovered capability catalog packages original methods and conditional references for both hosts. The local Python ledger preserves scoped assignments, immutable candidates, independent reviews, required checks and bounded repairs. Optional research and diagram engines support specialist work.",
   "source_paths": [
     "codex_team/cli.py",
     "codex_team/native.py",
@@ -20,14 +20,19 @@
     "codex_team/resources/design-quality.SKILL.md",
     "codex_team/resources/product-team.SKILL.md",
     "codex_team/resources/product-team/references/consultation.md",
-    "docs/SPECIALISTS.md"
+    "docs/SPECIALISTS.md",
+    "codex_team/capabilities.py",
+    "codex_team/install.py",
+    "codex_team/resources/capabilities.toml",
+    "codex_team/resources/product-team/references/capabilities.md",
+    "docs/CAPABILITIES.md"
   ],
   "diagrams": [
     {
       "id": "system",
       "title": "Team, evidence and optional engines",
-      "description": "The native host schedules specialists. The ledger enforces owned workspaces, submission/review identity, acceptance commands and revision bounds. Optional engines support local experiments and static documentation.",
-      "mermaid": "flowchart TB\n  U[Operator in Codex or Claude] --> C[Native coordinator]\n  C --> T[Scoped specialist team]\n  C <--> L[(Local task and evidence ledger)]\n  T --> W[Isolated implementation and review]\n  W --> V[Runtime checks and fresh audit]\n  V --> D[Reviewed local delivery]\n  T -.-> O[OpenResearch: local experiments]\n  T -.-> P[Pele: architecture documents]"
+      "description": "The host chooses domain guidance and schedules the existing native roles. Catalog discovery packages skill files; it performs no inference. The ledger enforces delivery and evidence. Optional tools are adopted for specific project needs.",
+      "mermaid": "flowchart TB\n  U[Operator in Codex or Claude] --> C[Native coordinator]\n  C --> K[Discovered capability catalog]\n  K --> S[Selected skill and conditional references]\n  S --> T[Scoped native specialists]\n  C --> T\n  C <--> L[(Local task and evidence ledger)]\n  T --> W[Isolated implementation and review]\n  W --> V[Runtime checks and fresh audit]\n  V --> D[Reviewed local delivery]\n  T -.-> O[OpenResearch: local experiments]\n  T -.-> P[Pele: architecture documents]"
     },
     {
       "id": "delivery",
@@ -81,6 +86,16 @@
       "rationale": "The workflow records the design contract, relevant rendered states, real journeys, exact-revision evidence and repair ownership. A consultation exchanges independent proposals and one challenge round before recording the criteria, decision, strongest dissent and next check. Distinct tasks receive concrete scopes; recurring remits can use project custom roles.",
       "alternatives": [
         "Create a project role when repeated work needs a distinct instruction set, tool surface or model choice."
+      ]
+    },
+    {
+      "title": "Domain methods without a second orchestration engine",
+      "decision": "Keep nine native roles and select from 17 portable skills. Canonical discovery installs each entrypoint and nested resource tree into Codex and Claude project layouts, and exports the same files in an archive. The coordinator attaches selected skill paths and acceptance to scoped worker handoffs.",
+      "status": "accepted",
+      "rationale": "Domain-specific data, runtime and evidence contracts differ across web/mobile/backend, ML, product, finance and HFT work. Conditional references preserve context and existing tool choices. Optional frameworks are recipes rather than mandatory dependencies. Content/portability validation and a small reasoning pilot do not establish universal performance superiority.",
+      "alternatives": [
+        "Bulk-import provider marketplaces or spawn one persona per discipline.",
+        "Add a keyword router or nested agent engine; neither is needed for native host selection."
       ]
     }
   ]

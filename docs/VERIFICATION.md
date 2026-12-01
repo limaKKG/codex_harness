@@ -1,5 +1,40 @@
 # Verification and evaluation
 
+## Version 0.5.0: domain skills, 1 December 2026
+
+The library expands from five to 17 skills while retaining nine native roles and the existing verification/repair engine. Four research streams recorded 51 source groups with reading limits; a separate API pass captured 40 repository metadata snapshots. The [source registry](capability-sources.json) and [selection record](CAPABILITY-SOURCES.md) distinguish source reading, license evidence, adoption fit and tool-execution limits.
+
+### Content and portable installation
+
+Independent reviewers read each domain pack and checked material claims against primary sources. The assembled library passed all 17 skill validators, 50 canonical-to-installed-layout file comparisons, relative-link checks and role mappings. The existing 29 controller tests passed in 21.607 seconds on the assembled working tree. PyYAML was used only in temporary skill-validator environments; the shipped controller remains standard-library Python.
+
+Temporary integration probes exercised actual fresh Codex/Claude installations, repeated installation, archive extraction and installation from the extracted copy. Both hosts received 17 skills and 50 skill/resource files. An actual source snapshot of v0.4.1 was installed and upgraded: edited managed skill/reference files, a custom project skill, authored project guidance and manual disabled-agent/concurrency settings were preserved; unchanged managed files refreshed. CLI list/detail worked outside Git and unknown names failed clearly. Additional packaging probes exercised future synthetic skills, nested assets/scripts, executable modes, malformed metadata and unsafe symlinks.
+
+The first assembled link check caught a staging filename collision that had placed the user guide in the routing-reference location. The reference was corrected and the same check passed. No repository test files were added. Required native release checks repeat the existing suite and complete installation/provenance/architecture acceptance probe on the exact sealed delivery snapshot; its receipts and fresh audit remain in the local run ledger.
+
+### Frozen-input reasoning pilot
+
+Two fresh native agents assessed the same three supplied proposals: a contaminated NLP comparison, a video-detector data/evaluation/deployment mismatch, and an HFT replay with timestamp, fill, cost and selection problems. The general-guidance condition could use the existing research-lab skill; the first expanded condition explicitly loaded the relevant NLP, CV and quant skills. Both received the same task and approximately 400-word-per-case output target. Source browsing was allowed in both conditions. This tests explicit skill use, not the host's automatic discovery.
+
+Seventeen binary criteria were written and hashed before either assessment. Output labels were randomized after collection; an independent grader received only raw cases, the frozen rubric and anonymized case outputs. The grader checked arithmetic and evidence quotes without seeking the condition mapping. Conditions were revealed only after grading.
+
+| Condition | NLP | CV | HFT | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Existing general guidance | 5/5 | 4/5 | 7/7 | 16/17 |
+| First expanded-skill candidate | 4/5 | 4/5 | 7/7 | 15/17 |
+
+The first skill candidate did not improve this pilot. It omitted requested latency evidence in the NLP handoff; both conditions omitted explicit CV class-convention verification. Two concise skill requirements were then added: quality/resource/latency evidence or explicit unavailable measurements for NLP comparisons, and validated coordinate/class/background/ignore conventions for CV loader/annotation handoffs. The original scores and unchanged rubric are retained.
+
+A fresh-context replay after that repair scored NLP 5/5, CV 5/5 and HFT 6/7 (16/17). Both targeted omissions were covered, but the HFT handoff omitted explicit controls for a later trading rollout. The rubric remained unchanged. This prompted one conditional quant handoff requirement and a scoped same-worker correction; the passing NLP/CV case records were preserved.
+
+The same worker then corrected only the HFT next-action/evidence handoff. Independent regrading verified unchanged NLP/CV records and rechecked all seven HFT criteria: the guided repair reached 17/17. Original pilot and replay artifacts remain intact. This demonstrates a bounded review-and-repair cycle on known cases; it does not turn the unfavorable first comparison into evidence of general skill superiority.
+
+This is a small exploratory reasoning exercise, not executed model training, a hardware benchmark, a market backtest or a productivity comparison. It has one sample per condition and no separate child-model/token/cost measurements. It cannot establish general quality uplift, speedup, trading edge, broad skill activation accuracy or SOTA status. A replay after inspecting failures is a targeted repair check rather than a new held-out comparison. The raw cases, rubric, outputs, grading and tool receipts stay outside the repository in native run `20261201-acfebb6c17` and its local artifact directory.
+
+### Remaining runtime limits
+
+Optional tools are documented recipes. This expansion did not run GPUs, mobile hardware, financial data-provider accounts, exchanges, production deployments or every upstream framework. A passing source review or installer probe does not establish those runtime capabilities. Claude project files were installed and checked; this turn did not perform Claude inference. The current native host supplies delegation and continuation, and actual project acceptance still requires its relevant browser, device, service or experiment evidence.
+
 ## Version 0.4.1: completion gates and design work, 30 November 2026
 
 This revision adds one focused `design-quality` skill and a bounded consultation reference. It retains the nine native roles. The audit found a missing design acceptance procedure, rather than evidence that another frontend persona would improve results. The consultation preserved the counterargument: a project-specific frontend role may become useful when stable component, state and verification constraints repeatedly disappear during handoff. That requires a project-level comparison before adding it as a default.

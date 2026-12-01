@@ -1,0 +1,75 @@
+# Domain skills
+
+Codex Team ships 17 portable skills: five shared workflows and twelve domain additions. The same nine native roles perform the work. Skills supply decision methods, conditional tool recipes and acceptance evidence; they do not represent extra agents or installed engines.
+
+## Use the library
+
+Install or upgrade from this checkout, then start a fresh trusted project session so the host discovers the files:
+
+```bash
+./team -C /path/to/project install --host both --upgrade
+cd /path/to/project
+./.codex-team/bin/team capabilities
+./.codex-team/bin/team capabilities quant-trading --json
+```
+
+The CLI lists the bundled inventory even outside a Git project. Detail JSON includes `name`, `description`, `path`, `files`, `roles` and `focus`. Canonical source paths describe the installed runtime's resources. For normal use, load the host's project skill from `.agents/skills/NAME` or `.claude/skills/NAME`; source checkout mirrors live in `skills/NAME`. Custom project skills remain available through the host even when they are not in the bundled catalog. The command lists guidance; it does not spawn agents or prove an optional tool is installed.
+
+Ask naturally, for example:
+
+> Use product-team to repair the checkout state and keyboard behavior. Select frontend-engineering and design-quality, keep the current stack, and have an independent reviewer exercise the actual flow.
+
+> Use product-team for an NLP retrieval experiment. Have a scientist compare the current retrieval baseline before considering fine-tuning, and independently review the evaluation evidence.
+
+> Use product-team to assess this HFT backtest using quant-trading. Check decision-time data, fees, fills, queue and latency assumptions. Produce a reproducible research decision.
+
+An explicit skill uses the host's normal picker or invocation syntax. See [specialists](SPECIALISTS.md) for role and skill invocation. The coordinator attaches the selected skill paths and concrete acceptance to native worker handoffs, keeps the same task ledger and uses the existing review/repair loop. Skill selection is a reasoning step by the host; there is no separate keyword router or hidden agent loop.
+
+## Coverage and default roles
+
+| Skill | Specific method | Usual role |
+| --- | --- | --- |
+| product-team | Scope, ownership, native delegation, reviewed delivery | coordinator |
+| project-verification | Real journeys, feature map and executable evidence | verifier |
+| architecture-docs | Editable service boundaries and decision records | architect |
+| research-lab | Bounded experiments, provenance and independent validation | scientist |
+| design-quality | Content-led visual systems, accessible interaction and rendered review | designer |
+| frontend-engineering | Browser state, async dependencies, composition and measured performance | builder |
+| mobile-engineering | Native lifecycle, links, capabilities and device evidence | builder |
+| backend-engineering | API/data invariants, transactions, retries and concurrent operations | builder |
+| platform-engineering | Deployment identity, telemetry, recovery and operational measurement | builder/verifier |
+| security-engineering | Threat/control reasoning, reachable failures and verified remediation | reviewer |
+| nlp-engineering | Retrieval-stage diagnosis, adaptation data/loss and comparable evaluation | scientist/builder |
+| computer-vision | Annotation geometry, source-group splits, error slices and device inference | scientist/builder |
+| ml-systems | Training resources, data/run lineage and serving workload measurement | builder/scientist |
+| product-discovery | Customer evidence, opportunities, alternatives and discriminating experiments | product/researcher |
+| go-to-market | Positioning, buyer/channel fit, pricing and cohort experiments | product/researcher |
+| financial-analysis | Source reconciliation, unit economics, cash and sensitivity | analyst/product |
+| quant-trading | Point-in-time causality, selection bias, costs and execution assumptions | scientist/analyst |
+
+HFT is a detailed quant workflow, including order-book/fill/queue uncertainty and clock semantics. Generic low-latency measurement uses platform engineering when needed. Responsive web uses frontend engineering; native mobile is selected only when an OS/runtime boundary matters. Product, marketing or finance do not join an engineering task unless its outcome requires them.
+
+## Optional tools
+
+Recipes explain fit, prerequisites, execution evidence and limitations. Reuse an existing project tool or connected host integration first. The core installer needs Python and Git; it does not install these tools, change model providers or enroll cloud services.
+
+| Work | Evaluated optional sources/tools | Important boundary |
+| --- | --- | --- |
+| Interfaces | Playwright, axe-core, Storybook, WAI APG, DTCG | A rendered-state scan is not full accessibility or usability proof. |
+| Native apps | Existing platform toolchain, Maestro | Simulator journeys and physical-device performance are different evidence. |
+| APIs/data | Schemathesis, Testcontainers, PostgreSQL docs | Schema coverage and actual concurrent database behavior must be observed. |
+| Operations | OpenTofu, Argo CD, OpenTelemetry, SRE methods | Config validation or sync does not establish a working/recoverable service. |
+| Security | Scoped ASVS controls, Semgrep, Trail of Bits methods | Scanner findings need reachable-path analysis; a clean scan is limited evidence. |
+| NLP | Hugging Face/TRL, lm-evaluation-harness, BEIR | Model/data licenses, leakage, evaluator configuration and full-run scope matter. |
+| CV/ML systems | torchvision, FiftyOne/CVAT, vLLM, DVC, MLflow | Product edition, workload, hardware and fresh execution must be identified. |
+| Finance/trading | SEC data, OpenBB, QuantLib, hftbacktest, NautilusTrader | Data rights and numerical conventions differ from valid trading evidence or authorization to trade. |
+
+Source selection, repository metadata and rejected transfers are in [capability research](CAPABILITY-SOURCES.md). Tool recommendations are conditional, not a package dependency lock. Check the project's chosen release and current primary docs before adopting a recipe. Missing required runtime evidence remains unverified.
+
+## Extend and evaluate
+
+Add a bundled entrypoint at `codex_team/resources/NAME.SKILL.md` and optional files beneath `codex_team/resources/NAME/`; mirror them under `skills/NAME/` using `SKILL.md` as the entrypoint. Add optional role/focus guidance in `codex_team/resources/capabilities.toml`. The installer and archive discover canonical skills and all nested resources automatically. Invalid names, required metadata and unsafe symlinks are rejected. Only the supported frontmatter string forms are parsed for discovery; this is not a general YAML processor.
+
+For a project-only skill, use the host's normal project skill directory. The native installer preserves manually edited files and reports collisions. Inspect that report after upgrades; a preserved customized skill may require a deliberate merge of new guidance. Keep detailed tools and methods in conditional references so unrelated tasks do not load them.
+
+A useful addition needs a distinct recurring decision method. Freeze realistic inputs and acceptance before comparing old and new guidance, use independent contexts, preserve outputs and report failures, cost/time and limits. Structural skill validation, a green controller suite and a pilot reasoning comparison measure different things. See [verification](VERIFICATION.md) for the executed checks and bounded results; the catalog is not proof of universal expertise or a guaranteed workflow speedup.

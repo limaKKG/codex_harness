@@ -4,18 +4,18 @@ Codex Team is a local, portable workflow for native Codex and Claude Code teams.
 
 ## Repository map
 
-- `team` and `codex_team/cli.py` expose the CLI. `native.py` owns the native task ledger and `native_install.py` installs host-specific roles and skills.
+- `team` and `codex_team/cli.py` expose the CLI. `native.py` owns the native task ledger and `native_install.py` installs host-specific roles and skills. `capabilities.py` discovers canonical skill files and exposes the domain catalog.
 - `project.py` records project context and research packets. `guide.py` handles pinned root and scoped component instructions. `state.py` stores resumable state.
 - `git.py` isolates and seals work. `verify.py` runs project journeys and preserves evidence. `evaluation.py` compares frozen commits with external acceptance cases.
 - `research.py` wraps the optional, pinned OpenResearch CLI and patched headless experiment engine. `architecture.py` and `resources/pele-render.mjs` maintain and render architecture documentation with Pele.
 - `runner.py`, `codex.py`, `scheduler.py`, `quality.py` and `probes.py` implement the unattended controller and its independent QA.
-- `codex_team/resources/` contains native roles, playbooks, the dashboard and five canonical skills. Keep the matching `skills/` copies and product-team references in sync. `design-quality` supplies the UX/UI acceptance workflow; the product-team consultation reference covers bounded evidence-based decisions.
-- `README.md` documents normal use. `docs/architecture/README.md` links the editable service model and rendered view. `docs/INTEGRATIONS.md` covers optional engines; `docs/RESEARCH-2026-11.md` and `docs/VERIFICATION.md` record sources, evidence and known gaps.
+- `codex_team/resources/` contains native roles, playbooks, the dashboard and canonical domain skills. Keep each `<name>.SKILL.md` and `<name>/` resource tree byte-identical to its installed-layout `skills/<name>/` mirror. `capabilities.toml` maps optional role/focus guidance; installation and archives discover skill resources automatically. `design-quality` supplies the UX/UI acceptance workflow; the product-team consultation reference covers bounded evidence-based decisions.
+- `README.md` documents normal use. `docs/architecture/README.md` links the editable service model and rendered view. `docs/CAPABILITIES.md` documents domain selection and extension; `docs/CAPABILITY-SOURCES.md` records researched tool fit and provenance. `docs/INTEGRATIONS.md` covers optional engines; `docs/RESEARCH-2026-11.md` and `docs/VERIFICATION.md` record sources, evidence and known gaps.
 
 ## Development and verification
 
 - Use Python 3.11 or newer and the standard library for the controller.
-- Run `python3 -m unittest discover -s tests -v` from the repository root. Inspect native setup with `./team doctor --native` and project guidance with `./team guide --check`.
+- Run `python3 -m unittest discover -s tests -v` from the repository root. Inspect the skill inventory with `./team capabilities --json`, native setup with `./team doctor --native` and project guidance with `./team guide --check`.
 - Exercise CLI and installation changes in disposable Git repositories. `python3 tests/live_quality.py prepare` creates the existing live evaluation fixture.
 - Build with `./team package --output dist/codex-team-VERSION.tar.gz` and verify installation from the extracted copy.
 - After a service boundary or documented source changes, review `docs/architecture/architecture.json`, run `./team architecture render`, and verify `./team architecture check`. Optional engines are installed separately; their binaries, caches and experiment data stay in ignored local storage.

@@ -12,6 +12,14 @@ A workflow skill has its own invocation mechanism. In Codex CLI and the IDE, use
 
 These requests activate work through the native host. Role files and the ledger retain configuration and state. In this repository the source definitions live in `codex_team/resources/native_roles.toml`; `team install PROJECT` writes the host-specific files into the target project.
 
+## Select the method separately from the role
+
+Use `team capabilities` or `team capabilities NAME --json` for the bundled domain library. The [17-skill catalog](CAPABILITIES.md) maps methods to the same native roles. For example, a scientist can use `nlp-engineering` for retrieval/adaptation, `computer-vision` for annotation geometry and model evidence, or `quant-trading` for point-in-time trading research. A builder can use `backend-engineering`, `frontend-engineering`, `mobile-engineering`, `platform-engineering` or `ml-systems` without another agent definition.
+
+The coordinator loads only applicable skills and conditional references, then includes their absolute paths, precise inputs and acceptance in the worker handoff. This also works when an isolated worktree does not contain the project's ignored installation files. The CLI exposes the catalog; the native host performs selection and spawning. Custom project skills remain discoverable through the host even when absent from the bundled catalog.
+
+Use the [capability selection reference](../skills/product-team/references/capabilities.md) for narrow routing, tool fit and evidence limits. A task needing only an API change does not acquire product/growth work because those skills are installed. Optional tool recipes preserve the existing stack and actual authorization.
+
 ## Reuse a role before creating one
 
 The existing `team_builder` can implement frontend, backend or infrastructure work with a scoped packet and the project's own conventions. `team_designer` can investigate interaction, accessibility, responsive layout and visual artifacts. A small frontend change can therefore use one builder and an independent reviewer. A design investigation can use the designer and verifier when their evidence is relevant.

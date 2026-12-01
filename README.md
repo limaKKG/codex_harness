@@ -22,6 +22,17 @@ Open the project in a fresh Codex or Claude Code session after installation. Res
 
 The coordinator spawns real children using the host’s delegation tools, so their activity appears in its subagent UI. When a custom role selector is available it selects the installed role. A host that exposes only named delegation receives the corresponding role instructions in the child’s prompt. Role definitions become active when the host invokes them.
 
+## Domain skills
+
+The library now contains 17 skills, including workflows for interface design, frontend/mobile/backend engineering, DevOps, security, NLP, computer vision, ML systems, product discovery, go-to-market, finance and quantitative/HFT research. The existing nine roles select the relevant methods for each task. Detailed references load only when needed; optional tools are adopted for the actual project rather than installed by default.
+
+```bash
+./.codex-team/bin/team capabilities
+./.codex-team/bin/team capabilities nlp-engineering --json
+```
+
+Ask product-team for the outcome and, when useful, name a domain skill: “Use quant-trading to review this HFT experiment” or “Use frontend-engineering and design-quality to implement this flow.” The coordinator passes selected skill paths and acceptance to native workers, then uses the existing independent review and repair loop. See the [skill catalog and extension guide](docs/CAPABILITIES.md), [primary-source research](docs/CAPABILITY-SOURCES.md) and [verification record](docs/VERIFICATION.md). Skill files supply guidance; they do not prove installed tools, completed experiments or universal performance gains.
+
 ## Scope and parallel work
 
 A focused change needs a builder and an independent reviewer. Keep a small, tightly coupled component with one builder; parallel ownership needs a concrete benefit. Larger work can activate research, architecture, backend, web, mobile, ML, mathematics, design, product, growth, finance, security, platform or legal work according to the requested outcome. Stream leads return concrete contracts and tasks. Independent owners work in separate Git worktrees, and successful integration unlocks dependent work.
@@ -202,7 +213,7 @@ An interactive controller run can wait for an answer in the same terminal. In no
 The local dashboard at `127.0.0.1:8765` shows the recorded task board, phases, agents, reviews, check receipts and timeline. The host’s subagent UI shows native live activity. `team status RUN` identifies the durable SQLite state, worktrees, report and artifacts. State defaults to `~/.local/state/codex-team`, with `XDG_STATE_HOME` and `CODEX_TEAM_STATE` overrides. Detailed controller tool excerpts require `run --trace-content` and `trace --details` or `dashboard --details` when reading them.
 
 ```bash
-./team package --output dist/codex-team-0.4.1.tar.gz
+./team package --output dist/codex-team-0.5.0.tar.gz
 python3 -m unittest discover -s tests -v
 ```
 
