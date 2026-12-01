@@ -1,36 +1,34 @@
 ---
 name: design-quality
-description: Create and review web or mobile UX/UI through a design brief, rendered comparisons, real user journeys and independent visual review. Use for interface creation, interaction changes and design-quality assessments.
+description: Create and review web or mobile UX/UI through a design brief, rendered comparisons, real user journeys and independent visual review. Use for interface creation, interaction changes, component systems and design-quality assessments.
 ---
 
 # Design quality
 
-Keep the current conversation as coordinator and use the existing designer, builder and independent reviewer remits. Apply this workflow to the requested interface scope. A small component change needs its affected states checked; a backend or model-only task needs no design exercise. Read the active project guidance and reuse its design and verification tools.
+Keep the current conversation as coordinator and reuse the existing designer, builder and independent reviewer remits. Apply this workflow to the requested interface scope: an isolated control needs its affected states checked; a backend-only change needs no design exercise. Read project guidance and reuse its design and verification tools.
 
 ## Establish the design contract
 
-Maintain a concise brief in the project's existing design documentation or the run's artifacts. Record target users, the outcome they need, relevant web or mobile surfaces, input methods, critical journeys, constraints and observable acceptance. Separate user evidence from desk research and hypotheses. Identify which decisions are fixed and which remain open.
+Record the target users, outcome, web or native surfaces, input methods, critical journey, constraints and observable acceptance in existing project documentation or run artifacts. Separate user evidence from desk research and hypotheses. Identify fixed decisions and unresolved choices.
 
-Inspect the current rendered product, its components and design tokens, and relevant reference interfaces. Preserve a visual baseline for the affected views with viewport, content fixture and state identified. For a new interface, establish a reviewable reference direction or prototype before expanding implementation. State the intended hierarchy, typography, spacing, color roles, controls and feedback using the project's visual language. Connect design choices to the user's task and the agreed references. Generic claims such as “beautiful” or “SOTA” are not acceptance evidence.
+Inspect the rendered product, components, tokens and relevant references. Preserve a baseline with its content, state and viewport identified. For a new interface, establish an inspectable direction or prototype before expanding implementation. Explain hierarchy, typography, spacing, color roles, controls and feedback in terms of the user's task. Read [interface systems](references/interface-systems.md) when defining a visual direction, component family or token/theme relationship. Novelty and labels such as “beautiful” do not establish acceptance.
 
-Choose the states and sizes that can change the outcome. Cover the critical path and relevant loading, empty, validation, error, success and recovery states. On web, check layout, readable content and interaction at the agreed narrow and wide viewports. On mobile, include relevant touch, safe-area, scrolling and keyboard behavior. Check accessible names, focus, keyboard operation and contrast where they affect the assigned flow. Identify unavailable devices or assistive-technology checks explicitly.
+Select states and sizes that can change the outcome, including relevant loading, empty, validation, error, success and recovery behavior. On web, include readable layouts at agreed narrow and wide sizes. On native mobile, include relevant touch, safe areas, scrolling and keyboard behavior. Read [accessible interactions](references/accessible-interactions.md) for affected controls, forms and navigation; web ARIA and native accessibility require different evidence.
 
-Consolidate unresolved product or taste choices into one review packet with concrete alternatives, a recommendation and inspectable previews. Ask the user through the coordinator only when that choice affects the result and existing guidance or evidence cannot resolve it. Continue independent work while that decision is pending in the same run.
+Consolidate unresolved product or taste decisions into one packet with concrete alternatives, a recommendation and previews. Ask through the coordinator only when the choice affects the result and existing guidance cannot resolve it. Continue independent work while it is pending.
 
-## Build and inspect the real surface
+## Build and inspect the surface
 
-Pass the brief, references, state coverage and owned paths to the existing builder. Reuse project components and tokens and keep implementation within the requested change. Use `architecture-docs` when a user journey changes service boundaries, data flow or failure handling; keep the visible flow and the service contract consistent.
+Pass the brief, references, state coverage and owned paths to the existing builder. Reuse project components and tokens. Use installed engineering skills for browser or native implementation details; use `architecture-docs` when the journey changes service boundaries, data flow or failure handling.
 
-Use the installed `project-verification` skill to maintain the feature map and executable journeys. Exercise the actual browser, simulator or device with the project's driver or available host tools. Establish which candidate and service instance are being tested. Capture the affected states and critical actions at the agreed sizes, retaining artifact paths, content fixtures and the exact candidate revision. Inspect the rendered captures as well as the interaction results. A screenshot does not establish task completion, and a build or health-check pass does not establish visual quality.
+Use the installed `project-verification` workflow for feature maps and executable journeys. Establish the exact candidate and service instance, then exercise the actual browser, simulator or device with the project's driver or available host tools. Keep content fixtures, viewport/device identity and artifact paths with the results. Respect project restrictions on persistent tests and artifacts.
 
-Compare baseline and candidate under the same view, state, content and viewport. Check whether the primary task is understandable and achievable, hierarchy and spacing support it, controls behave consistently, and errors or interruptions have the agreed recovery. Report observed friction and evidence for each acceptance criterion. A captured file, automated score or favorable model description does not replace inspection of the requested surface.
+Inspect captures as well as action results. Compare baseline and candidate under matching content, state and size. Check whether the task is understandable and achievable, hierarchy supports it, controls behave consistently and interruptions have the agreed recovery. A screenshot does not establish completion; build success does not establish visual quality.
 
-## Review, repair and recheck
+## Review and repair
 
-Give an independent reviewer the brief, exact candidate, relevant baseline and real artifacts. Evaluate functional journey results and visual/usability acceptance separately. Record each unmet criterion with user impact, expected and observed behavior, an artifact or reproducible action, severity and owning task. Distinguish a blocking defect from an optional preference. Missing required visual or device evidence remains unverified and blocks acceptance; recording the gap alone is not a pass.
+Give an independent reviewer the brief, exact candidate, baseline and real artifacts. Keep functional, visual/usability and accessibility verdicts distinct. Record unmet criteria with user impact, expected and observed behavior, reproducible evidence, severity and owner. Separate blocking defects from optional preferences. Missing required visual or device evidence remains unverified and blocks acceptance.
 
-Route demonstrated defects to their owner through the existing product-team review and same-run repair workflow. After repair, inspect the changed states again and rerun affected journeys on the new revision. Preserve unaffected acceptance and compare the new evidence with the prior finding. Correct an invalid driver when its defect is demonstrated; do not weaken the design contract or replace a valid failing check to obtain green.
+Route demonstrated defects through the existing same-run repair workflow. Recheck changed states and affected journeys on the repaired revision while preserving unaffected acceptance. Correct a proven driver defect; do not weaken valid failing criteria. Continue until agreed criteria and review pass, or a configured limit or unresolved decision prevents progress.
 
-Continue until the agreed criteria pass and independent review accepts, or a configured resource limit or unresolved decision prevents progress. Record the best verified candidate, remaining findings and next action when stopping early. Promote repeated demonstrated failures into the project's components, tokens, feature map or permitted checks so later work can reuse the correction.
-
-Deliver the reviewed revision, tested surfaces and viewports, journey results, visual verdict, before/after artifact links and remaining coverage limits. Keep build success, observed usability and user approval of a design choice distinct. This workflow guides the native team; it does not make the generic verification runner a visual judge or establish design superiority without a relevant comparison.
+Deliver the reviewed revision, tested surfaces, journey results, visual verdict and before/after artifacts. If stopping early, identify the best verified candidate, remaining findings and next action. Promote repeated demonstrated failures into components, tokens, the feature map or permitted checks. Keep observed usability, build results and user approval of a design choice distinct.
