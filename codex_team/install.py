@@ -7,6 +7,7 @@ import tarfile
 import tempfile
 
 from . import TeamError, VERSION
+from .capabilities import skill_files
 from .guide import ensure_guide
 from .settings import INSTALL_DIR, RESOURCES
 
@@ -26,6 +27,7 @@ profile = "auto"
 
 
 def bundle_files():
+    list(skill_files(RESOURCES))
     yield SOURCE / "team", Path("team")
     package = SOURCE / "codex_team"
     for path in sorted(package.rglob("*")):
@@ -100,13 +102,7 @@ def package(output):
         paths = source.rglob("*") if source.is_dir() else [source]
         entries.extend((path, path.relative_to(SOURCE)) for path in paths
                        if path.is_file() and "__pycache__" not in path.parts)
-    entries.append((SKILL, Path("skills/product-team/SKILL.md")))
-    for name in ("project-verification", "architecture-docs", "research-lab", "design-quality"):
-        entries.append((RESOURCES / f"{name}.SKILL.md", Path(f"skills/{name}/SKILL.md")))
-    references = RESOURCES / "product-team" / "references"
-    if references.is_dir():
-        entries.extend((path, Path("skills/product-team/references") / path.relative_to(references))
-                       for path in references.rglob("*") if path.is_file())
+    entries.extend((source, Path("skills") / relative) for source, relative in skill_files(RESOURCES))
     with tempfile.NamedTemporaryFile(dir=output.parent, delete=False) as tmp:
         temporary = Path(tmp.name)
     try:

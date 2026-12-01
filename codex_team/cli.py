@@ -11,7 +11,7 @@ from .codex import Codex
 from .git import Worktrees, dirty_paths, head, repo_root
 from .guide import root_guide, sync_guide
 from .install import install, package
-from . import architecture, evaluation, native, research, verify
+from . import architecture, capabilities, evaluation, native, research, verify
 from .native_install import install_native
 from .project import add_sources, guide_health, project_context, refresh_context
 from .runner import Runner
@@ -238,6 +238,7 @@ def parser():
     verify.add_parser(subs)
     architecture.add_parser(subs)
     research.add_parser(subs)
+    capabilities.add_parser(subs)
     context = subs.add_parser("context", help="Discover project references, check commands and source drift")
     context.add_argument("--refresh", action="store_true", help="Save the current project context fingerprint")
     sources = subs.add_parser("sources", help="Record attributed web research in a saved run")
@@ -332,6 +333,8 @@ def command(args):
     if args.command == "package":
         print(package(args.output.expanduser().resolve()))
         return 0
+    if args.command == "capabilities":
+        return capabilities.command(args)
     if args.command == "doctor":
         if args.native:
             native_doctor(directory)

@@ -8,6 +8,7 @@ import tempfile
 import tomllib
 
 from . import TeamError
+from .capabilities import skill_files
 from .settings import INSTALL_DIR, RESOURCES
 
 BEGIN = "<!-- codex-team:native:begin -->"
@@ -263,7 +264,7 @@ def guide_update(name, text, block, manifest, upgrade, preserved, warnings):
     return "".join(lines[:start]) + block + ending + "".join(lines[end + 1:])
 
 
-def write_changes(directory, changes):
+def write_changes(directory, changes, modes=None):
     if not changes:
         return
     with tempfile.TemporaryDirectory(prefix=".codex-team-native-", dir=directory) as temporary:
@@ -272,7 +273,8 @@ def write_changes(directory, changes):
             destination = checked_path(directory, name)
             source = staging / str(index)
             source.write_bytes(contents)
-            source.chmod(stat.S_IMODE(destination.stat().st_mode) if previous is not None else 0o644)
+            source.chmod(stat.S_IMODE(destination.stat().st_mode) if previous is not None
+                         else (modes or {}).get(name, 0o644))
         for name, previous, _ in changes:
             if read_file(directory, name) != previous:
                 raise TeamError(f"Native installation file changed during preparation: {name}")
@@ -312,10 +314,12 @@ def install_native(directory, providers=("codex", "claude"), upgrade=False):
         raise TeamError("Choose native providers from codex and claude")
     directory.mkdir(parents=True, exist_ok=True)
     roles = load_roles()
+    skills = list(skill_files(RESOURCES))
     manifest = load_manifest(directory)
     changes, preserved, warnings = [], [], []
+    modes = {}
 
-    def propose(name, contents, managed=True):
+    def propose(name, contents, managed=True, mode=0o644):
         previous = read_file(directory, name)
         digest = fingerprint(contents)
         if previous != contents:
@@ -325,29 +329,17 @@ def install_native(directory, providers=("codex", "claude"), upgrade=False):
                 warnings.append(f"Preserved existing native file: {name}")
                 return
             changes.append((name, previous, contents))
+            modes[name] = mode
         manifest["files"][name] = digest
 
     for provider in providers:
         for name, role in roles.items():
             path, contents = agent_definition(directory, provider, name, role)
             propose(path, contents)
-        skill_root = ".agents" if provider == "codex" else ".claude"
-        skill_root += "/skills/product-team"
-        propose(skill_root + "/SKILL.md", (RESOURCES / "product-team.SKILL.md").read_bytes())
-        for extra in ("project-verification", "architecture-docs", "research-lab", "design-quality"):
-            skill = RESOURCES / f"{extra}.SKILL.md"
-            if skill.is_file():
-                prefix = ".agents" if provider == "codex" else ".claude"
-                propose(prefix + f"/skills/{extra}/SKILL.md", skill.read_bytes())
-        references = RESOURCES / "product-team" / "references"
-        if references.is_symlink():
-            raise TeamError(f"Native skill reference directory is a symlink: {references}")
-        if references.is_dir():
-            for source in sorted(references.rglob("*")):
-                if source.is_symlink():
-                    raise TeamError(f"Native skill reference is a symlink: {source}")
-                if source.is_file():
-                    propose(skill_root + "/references/" + source.relative_to(references).as_posix(), source.read_bytes())
+        prefix = ".agents" if provider == "codex" else ".claude"
+        for source, relative in skills:
+            propose(prefix + "/skills/" + relative.as_posix(), source.read_bytes(),
+                    mode=stat.S_IMODE(source.stat().st_mode))
 
     if "codex" in providers:
         name = ".codex/config.toml"
@@ -380,6 +372,6 @@ def install_native(directory, providers=("codex", "claude"), upgrade=False):
     previous = read_file(directory, MANIFEST)
     if previous != raw:
         changes.append((MANIFEST, previous, raw))
-    write_changes(directory, changes)
+    write_changes(directory, changes, modes)
     return {"providers": list(providers), "written": [name for name, _, _ in changes],
             "preserved": list(dict.fromkeys(preserved)), "warnings": list(dict.fromkeys(warnings))}
