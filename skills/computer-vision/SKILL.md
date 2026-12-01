@@ -27,4 +27,6 @@ Use optional dataset and annotation tools only when their capabilities solve a d
 
 Preserve sample IDs, source data and split manifests, model revision, transforms and evaluation configuration. Provide inspected overlays, per-class and relevant source/size/condition slices, aggregate results and examples supporting the diagnosis. Record annotation fixes with their rationale and re-evaluate the affected comparison.
 
+For loader or annotation work, name the validated coordinate conventions, class mappings, background and ignore-label behavior in the handoff, with evidence references and any unverified assumptions.
+
 State separately what passed schema checks, what was visually inspected, what training or inference actually ran, and what deployment behavior was observed. Deliver the candidate and reproducible evidence within the authorized compute and artifact scope; a completed training process alone is not acceptance.

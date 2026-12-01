@@ -27,6 +27,8 @@ Choose the smallest change that addresses the observed cause. Retrieval may supp
 
 Bind results to data/split, corpus/index, model/tokenizer/adapters, prompt template and code revisions. Save representative inputs, intermediate retrieval results where relevant, raw predictions, scoring configuration and failed cases. Report slice outcomes and uncertainty when variation could change the decision.
 
+For comparisons and release decisions, report task quality alongside measured resource use or cost and latency under a stated workload. Mark unavailable measurements explicitly and use the task's stated limits.
+
 For training changes, confirm the supervision contract, pilot behavior and checkpoint reload before claiming a deployable improvement. For retrieval changes, separate candidate recall, ranking and final-answer quality. A lower training loss or a limited smoke evaluation does not establish a better held-out system.
 
 Return the measured comparison, exact artifact locations, unresolved data or evaluation limits and the next justified action. Use authorized compute and persistence destinations; tool recipes do not authorize a paid job, model upload or new experiment service.
