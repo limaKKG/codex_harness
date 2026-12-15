@@ -38,6 +38,22 @@ effort = "medium"
 candidates = ["gpt-6-astra", "gpt-6.1-sol", "gpt-5.6-sol", "@default"]
 effort = "high"
 
+[model_profiles.split.fast]
+candidates = ["gpt-6.2-sol"]
+effort = "low"
+
+[model_profiles.split.standard]
+candidates = ["gpt-6.2-sol"]
+effort = "medium"
+
+[model_profiles.split.code]
+candidates = ["gpt-6.2-sol"]
+effort = "medium"
+
+[model_profiles.split.deep]
+candidates = ["gpt-6-astra"]
+effort = "xhigh"
+
 [profiles.engineering]
 streams = ["architecture", "backend", "web", "mobile", "ml", "math", "platform", "security", "quality"]
 

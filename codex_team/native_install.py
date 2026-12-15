@@ -9,11 +9,12 @@ import tomllib
 
 from . import TeamError
 from .capabilities import skill_files
-from .settings import INSTALL_DIR, RESOURCES
+from .settings import INSTALL_DIR, RESOURCES, load_settings
 
 BEGIN = "<!-- codex-team:native:begin -->"
 END = "<!-- codex-team:native:end -->"
 MANIFEST = f"{INSTALL_DIR}/native-manifest.json"
+PROJECT_CONFIG = f"{INSTALL_DIR}/team.toml"
 TIERS = {"fast", "standard", "code", "deep"}
 ROLE_NAME = re.compile(r"[a-z][a-z0-9_-]{0,63}\Z")
 HASH = re.compile(r"[0-9a-f]{64}\Z")
@@ -119,8 +120,8 @@ def fill_table(text, parts, requested, warnings):
     return text
 
 
-def fill_root(text, requested):
-    parsed = parse_toml(text.encode("utf-8"), ".codex/config.toml")
+def fill_root(text, requested, name=".codex/config.toml"):
+    parsed = parse_toml(text.encode("utf-8"), name)
     missing = {key: value for key, value in requested.items() if key not in parsed}
     if not missing:
         return text
@@ -128,7 +129,7 @@ def fill_root(text, requested):
     additions = newline.join(f"{key} = {toml_value(value)}" for key, value in missing.items()) + newline
     updated = additions + text
     if tomllib.loads(updated) != {**parsed, **missing}:
-        raise TeamError("Could not preserve the existing Codex root settings")
+        raise TeamError(f"Could not preserve the existing root settings in {name}")
     return updated
 
 
@@ -178,20 +179,40 @@ def load_roles():
     return roles
 
 
-def provider_settings(directory, provider, tier):
-    raw = read_file(directory, f"{INSTALL_DIR}/team.toml")
-    settings = parse_toml(raw, f"{INSTALL_DIR}/team.toml") if raw is not None else {}
+def native_project_settings(directory, model_profile=None):
+    if model_profile not in (None, "split"):
+        raise TeamError('model_profile must be "split" when set')
+    original = read_file(directory, PROJECT_CONFIG)
+    project = parse_toml(original or b"", PROJECT_CONFIG)
+    requested = {} if model_profile is None else {"model_profile": model_profile}
+    settings = load_settings(directory, project={**requested, **project})
+    updated = (fill_root((original or b"").decode("utf-8"), requested, PROJECT_CONFIG).encode("utf-8")
+               if requested else original)
+    return settings, original, updated
+
+
+def provider_settings(settings, provider, name, role):
+    tier = role["tier"]
+    split = provider == "codex" and settings.get("model_profile") == "split"
+    if split and name == "team_researcher":
+        tier = "deep"
     values = table_at(settings, ("native", provider, tier))
     if values is None:
         raise TeamError(f"[native.{provider}.{tier}] must be a TOML table")
     for field in ("model", "effort"):
         if field in values and (not isinstance(values[field], str) or not values[field].strip() or "\x00" in values[field]):
             raise TeamError(f"native.{provider}.{tier}.{field} must be a nonempty string")
-    return values
+    route = {}
+    if split:
+        spec = settings["models"][tier]
+        route = {"model": spec["candidates"][0], "effort": spec["effort"]}
+    route.update(values)
+    if split and route["model"] == "@default":
+        raise TeamError(f'native.{provider}.{tier}.model must pin a concrete model with model_profile = "split"')
+    return tier, route
 
 
-def agent_definition(directory, provider, name, role):
-    settings = provider_settings(directory, provider, role["tier"])
+def agent_definition(provider, name, role, settings):
     if provider == "codex":
         values = {"name": name, "description": role["description"],
                   "developer_instructions": role["instructions"]}
@@ -209,6 +230,50 @@ def agent_definition(directory, provider, name, role):
         values["effort"] = settings["effort"]
     text = "---\n" + "\n".join(f"{key}: {toml_value(value)}" for key, value in values.items())
     return f".claude/agents/{name}.md", (text + "\n---\n\n" + role["instructions"].rstrip() + "\n").encode("utf-8")
+
+
+def codex_role_routes(directory, *, settings=None):
+    directory = Path(directory).absolute()
+    if settings is None:
+        settings, _, _ = native_project_settings(directory)
+    manifest = load_manifest(directory)
+    try:
+        config = parse_toml(read_file(directory, ".codex/config.toml") or b"", ".codex/config.toml")
+    except (TeamError, OSError):
+        config = None
+    routes = {}
+    for name, role in load_roles().items():
+        tier, route = provider_settings(settings, "codex", name, role)
+        path, definition = agent_definition("codex", name, role, route)
+        expected = {"model": route.get("model"), "effort": route.get("effort")}
+        installed, status = None, "invalid"
+        registration = table_at(config, ("agents", name))
+        if registration is not None:
+            config_file = registration.get("config_file", f"agents/{name}.toml")
+            redirected = config_file != f"agents/{name}.toml"
+            try:
+                status = "custom" if redirected else "missing"
+                if redirected and isinstance(config_file, str):
+                    target = directory / ".codex" / config_file
+                    path = target.relative_to(directory).as_posix()
+                raw = read_file(directory, path) if not redirected or isinstance(config_file, str) else None
+                if raw is not None:
+                    actual = parse_toml(raw, path)
+                    installed_values = {"model": actual.get("model"), "effort": actual.get("model_reasoning_effort")}
+                    if any(value is not None and not isinstance(value, str) for value in installed_values.values()):
+                        raise TeamError(f"Invalid model or effort in {path}")
+                    installed = installed_values
+                    if not redirected:
+                        if raw == definition:
+                            status = "current"
+                        elif manifest["files"].get(path) == fingerprint(raw):
+                            status = "drift"
+                        else:
+                            status = "custom"
+            except (TeamError, OSError, ValueError):
+                status = "custom" if redirected else "invalid"
+        routes[name] = {"tier": tier, "expected": expected, "installed": installed, "status": status}
+    return routes
 
 
 def claude_guide(directory):
@@ -304,7 +369,7 @@ def write_changes(directory, changes, modes=None):
             raise
 
 
-def install_native(directory, providers=("codex", "claude"), upgrade=False):
+def install_native(directory, providers=("codex", "claude"), upgrade=False, model_profile=None):
     directory = Path(directory).expanduser().absolute()
     if directory.is_symlink():
         raise TeamError(f"Native project directory is a symlink: {directory}")
@@ -313,11 +378,14 @@ def install_native(directory, providers=("codex", "claude"), upgrade=False):
     if not providers or set(providers) - {"codex", "claude"}:
         raise TeamError("Choose native providers from codex and claude")
     directory.mkdir(parents=True, exist_ok=True)
+    settings, previous_config, updated_config = native_project_settings(directory, model_profile)
     roles = load_roles()
     skills = list(skill_files(RESOURCES))
     manifest = load_manifest(directory)
     changes, preserved, warnings = [], [], []
     modes = {}
+    if updated_config != previous_config:
+        changes.append((PROJECT_CONFIG, previous_config, updated_config))
 
     def propose(name, contents, managed=True, mode=0o644):
         previous = read_file(directory, name)
@@ -334,7 +402,8 @@ def install_native(directory, providers=("codex", "claude"), upgrade=False):
 
     for provider in providers:
         for name, role in roles.items():
-            path, contents = agent_definition(directory, provider, name, role)
+            _, route = provider_settings(settings, provider, name, role)
+            path, contents = agent_definition(provider, name, role, route)
             propose(path, contents)
         prefix = ".agents" if provider == "codex" else ".claude"
         for source, relative in skills:

@@ -12,7 +12,7 @@ from .git import Worktrees, dirty_paths, head, repo_root
 from .guide import root_guide, sync_guide
 from .install import install, package
 from . import architecture, capabilities, evaluation, native, research, verify
-from .native_install import install_native
+from .native_install import codex_role_routes, install_native, native_project_settings
 from .project import add_sources, guide_health, project_context, refresh_context
 from .runner import Runner
 from .settings import ROLES, STREAMS, allowed_streams, codex_binary, load_settings, model_routes
@@ -73,6 +73,8 @@ def event_line(event):
     if kind == "turn_start":
         effort = f"/{data['effort']}" if data.get("effort") else ""
         return f"Agent  {actor}  {data['model']}{effort}"
+    if kind == "model_rerouted":
+        return f"Model rerouted  {actor}  {data['from_model']} → {data['to_model']}"
     if kind in {"task_integrated", "revision_requested", "merge_conflict", "task_failed"}:
         return f"{kind.replace('_', ' ').capitalize()}  {actor}"
     if kind == "command_end":
@@ -157,8 +159,10 @@ def native_doctor(directory):
             runtimes[name] = {"error": str(exc)}
     roles = {provider: sorted(path.name for path in (directory / f".{provider}" / "agents").glob("team*"))
              for provider in ("codex", "claude")}
+    settings, _, _ = native_project_settings(directory)
     print_json({"runtimes": runtimes, "definitions": roles,
-                "models": load_settings(directory).get("native", {}),
+                "models": settings.get("native", {}), "model_profile": settings.get("model_profile"),
+                "codex_routes": codex_role_routes(directory, settings=settings),
                 "visibility": "Native agents appear when the host spawns them in the current session.",
                 "next": "Start a fresh trusted project session after install. Check Codex /subagents or Claude /agents."})
 
@@ -270,6 +274,8 @@ def parser():
     installer.add_argument("directory", type=Path, nargs="?")
     installer.add_argument("--upgrade", action="store_true", help="Replace the managed local launcher and preserve project settings")
     installer.add_argument("--host", choices=("both", "codex", "claude"), default="both")
+    installer.add_argument("--model-profile", choices=("split",),
+                           help="Save a project model profile for native Codex and the controller")
     installer.add_argument("--json", action="store_true")
     pack = subs.add_parser("package", help="Build a portable local archive")
     pack.add_argument("--output", type=Path, required=True)
@@ -319,9 +325,11 @@ def command(args):
     directory = args.repo.expanduser().resolve()
     if args.command == "install":
         destination = (args.directory or directory).expanduser().resolve()
+        native_project_settings(destination, args.model_profile)
         launcher = install(destination, upgrade=args.upgrade, codex_skill=args.host != "claude")
         hosts = ("codex", "claude") if args.host == "both" else (args.host,)
-        adapters = install_native(destination, providers=hosts, upgrade=args.upgrade)
+        adapters = install_native(destination, providers=hosts, upgrade=args.upgrade,
+                                  model_profile=args.model_profile)
         refresh_context(destination)
         if args.json:
             print_json({"launcher": str(launcher), "native": adapters})

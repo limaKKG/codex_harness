@@ -24,15 +24,22 @@ def merge(base, overlay):
     return base
 
 
-def load_settings(repo, overrides=None):
+def load_settings(repo, overrides=None, *, project=None):
     settings = tomllib.loads((RESOURCES / "defaults.toml").read_text(encoding="utf-8"))
+    model_profiles = settings.pop("model_profiles")
     config = repo / INSTALL_DIR / "team.toml"
-    project = {}
-    if config.is_file():
-        try:
-            project = tomllib.loads(config.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as exc:
-            raise TeamError(f"Could not read {config}: {exc}") from exc
+    if project is None:
+        project = {}
+        if config.is_file():
+            try:
+                project = tomllib.loads(config.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                raise TeamError(f"Could not read {config}: {exc}") from exc
+    split = project.get("model_profile") == "split"
+    if "model_profile" in project:
+        if not split:
+            raise TeamError('model_profile must be "split" when set')
+        merge(settings["models"], model_profiles["split"])
     project_run = project.get("run", {})
     if not isinstance(project_run, dict):
         raise TeamError("Project configuration [run] must be a table")
@@ -63,14 +70,25 @@ def load_settings(repo, overrides=None):
             for command in commands
         ):
             raise TeamError(f"run.{key} must contain argument lists, such as [[\"python3\", \"-m\", \"unittest\"]]")
-    for key in ("fast", "standard", "code", "deep"):
-        spec = settings["models"].get(key, {})
+    models = settings["models"]
+    if not isinstance(models, dict):
+        raise TeamError("Project configuration [models] must be a table")
+    tiers = ("fast", "standard", "code", "deep")
+    for key in dict.fromkeys((*tiers, *models) if split else tiers):
+        spec = models.get(key, {})
         if not isinstance(spec, dict) or not isinstance(spec.get("candidates"), list) or not spec["candidates"]:
             raise TeamError(f"models.{key}.candidates must contain model IDs")
         if any(not isinstance(model, str) or not model for model in spec["candidates"]):
             raise TeamError(f"models.{key}.candidates must contain model IDs")
-        if not isinstance(spec.get("effort"), str):
+        effort = spec.get("effort")
+        if not isinstance(effort, str):
             raise TeamError(f"models.{key}.effort must be a reasoning effort")
+        if split:
+            model = spec["candidates"][0]
+            if model == "@default" or not model.strip() or "\x00" in model:
+                raise TeamError(f'models.{key}.candidates must pin a concrete first model with model_profile = "split"')
+            if not effort.strip() or "\x00" in effort:
+                raise TeamError(f"models.{key}.effort must be a nonempty reasoning effort")
     return settings
 
 
@@ -113,18 +131,30 @@ def codex_binary(explicit=None):
 def model_routes(settings, catalog):
     available = {entry["model"]: entry for entry in catalog if entry.get("model")}
     default = next((entry for entry in available.values() if entry.get("isDefault")), None)
+    split = settings.get("model_profile") == "split"
     routes = {}
     for tier, rule in settings["models"].items():
-        chosen = next(
-            (model for candidate in rule["candidates"]
-             if (model := default if candidate == "@default" else available.get(candidate))),
-            None,
-        )
-        if not chosen:
-            raise TeamError(f"No accessible model matches the {tier!r} tier. Run 'team doctor' and update model candidates.")
+        if split:
+            model = rule["candidates"][0]
+            chosen = available.get(model)
+            if not chosen:
+                raise TeamError(f"Split model profile pins {tier} to {model}, which is unavailable in this Codex catalog. "
+                                f"Set models.{tier}.candidates to an accessible model first.")
+        else:
+            chosen = next(
+                (model for candidate in rule["candidates"]
+                 if (model := default if candidate == "@default" else available.get(candidate))),
+                None,
+            )
+            if not chosen:
+                raise TeamError(f"No accessible model matches the {tier!r} tier. Run 'team doctor' and update model candidates.")
         efforts = {item["reasoningEffort"] for item in chosen.get("supportedReasoningEfforts", [])}
+        effort = rule["effort"]
+        if split and effort not in efforts:
+            raise TeamError(f"Split model profile pins {tier} to {chosen['model']} with unsupported effort {effort!r}. "
+                            f"Set models.{tier}.effort to a supported effort.")
         routes[tier] = {
             "model": chosen["model"],
-            "effort": rule["effort"] if rule["effort"] in efforts else chosen.get("defaultReasoningEffort"),
+            "effort": effort if effort in efforts else chosen.get("defaultReasoningEffort"),
         }
     return routes
