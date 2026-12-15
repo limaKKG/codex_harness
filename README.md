@@ -175,14 +175,14 @@ Open a fresh project session. Ask `$product-team` to delegate the work and give 
 
 | Work | Native Codex roles | Split profile |
 | --- | --- | --- |
-| Research, difficult diagnosis, architecture, independent review and final audit | `team_researcher`, `team_scientist`, `team_architect`, `team_reviewer` | `gpt-6-astra` · `xhigh` |
+| Research, difficult diagnosis, architecture, independent review and final audit | `team_researcher`, `team_scientist`, `team_architect`, `team_reviewer` | `gpt-6.3-astra` · `xhigh` |
 | Code and fixes | `team_builder` | `gpt-6.2-sol` · `medium` |
 | Log normalization, extraction and summaries | `team_analyst` | `gpt-6.2-sol` · `low` |
 | Routine checks, product and design tasks | `team_verifier`, `team_product`, `team_designer` | `gpt-6.2-sol` · `medium` |
 
 The installer saves `model_profile = "split"` at the top level of `.codex-team/team.toml`. It applies to Codex subagents and the unattended Codex controller. The main conversation keeps its model. Projects without this setting keep their existing routing. Claude Code keeps its own models and overrides.
 
-To use Max on the deep tier, set `effort = "max"` under `[models.deep]` in the same project file, then repeat the install command. To use a different Astra model, set `candidates = ["gpt-6.3-astra"]` there if available. In split mode the first candidate is pinned. The controller checks each model and effort against its catalog and reports unsupported choices. A `[native.codex.TIER]` override takes precedence for native agents. Check the installed files after upgrades that preserve manual edits.
+To use Max on the deep tier, set `effort = "max"` under `[models.deep]` in the same project file, then repeat the install command. In split mode the first candidate is pinned. The controller checks each model and effort against its catalog and reports unsupported choices. A `[native.codex.TIER]` override takes precedence for native agents. Check the installed files after upgrades that preserve manual edits.
 
 `doctor --native` compares the profile with local role definitions. `doctor` checks the controller’s live catalog. Neither performs inference. The [specialist guide](docs/SPECIALISTS.md) explains how the host selects models, how the controller routes retries and how to inspect what ran.
 
@@ -232,7 +232,7 @@ An interactive controller run can wait for an answer in the same terminal. In no
 The local dashboard at `127.0.0.1:8765` shows the recorded task board, phases, agents, reviews, check receipts and timeline. The host’s subagent UI shows native live activity. `team status RUN` identifies the durable SQLite state, worktrees, report and artifacts. State defaults to `~/.local/state/codex-team`, with `XDG_STATE_HOME` and `CODEX_TEAM_STATE` overrides. Detailed controller tool excerpts require `run --trace-content` and `trace --details` or `dashboard --details` when reading them.
 
 ```bash
-./team package --output dist/codex-team-0.6.0.tar.gz
+./team package --output dist/codex-team-0.6.1.tar.gz
 python3 -m unittest discover -s tests -v
 ```
 
