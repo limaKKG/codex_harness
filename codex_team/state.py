@@ -178,17 +178,27 @@ class State:
         result = self.get("result") or {}
         proof = self.get("verification") or {}
         probes = [check for lane in proof.get("lanes", []) for check in lane["checks"]]
+        kind = self.get("kind", "controller")
+        audit = proof.get("audit") or {}
+        routes = self.get("codex_routes")
+        agents = []
+        for key, task in self.get("native_tasks", {}).items():
+            review = task.get("review") or {}
+            agents.append({"task": key, "title": task["title"], "role": task["role"], "agent": task.get("agent"),
+                           "model": task.get("model"), "effort": task.get("effort"),
+                           "status": task["status"], "cwd": task.get("cwd"),
+                           "reviewer": review.get("agent"), "reviewer_model": review.get("model"),
+                           "reviewer_effort": review.get("effort")})
         return {
             "id": self.run_id,
-            "kind": self.get("kind", "controller"),
+            "kind": kind,
             "provider": self.get("provider", "codex"),
-            "agents": [
-                {"task": key, "title": task["title"], "role": task["role"], "agent": task.get("agent"),
-                 "model": task.get("model"), "status": task["status"], "cwd": task.get("cwd"),
-                 "reviewer": (task.get("review") or {}).get("agent")}
-                for key, task in self.get("native_tasks", {}).items()
-            ],
+            **({"codex_routes": routes} if routes is not None else {}),
+            "agents": agents,
             "native_checks": self.get("native_checks"),
+            **({"native_audit": {
+                field: audit.get(field) for field in ("agent", "model", "effort")
+            }} if kind == "native" and audit else {}),
             "source_count": sum(len(packet["sources"]) for packet in self.get("source_packets", [])),
             "status": self.get("status"),
             "phase": self.get("phase"),
@@ -207,7 +217,7 @@ class State:
             "verification": {
                 "head": proof["head"],
                 "passed": sum(check["verdict"] == "pass" for check in probes),
-                "total": len(probes), "audit": (proof.get("audit") or {}).get("verdict"),
+                "total": len(probes), "audit": audit.get("verdict"),
                 "report": proof.get("report"),
             } if proof else None,
             "state": str(self.path),

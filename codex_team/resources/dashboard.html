@@ -66,6 +66,7 @@ details{margin-top:10px}summary{cursor:pointer}pre{white-space:pre-wrap;overflow
 <p id="native-meta"></p>
 <div class="table-wrap"><table><thead><tr><th>Task / role</th><th>Agent / model</th><th>State</th><th>Workspace / reviewer</th></tr></thead><tbody id="agents"></tbody></table></div>
 <p id="native-proof"></p>
+<p id="native-audit" hidden></p>
 <p>Assignments show the last recorded task state. Inspect live agent activity in the host's subagent panel.</p>
 </div>
 <h2>Execution timeline</h2>
@@ -90,15 +91,20 @@ function list(id, items) {
   }));
 }
 function format(data) {
-  const picked = ["phase", "model", "effort", "step", "type", "name", "status", "to", "exit_code",
+  const picked = ["phase", "model", "effort", "tier", "step", "type", "name", "status", "to", "exit_code",
     "duration_ms", "totalTokens", "resumed", "commit", "role", "questions", "check", "verdict", "task", "head", "count"];
-  return picked.filter(key => data[key] !== undefined && data[key] !== null)
+  const values = picked.filter(key => data[key] !== undefined && data[key] !== null)
     .map(key => {
       if (key === "duration_ms") return data[key] + " ms";
       if (key === "totalTokens") return data[key].toLocaleString() + " tokens";
       if (key === "exit_code") return "exit " + data[key];
       return String(data[key]);
-    }).join(" · ");
+    });
+  if (data.from_model && data.to_model) {
+    values.push(data.from_model + " → " + data.to_model);
+    if (data.reason) values.push(data.reason);
+  }
+  return values.join(" · ");
 }
 function renderTimeline() {
   const query = node("filter").value.toLowerCase();
@@ -128,17 +134,41 @@ function renderTimeline() {
     return row;
   }));
 }
-function renderAgents(agents) {
-  const signature = JSON.stringify(agents);
+function modelAndEffort(model, effort, fallback) {
+  if (!model && !effort) return "Model " + fallback;
+  return (model ?? "Model " + fallback) + " / " + (effort ?? "effort " + fallback);
+}
+function configuredRoute(routes, role) {
+  if (!routes) return [];
+  if (!Object.hasOwn(routes, role)) return ["Configured route unavailable"];
+  const route = routes[role];
+  const installed = modelAndEffort(route.installed?.model, route.installed?.effort, "unavailable");
+  if (route.status === "current") return ["Configured · " + installed];
+  const lines = ["Configured (" + route.status + ") · " + installed];
+  if (route.expected) {
+    lines.push("Profile target · " + modelAndEffort(route.expected.model, route.expected.effort, "unavailable"));
+  }
+  return lines;
+}
+function reportedRoute(model, effort) {
+  return "Reported · " + modelAndEffort(model, effort, "unreported");
+}
+function renderAgents(agents, routes) {
+  const signature = JSON.stringify([agents, routes]);
   if (signature === knownAgents) return;
   knownAgents = signature;
   node("agents").replaceChildren(...agents.map(agent => {
     const row = document.createElement("tr");
-    for (const [value, detail] of [[agent.task, agent.role], [agent.agent ?? "Unassigned", agent.model ?? "Host default"],
-      [agent.status, null], [agent.reviewer ? "Reviewed by " + agent.reviewer : "Review pending", null]]) {
+    for (const [value, details] of [
+      [agent.task, [agent.role]],
+      [agent.agent ?? "Unassigned", [...configuredRoute(routes, agent.role), reportedRoute(agent.model, agent.effort)]],
+      [agent.status, []],
+      [agent.reviewer ? "Reviewed by " + agent.reviewer : "Review pending",
+        [...configuredRoute(routes, "team_reviewer"), reportedRoute(agent.reviewer_model, agent.reviewer_effort)]]
+    ]) {
       const cell = document.createElement("td");
       cell.textContent = value;
-      if (detail) {
+      for (const detail of details) {
         const secondary = document.createElement("small");
         secondary.textContent = detail;
         cell.append(secondary);
@@ -166,10 +196,15 @@ function show(data) {
     data.usage.cachedInputTokens.toLocaleString() + " cached input tokens");
   list("tasks", Object.entries(data.tasks).map(([task, status]) => status + " · " + task));
   node("native-board").hidden = data.kind !== "native";
-  display("native-meta", (data.provider ?? "") + " · " + (data.source_count ?? 0) + " recorded research sources");
-  renderAgents(data.agents ?? []);
+  const routes = data.codex_routes;
+  const meta = (data.provider ?? "") + " · " + (data.source_count ?? 0) + " recorded research sources";
+  display("native-meta", routes ? meta + " · Routes recorded at run start" : meta);
+  renderAgents(data.agents ?? [], routes);
   const proof = data.native_checks;
   display("native-proof", proof ? "Configured checks " + (proof.passed ? "passed" : "failed") + " · " + proof.head.slice(0, 12) : "Configured checks pending");
+  const audit = data.native_audit;
+  node("native-audit").hidden = !audit;
+  display("native-audit", audit ? "Final auditor " + audit.agent + " · " + reportedRoute(audit.model, audit.effort) : "");
   const verification = data.verification;
   node("verification").hidden = data.quality !== "max";
   display("quality", verification ?

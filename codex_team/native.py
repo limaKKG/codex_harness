@@ -30,9 +30,9 @@ def add_parser(subs):
         action.add_argument("run_id")
         action.add_argument("task")
         action.add_argument("--agent", required=True)
-        if name == "claim":
-            action.add_argument("--model")
-        elif name == "submit":
+        if name in {"claim", "review"}:
+            add_reported_route_options(action)
+        if name == "submit":
             action.add_argument("--summary", required=True)
         elif name == "review":
             action.add_argument("--submission", required=True)
@@ -50,6 +50,7 @@ def add_parser(subs):
     finish.add_argument("--agent", required=True)
     finish.add_argument("--head", required=True)
     finish.add_argument("--evidence", required=True)
+    add_reported_route_options(finish)
     note = modes.add_parser("note")
     note.add_argument("run_id")
     note.add_argument("--agent", required=True)
@@ -59,10 +60,21 @@ def add_parser(subs):
     show.add_argument("run_id")
 
 
+def add_reported_route_options(parser):
+    parser.add_argument("--model", help="Model reported by the host for this agent")
+    parser.add_argument("--effort", help="Reasoning effort reported by the host for this agent")
+
+
 def bounded(value, name, maximum):
     if not isinstance(value, str) or not value.strip() or "\x00" in value or len(value) > maximum:
         raise TeamError(f"{name} must contain 1–{maximum} characters")
     return value.strip()
+
+
+def reported_route(args):
+    return {field: bounded(value, label, 200)
+            for field, label in (("model", "Model ID"), ("effort", "Reasoning effort"))
+            if (value := getattr(args, field, None))}
 
 
 def fingerprint(value):
@@ -189,6 +201,11 @@ def start(args, repo):
     brief = bounded(args.brief, "Brief", 50000)
     settings = load_settings(repo)
     base = head(repo)
+    routes = None
+    if args.provider == "codex" and settings.get("model_profile") == "split":
+        from .native_install import codex_role_routes
+
+        routes = codex_role_routes(repo)
     with State(state_root(repo), new_id(), create=True) as state:
         with state.lock():
             for key, value in {"kind": "native", "provider": args.provider, "request": {"brief": brief},
@@ -196,6 +213,8 @@ def start(args, repo):
                                "phase": "planning", "project_guide": root_guide(repo), "native_tasks": {},
                                "native_required_checks": settings["run"]["checks"]}.items():
                 state.set(key, value)
+            if routes is not None:
+                state.set("codex_routes", routes)
             Worktrees(repo, state).start()
             state.event("native_started", provider=args.provider, head=base)
             return board(state)
@@ -205,6 +224,14 @@ def claim(args, state, repo, trees, tasks):
     task = task_for(tasks, args.task)
     actor = bounded(args.agent, "Native agent ID", 200)
     if task["status"] in {"claimed", "revise"} and task.get("agent") == actor:
+        reported = reported_route(args)
+        if any(task.get(field) not in (None, value) for field, value in reported.items()):
+            raise TeamError("Reported model or effort conflicts with this task's existing claim")
+        updates = {field: value for field, value in reported.items() if task.get(field) is None}
+        if updates:
+            task.update(updates)
+            save_tasks(state, tasks)
+            state.event("native_claim_reported", actor, task=args.task, **updates)
         return context(state, repo, task)
     if task["status"] != "queued":
         raise TeamError("Task is already assigned. Resume its owner or use work retry after stopping it.")
@@ -212,19 +239,19 @@ def claim(args, state, repo, trees, tasks):
         raise TeamError("Task dependencies must be integrated before claim")
     if sum(item["status"] in {"claimed", "revise"} for item in tasks.values()) >= state.get("settings")["run"]["parallel"]:
         raise TeamError("The configured native task concurrency limit is occupied")
+    reported = reported_route(args)
     base = clean_head(trees)
     suffix = f"native-{task['attempt']}"
     cwd = trees.worker(args.task, base, suffix) if task["mode"] == "write" else trees.snapshot(base, f"{args.task}-{suffix}")
     safe_scope(cwd, task["paths"])
-    task.update(agent=actor, base=base, cwd=str(cwd), status="claimed")
-    if args.model:
-        task["model"] = bounded(args.model, "Model ID", 200)
+    task.update(agent=actor, base=base, cwd=str(cwd), status="claimed", **reported)
     state.set("native_plan_locked", True)
     participants = set(state.get("native_authors", []))
     state.set("native_authors", sorted(participants | {actor}))
     save_tasks(state, tasks)
     state.set("phase", "execution")
-    state.event("native_claimed", actor, task=args.task, model=task.get("model"), head=base, mode=task["mode"])
+    state.event("native_claimed", actor, task=args.task, model=task.get("model"),
+                effort=task.get("effort"), head=base, mode=task["mode"])
     return context(state, repo, task)
 
 
@@ -269,13 +296,16 @@ def review(args, state, trees, tasks):
     if actor == supplied["author"]:
         raise TeamError("A different native agent must independently review this submission")
     evidence = bounded(args.evidence, "Review evidence", 10000)
+    reported = reported_route(args)
     snapshot = trees.snapshot(supplied["candidate_commit"], f"native-review-{args.task}-{task['revision']}")
+    candidate = head(snapshot)
     task["review"] = {"agent": actor, "verdict": args.verdict, "evidence": evidence,
-                      "submission": supplied["token"], "head": head(snapshot)}
+                      "submission": supplied["token"], "head": candidate, **reported}
     task["status"] = "reviewed" if args.verdict == "pass" else "revise"
     state.set("native_reviewers", sorted(set(state.get("native_reviewers", [])) | {actor}))
     save_tasks(state, tasks)
-    state.event("native_reviewed", actor, task=args.task, head=head(snapshot), verdict=args.verdict, revision=task["revision"])
+    state.event("native_reviewed", actor, task=args.task, head=candidate, verdict=args.verdict,
+                revision=task["revision"], **reported)
     return {"task": args.task, **task["review"], "status": task["status"]}
 
 
@@ -458,6 +488,7 @@ def preserve_checks(state, commands):
 def finish(args, state, repo, trees, tasks):
     actor = bounded(args.agent, "Auditor native agent ID", 200)
     evidence = bounded(args.evidence, "Final audit evidence", 10000)
+    reported = reported_route(args)
     if not tasks or any(task["status"] != "integrated" for task in tasks.values()):
         raise TeamError("All planned tasks require independent review and integration")
     if actor in set(state.get("native_authors", [])) | set(state.get("native_reviewers", [])):
@@ -486,14 +517,14 @@ def finish(args, state, repo, trees, tasks):
     state.set("head", candidate)
     state.set("result", {"summary": evidence, "evidence": [receipt["log"] for receipt in proof["receipts"]], "remaining": []})
     state.set("verification", {"head": candidate, "lanes": [], "configured_checks": proof["receipts"],
-                               "audit": {"agent": actor, "verdict": "pass", "evidence": evidence}})
+                               "audit": {"agent": actor, "verdict": "pass", "evidence": evidence, **reported}})
     state.set("report", str(report))
     paths = git_text(trees.integration, "diff", "--name-only", trees.base, candidate).splitlines()
     state.set("artifacts", [{"name": name, "path": str(trees.integration / name)} for name in paths
                              if (trees.integration / name).is_file()])
     state.set("status", "complete")
     state.set("phase", "complete")
-    state.event("native_finished", actor, head=candidate)
+    state.event("native_finished", actor, head=candidate, **reported)
     return board(state)
 
 
