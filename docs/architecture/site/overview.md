@@ -6,7 +6,7 @@ The active Codex or Claude conversation selects domain skills and schedules nati
 
 ## Team, evidence and optional engines
 
-The host chooses domain guidance and schedules the existing native roles. Catalog discovery packages skill files; it performs no inference. The ledger enforces delivery and evidence. Optional tools are adopted for specific project needs.
+The host selects domain guidance and spawns native roles. An optional model profile supplies role settings for Codex and task settings for the separate unattended controller. Each workflow isolates changes and verifies delivery.
 
 ```mermaid
 flowchart TB
@@ -15,6 +15,9 @@ flowchart TB
   K --> S[Selected skill and conditional references]
   S --> T[Scoped native specialists]
   C --> T
+  M[Optional split profile] --> C
+  M --> J[Unattended controller]
+  J --> W
   C <--> L[(Local task and evidence ledger)]
   T --> W[Isolated implementation and review]
   W --> V[Runtime checks and fresh audit]
@@ -151,6 +154,15 @@ Domain-specific data, runtime and evidence contracts differ across web/mobile/ba
 - Bulk-import provider marketplaces or spawn one persona per discipline.
 - Add a keyword router or nested agent engine; neither is needed for native host selection.
 
+## Model selection by assignment
+
+accepted
+
+The optional split profile supplies model and reasoning settings to the native Codex installer and the unattended Codex controller. Native coordinators select a role or request a named child with the chosen settings. The controller routes each task by declared purpose and sends independent review and acceptance to the deep tier.
+
+An investigator can do routine log processing, implementation or research. Explicit task purpose takes precedence over the controller&#x27;s default specialist tier. Native runs preserve configured routes separately from reported model use. Controller traces distinguish requested settings from service reroutes.
+
+
 ## Source references
 
 - codex_team/cli.py
@@ -176,3 +188,8 @@ Domain-specific data, runtime and evidence contracts differ across web/mobile/ba
 - codex_team/resources/capabilities.toml
 - codex_team/resources/product-team/references/capabilities.md
 - docs/CAPABILITIES.md
+- codex_team/settings.py
+- codex_team/resources/defaults.toml
+- codex_team/codex.py
+- codex_team/resources/product-team/references/native.md
+- codex_team/resources/dashboard.html
