@@ -120,7 +120,7 @@ class Codex:
                     params = event.get("params") or {}
                     active = self.active.get(params.get("threadId"))
                     if active and method in {"turn/completed", "item/started", "item/completed",
-                                              "thread/tokenUsage/updated", "error"}:
+                                              "thread/tokenUsage/updated", "model/rerouted", "error"}:
                         active["queue"].put_nowait((method, params))
         except (ValueError, OSError, TeamError) as exc:
             reason = f"Codex protocol stream stopped ({type(exc).__name__})"
@@ -302,7 +302,7 @@ class Codex:
         }
         if effort:
             params["effort"] = effort
-        self.state.event("turn_start", actor, step=step, thread=thread_id, model=model, effort=effort)
+        self.state.event("turn_start", actor, step=step, thread=thread_id, tier=tier, model=model, effort=effort)
         turn_id = None
         try:
             result = await self.rpc("turn/start", params)
@@ -329,6 +329,13 @@ class Codex:
                 continue
             if method == "thread/tokenUsage/updated":
                 self.state.usage(thread_id, actor, params.get("tokenUsage", {}).get("total"))
+            elif method == "model/rerouted":
+                from_model, to_model, reason = (params.get(key) for key in ("fromModel", "toModel", "reason"))
+                if params.get("turnId") == turn_id and all(
+                    isinstance(value, str) and value for value in (from_model, to_model, reason)
+                ):
+                    self.state.event("model_rerouted", actor, step=step, thread=thread_id, turn=turn_id,
+                                     from_model=from_model, to_model=to_model, reason=reason)
             elif method in {"item/started", "item/completed"}:
                 item = params["item"]
                 item_type = item["type"]

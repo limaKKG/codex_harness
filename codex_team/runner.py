@@ -9,7 +9,7 @@ import time
 
 from . import TeamError
 from .codex import Codex, TransportError
-from .contracts import SCHEMAS, join_plan, validate, validate_lead, validate_path, validate_route
+from .contracts import SCHEMAS, SPLIT_LEAD, join_plan, validate, validate_lead, validate_path, validate_route
 from .git import Worktrees, dirty_paths, git_text, head, safe_scope
 from .guide import scoped_guides
 from .quality import QualityGate, compact_evidence
@@ -19,6 +19,15 @@ from .state import encode
 from .verification import QA_PLAN
 
 PHASE_SCHEMAS = {**SCHEMAS, "qa_plan": QA_PLAN}
+DEEP_PHASES = {"challenge", "council", "review", "qa_plan", "audit", "repair", "delivery"}
+RESEARCH_ROLES = {"market_researcher", "ux_researcher", "legal_researcher"}
+SPLIT_LEAD_INSTRUCTIONS = (
+    "Set purpose on every task. Use research for evidence-seeking work in any stream, including technical research "
+    "and experiments. Use diagnosis for difficult failures requiring root-cause analysis. Use review for independent "
+    "review or acceptance evaluation. Use implementation for building or fixing functionality. Use routine for "
+    "mechanical work such as filtering, normalizing or formatting logs, or lightweight coordination. "
+    "Use specialist for other role-specific work. Task mode still controls writable scope."
+)
 
 PHASES = {
     "route": (
@@ -218,12 +227,32 @@ class Runner:
             followup = {"previous_questions": result["questions"], "answers_to_checkpoint": replies}
             clarification += 1
 
+    def model_tier(self, phase, role, tier, task):
+        if self.settings.get("model_profile") == "split":
+            if phase in DEEP_PHASES:
+                return "deep"
+            if phase == "work":
+                purpose = task.get("purpose")
+                if purpose in {"research", "diagnosis", "review"}:
+                    return "deep"
+                if purpose == "implementation":
+                    return "code"
+                if purpose == "routine":
+                    return "fast"
+                return "deep" if role in RESEARCH_ROLES else ROLES[role]["tier"]
+        return tier or ROLES[role]["tier"]
+
     async def call(self, phase, step, actor, role, cwd, context, writable, tier, validator):
+        schema = PHASE_SCHEMAS[phase]
+        phase_instruction = PHASES[phase]
+        if phase == "lead" and self.settings.get("model_profile") == "split":
+            schema = SPLIT_LEAD
+            phase_instruction += "\n" + SPLIT_LEAD_INSTRUCTIONS
         checkpoint = self.state.step(step)
         if checkpoint.get("status") == "complete":
             result = checkpoint["result"]
             try:
-                validate(result, PHASE_SCHEMAS[phase])
+                validate(result, schema)
                 if validator and not result["questions"]:
                     validator(result)
             except TeamError as exc:
@@ -252,7 +281,7 @@ class Runner:
                 **{key: value for key, value in context.items() if key != "scoped_guides"},
             }
             instruction = (
-                f"{PHASES[phase]}\nUse only necessary context and cite sources or exact local evidence. "
+                f"{phase_instruction}\nUse only necessary context and cite sources or exact local evidence. "
                 "When you can proceed on a reversible assumption, record it and continue. A question must "
                 "name the decision, why it blocks and meaningful options where possible. "
                 "If you must ask, include your best partial output in the other fields. "
@@ -262,13 +291,13 @@ class Runner:
                 instruction += f"Correct the previous contract error: {error}\n"
             async with self.turn_slots:
                 raw = await self.client.turn(
-                    actor=actor, role=role, cwd=cwd, tier=tier or ROLES[role]["tier"],
-                    step=step, prompt=instruction + encode(inputs), schema=PHASE_SCHEMAS[phase],
+                    actor=actor, role=role, cwd=cwd, tier=self.model_tier(phase, role, tier, context.get("task", {})),
+                    step=step, prompt=instruction + encode(inputs), schema=schema,
                     writable=writable, addresses=addresses, scoped_guides=context.get("scoped_guides", ()),
                 )
             try:
                 data = json.loads(raw)
-                validate(data, PHASE_SCHEMAS[phase])
+                validate(data, schema)
                 if validator and not data["questions"]:
                     validator(data)
             except (ValueError, TeamError) as exc:

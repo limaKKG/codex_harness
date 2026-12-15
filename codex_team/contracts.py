@@ -41,6 +41,12 @@ SCHEMAS = {
                        remaining=TEXTS, questions=QUESTIONS),
 }
 
+SPLIT_LEAD = record(**{
+    **SCHEMAS["lead"]["properties"],
+    "tasks": array(record(**TASK["properties"],
+                          purpose=enum("research", "diagnosis", "review", "implementation", "routine", "specialist"))),
+})
+
 MAIL_TOOLS = [
     {"type": "function", "name": "team_send",
      "description": "Send a short durable evidence handoff or question to an active team address.",
