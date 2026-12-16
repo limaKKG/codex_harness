@@ -40,6 +40,21 @@ td:nth-child(2){color:#91defe;overflow-wrap:anywhere}
 #native-board details{margin-top:6px}
 details{margin-top:10px}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem}
 @media(max-width:730px){main{grid-template-columns:minmax(0,1fr)}header{align-items:flex-start;flex-direction:column}.table-wrap{max-height:65vh}}
+#timeline{container-type:inline-size}
+.field-label{display:none}
+@container(max-width:620px){
+  .table-wrap{max-height:70vh;overscroll-behavior:contain}
+  .table-wrap table,#native-board table{display:block;min-width:0}
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  tbody{display:block}
+  tbody tr{display:grid;grid-template-columns:30% minmax(0,1fr);gap:10px 12px;padding:14px 0;border-top:1px solid #333e4e}
+  tbody td,#native-board td:first-child,#native-board td:nth-child(2){display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-content:start;min-width:0;padding:0;border:0;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+  .field-label{display:block;color:#b3c3d8;font-size:.75rem;font-weight:550}
+  .field-value{min-width:0}
+  #native-board small{font-size:.76rem}
+  summary{min-height:28px}
+  .controls input,.controls select{min-height:44px}
+}
 </style>
 </head>
 <body>
@@ -64,7 +79,7 @@ details{margin-top:10px}summary{cursor:pointer}pre{white-space:pre-wrap;overflow
 <div id="native-board" hidden>
 <h2>Native agent assignments</h2>
 <p id="native-meta"></p>
-<div class="table-wrap"><table><thead><tr><th>Task / role</th><th>Agent / model</th><th>State</th><th>Workspace / reviewer</th></tr></thead><tbody id="agents"></tbody></table></div>
+<div class="table-wrap" role="region" aria-label="Assignment rows" tabindex="0"><table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader">Task / role</th><th role="columnheader">Agent / model</th><th role="columnheader">State</th><th role="columnheader">Workspace / reviewer</th></tr></thead><tbody role="rowgroup" id="agents"></tbody></table></div>
 <p id="native-proof"></p>
 <p id="native-audit" hidden></p>
 <p>Assignments show the last recorded task state. Inspect live agent activity in the host's subagent panel.</p>
@@ -76,7 +91,7 @@ details{margin-top:10px}summary{cursor:pointer}pre{white-space:pre-wrap;overflow
 <option value="mail">Messages</option><option value="usage">Usage</option><option value="native">Native workflow</option>
 <option value="research">Research sources</option></select></div>
 <p id="connection" role="status"></p>
-<div class="table-wrap"><table><thead><tr><th>Time</th><th>Agent</th><th>Event</th><th>Details</th></tr></thead><tbody id="events"></tbody></table></div>
+<div class="table-wrap" role="region" aria-label="Timeline entries" tabindex="0"><table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader">Time</th><th role="columnheader">Agent</th><th role="columnheader">Event</th><th role="columnheader">Details</th></tr></thead><tbody role="rowgroup" id="events"></tbody></table></div>
 </section>
 </main>
 <script>
@@ -107,6 +122,20 @@ function format(data) {
   }
   return values.join(" · ");
 }
+function appendField(row, body, value) {
+  const cell = document.createElement("td");
+  cell.setAttribute("role", "cell");
+  const label = document.createElement("span");
+  label.className = "field-label";
+  label.setAttribute("aria-hidden", "true");
+  label.textContent = node(body).closest("table").tHead.rows[0].cells[row.cells.length].textContent;
+  const content = document.createElement("div");
+  content.className = "field-value";
+  content.textContent = value;
+  cell.append(label, content);
+  row.append(cell);
+  return content;
+}
 function renderTimeline() {
   const query = node("filter").value.toLowerCase();
   const kind = node("kind").value;
@@ -116,13 +145,10 @@ function renderTimeline() {
   ).slice(-150).reverse();
   node("events").replaceChildren(...rows.map(event => {
     const row = document.createElement("tr");
+    row.setAttribute("role", "row");
     const columns = [new Date(event.time * 1000).toLocaleTimeString(), event.actor || "Controller",
       event.kind.replaceAll("_", " "), format(event.data)];
-    for (const value of columns) {
-      const cell = document.createElement("td");
-      cell.textContent = value;
-      row.append(cell);
-    }
+    for (const value of columns) appendField(row, "events", value);
     if (event.data.detail) {
       const disclosure = document.createElement("details");
       const title = document.createElement("summary");
@@ -130,7 +156,7 @@ function renderTimeline() {
       title.textContent = "Tool content";
       text.textContent = JSON.stringify(event.data.detail, null, 2);
       disclosure.append(title, text);
-      row.lastElementChild.append(disclosure);
+      row.lastElementChild.lastElementChild.append(disclosure);
     }
     return row;
   }));
@@ -160,6 +186,7 @@ function renderAgents(agents, routes) {
   knownAgents = signature;
   node("agents").replaceChildren(...agents.map(agent => {
     const row = document.createElement("tr");
+    row.setAttribute("role", "row");
     for (const [value, details] of [
       [agent.task, [agent.role, ...(agent.skills?.length ? ["Skills · " + agent.skills.join(", ")] : [])]],
       [agent.agent ?? "Unassigned", [...configuredRoute(routes, agent.role), reportedRoute(agent.model, agent.effort)]],
@@ -167,14 +194,12 @@ function renderAgents(agents, routes) {
       [agent.reviewer ? "Reviewed by " + agent.reviewer : "Review pending",
         [...configuredRoute(routes, "team_reviewer"), reportedRoute(agent.reviewer_model, agent.reviewer_effort)]]
     ]) {
-      const cell = document.createElement("td");
-      cell.textContent = value;
+      const cell = appendField(row, "agents", value);
       for (const detail of details) {
         const secondary = document.createElement("small");
         secondary.textContent = detail;
         cell.append(secondary);
       }
-      row.append(cell);
     }
     if (agent.cwd) {
       const disclosure = document.createElement("details");
@@ -183,7 +208,7 @@ function renderAgents(agents, routes) {
       title.textContent = "Workspace";
       path.textContent = agent.cwd;
       disclosure.append(title, path);
-      row.lastElementChild.append(disclosure);
+      row.lastElementChild.lastElementChild.append(disclosure);
     }
     return row;
   }));
