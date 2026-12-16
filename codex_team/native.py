@@ -60,6 +60,8 @@ def add_parser(subs):
     note.add_argument("--question", action="store_true")
     show = modes.add_parser("show")
     show.add_argument("run_id")
+    for action in (plan, show):
+        action.add_argument("--compact", action="store_true", help="Only show dispatch status, routes and steering")
 
 
 def add_reported_route_options(parser):
@@ -237,6 +239,25 @@ def board(state):
             "suggested_skills": state.get("suggested_skills", []),
             "source_packets": state.get("source_packets", []),
             "notes": state.get("native_notes", [])[-30:], "inputs": state.inputs()[-16:]}
+
+
+def dispatch_summary(result):
+    def select(data, fields):
+        return {key: data[key] for key in fields if key in data}
+
+    summary = select(result, ("id", "kind", "provider", "status", "phase", "head", "parallel", "ready",
+                              "pending", "inputs", "notes", "audit_route", "native_audit"))
+    if "audit_route" not in result and "codex_routes" in result:
+        summary["codex_routes"] = result["codex_routes"]
+    if result.get("checks"):
+        summary["checks"] = select(result["checks"], ("head", "passed"))
+    tasks = {}
+    for key, task in result["board"].items():
+        tasks[key] = select(task, ("role", "title", "mode", "status", "depends_on", "skills", "agent", "purpose",
+                                   "complexity", "model_plan", "claimed_route", "model", "effort", "attempt", "revision"))
+        if task.get("review"):
+            tasks[key]["review"] = select(task["review"], ("agent", "verdict", "planned", "model", "effort"))
+    return {**summary, "compact": True, "board": tasks}
 
 
 def start(args, repo):
@@ -664,5 +685,8 @@ def command(args, repo):
                         result = finish(args, state, repo, trees, tasks)
                     else:
                         raise TeamError("Unknown native work command")
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    if getattr(args, "compact", False):
+        print(encode(dispatch_summary(result)))
+    else:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
     return 1 if args.work_command == "check" and not result["passed"] else 0
