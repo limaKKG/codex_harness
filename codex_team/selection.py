@@ -67,11 +67,11 @@ DOMAIN_TERMS = {
         rf"{INVESTMENT_CHOICE}|"
         r"cash runway|(?:company|business|enterprise|startup) valuations?|"
         r"оцен\w* инвестиц\w*|финансов\w* подушк\w*|на сколько хватит (?:денег|средств)|"
-        r"break[- ]even (?:analysis|point)|(?:revenue|profitability) (?:forecasts?|projections?)|"
+        r"break[- ]?even (?:analysis|point|price|volume)|(?:revenue|profitability|onboarding capacity) (?:forecasts?|projections?)|"
         r"юнит[- ]экономик\w*|финансов\w* (?:анализ\w*|модел\w*|прогноз\w*)|"
         r"экономик\w* (?:проект\w*|продукт\w*|бизнес\w*)|"
         r"(?:оцен\w*|посчита\w*|посчитай|рассчита\w*|уч[её]т\w*|каков[аы]?|какая) (?:его |е[её] )?экономик\w*|"
-        r"точк\w* безубыточност\w*|прогноз\w* денежн\w* поток\w*"
+        r"(?:точк\w*|цен\w*|объ[её]м\w*) безубыточност\w*|прогноз\w* денежн\w* поток\w*"
     ),
     "management-accounting": (
         r"management account(?:ing|s)|managerial accounting|management reporting|bookkeeping|"
