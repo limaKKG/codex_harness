@@ -15,7 +15,11 @@ Reconcile transformed totals to the source records. Resolve duplicates, restatem
 
 ## Choose the model that fits the question
 
+Use `management-accounting` for draft books, ledger reconciliation or historical product profit. When actuals feed the model, retain their close status, cost definitions and material exceptions.
+
 For pricing, acquisition, retention, cash planning or an operating forecast, read [Unit economics and cash](references/unit-economics.md). Define the unit and cohort, connect adoption to delivery and acquisition costs, and distinguish revenue, profit and cash. Avoid extrapolating a short customer history into a precise lifetime value.
+
+When onboarding or delivery limits forecast volume, read [Capacity and break-even](references/capacity-forecast.md). Compare paid exposure in the period with the capacity ceiling and calculate which assumption could close the gap.
 
 For instrument valuation, discounting, curves or financial-risk estimates, read [Valuation and risk](references/valuation-risk.md). Establish conventions and input calibration before selecting a library. A derivatives engine adds little to an ordinary operating budget.
 
