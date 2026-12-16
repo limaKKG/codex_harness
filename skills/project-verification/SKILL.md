@@ -1,11 +1,13 @@
 ---
 name: project-verification
-description: Create or maintain a project's executable verification profile and feature map, exercise real user journeys, and compare changes with independent benchmark cases. Use when establishing an autonomous verification loop or validating product behavior.
+description: Create or maintain a project's executable verification profile and feature map, exercise real user journeys, and compare changes with independent benchmark cases. Use when establishing an autonomous verification loop or validating product behavior, including Playwright and browser journeys.
 ---
 
 # Project verification
 
 Inspect the project's actual runtime, entry points and existing test or browser tooling. Read the active AGENTS.md and project constraints. Select representative journeys from the requested outcome. For each, state what feature exists, how a user reaches it and what observable result proves it works.
+
+For web UI changes and final browser checks, read [Browser journey](references/browser-journey.md) for role-based actions, optional Playwright MCP exploration and the local state capture helper. Use the actual project driver and keep missing evidence visible.
 
 Create or maintain `.codex-team/verification.json` using the installed `team verify` profile contract. Reuse the project's real driver commands. A profile names the surface, optional local server start argv and loopback readiness URL, source paths, and journeys with an ID, title, argv, expected exit and required evidence filenames. Write artifacts beneath the per-journey `CODEX_TEAM_ARTIFACTS` directory supplied by the runner. A web or mobile journey needs actual browser or device interaction. Source inspection and an HTTP health check alone do not establish UI behavior.
 
