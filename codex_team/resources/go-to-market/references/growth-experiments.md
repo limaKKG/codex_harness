@@ -31,3 +31,11 @@ Separate the result from explanations. Examine whether customer mix, seasonality
 Return the estimated effect and uncertainty, instrument validity, cohort/window, observed guardrails, incurred cost if any and the decision supported by those facts. Preserve unsuccessful variants and deviations from the plan.
 
 Evidence that a campaign draft exists, events fire or a model predicts growth does not establish that the experiment ran or improved the business. Label prepared, launched, observed and interpreted stages accurately. External publication, outreach and spending require the applicable user authorization.
+
+## Fillable design and review
+
+| Stage | Record |
+| --- | --- |
+| Design | [Decision and action threshold, hypothesis, eligible population, assignment unit, comparison and exposure, outcome and denominator, window, guardrails, sample or information target, analysis, stop rule, owner] |
+| Instrument check | [Assignment and exposure totals, missing or duplicated events, eligibility checks, consistent time windows, evidence references] |
+| Review | [Actual dates and sample, effect and uncertainty, deviations, guardrails and cost, alternative explanations, inference limit, decision and review trigger] |

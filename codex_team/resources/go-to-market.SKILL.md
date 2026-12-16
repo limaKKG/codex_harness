@@ -1,6 +1,6 @@
 ---
 name: go-to-market
-description: Plan and evaluate target segments, positioning, pricing, acquisition channels and launch or growth experiments. Use for commercial decisions and measurable launch plans, not ordinary promotional copy edits.
+description: Plan and evaluate target segments, positioning, pricing, acquisition channels and growth experiments. Use for commercial decisions, launch plans, product-market fit diagnostics and readiness to scale.
 ---
 
 # Go to market
@@ -20,6 +20,8 @@ Read [Positioning and pricing](references/positioning-pricing.md) when selecting
 Inspect how acquisition becomes activation, continued use and paid value. Define the events, denominators, cohort windows and eligible population before interpreting the funnel. Separate new-customer conversion from existing-customer retention and expansion.
 
 [YC's growth practitioners](https://www.ycombinator.com/blog/advice-on-organizing-and-running-growth-teams-from-dan-hockenmaier-and-gustaf-alstromer) explain why retention and connected funnel economics matter before heavy acquisition. Treat their examples as context, not transferable uplift estimates. When cohorts are immature or retention is weak, make the next spend decision conditional on what can actually be learned.
+
+Read [Product-market fit](references/product-market-fit.md) when deciding whether sustained value and commercial commitment justify expansion.
 
 Use existing analytics, SQL, CRM exports and an editable model before introducing another platform. External research can establish competitor offers or channel constraints; it cannot reveal private acquisition costs or prove causality.
 

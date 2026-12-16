@@ -21,6 +21,8 @@ Read [Discovery evidence](references/discovery-evidence.md) when synthesizing mi
 
 Compare plausible alternatives against the same desired outcome. Identify which uncertainty could reverse the choice: demand, usability, feasibility, commercial viability or another task-specific risk. Avoid scoring everything merely to produce a ranked backlog.
 
+Read [User fieldwork](references/user-fieldwork.md) when planning or synthesizing interviews, observing representative tasks or turning evidence into a product spec. Read [Investment decision](references/investment-decision.md) when choosing among materially different uses of budget or time. Use market-research when buyer counts, serviceability or competitive terms are the missing evidence.
+
 ## Resolve the material uncertainty
 
 Choose the smallest check that can distinguish the competing explanations within the available time and resources. Specify whose behavior matters, what will be observed, what outcome would change the recommendation and the limits of that observation. An interview, prototype task, technical spike and controlled experiment answer different questions.
