@@ -55,11 +55,11 @@
       "codex_team/resources/product-team/references/native.md": "e2638c7106d253d5a1edb38fb498b25eddc80c1806536a48087a439211b56b2e",
       "codex_team/runner.py": "c569fa5ac89d3041df7a43bb64cff49944c432315c4867e210c9fc959cc67e44",
       "codex_team/scheduler.py": "f17f26f386dadc4baeaf3a0444b9f345dc79f874fba4aa4ca5cf8de28a4bec47",
-      "codex_team/selection.py": "266822845563c4104b60d127945d40bb144eab7650fdd1c8243f0b5455b059af",
+      "codex_team/selection.py": "eab696bff72f98a1abb6eb260f2ebcc9e9600efa124535c22f2063ab58faa30d",
       "codex_team/settings.py": "baf16498ccfae0241fb6e40738ccd02ca5cde60ee37aad478c548154e0385be7",
       "codex_team/state.py": "bf231d17f8555dfdd98aa641bfa87465190dca570b498bec6056c6458db297d1",
       "codex_team/verify.py": "5b8544db7f88da6100b4c0598d49054a6118fe90b0ca750b1a550a7451431ee6",
-      "docs/CAPABILITIES.md": "36d62f6edd753a0064075f1056af956f21f64925e92b09890f09f408df7f97b2",
+      "docs/CAPABILITIES.md": "4f3f8291b36cc2f6b80c4e322953b15a14a36c45c2e5966c3f57f4512c265df9",
       "docs/SPECIALISTS.md": "bcb87727b28f2a6f309433bb77ade99a638042d9d27b7976b49ef31fd3ab3b9a"
     },
     "paths": [

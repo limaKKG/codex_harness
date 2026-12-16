@@ -23,10 +23,12 @@ P_AND_L_FORECAST = re.compile(
 DOMAIN_TERMS = {
     "market-research": (
         r"market (?:research|analysis|sizing|size|landscape)|competitive (?:analysis|landscape)|"
-        r"competitors? (?:analysis|research|comparison|mapping|benchmarking)|"
+        r"competitors? (?:analysis|research|comparison|mapping|benchmarking|pricing|prices)|"
         r"(?:analy[sz]e|research|compare|map|benchmark|identify) (?:our |the )?(?:direct |local |major )?competitors|"
         r"(?:analy[sz]e|research|size|map) (?:the |our )?(?:target )?(?:market|competition)|"
-        r"tam[, /]+sam[, /]+som|исследован\w* рынк\w*|анализ\w* рынк\w*|"
+        r"who are (?:our |the |my )?(?:main |direct |top )?competitors|tam[, /]+sam[, /]+som|"
+        r"(?:исследу\w*|изучи\w*|оцен\w*|проанализиру\w*) (?:целев\w* )?рынок|"
+        r"исследован\w* рынк\w*|анализ\w* рынк\w*|"
         r"(?:оцен\w*|размер\w*|объ[её]м\w*|ёмкост\w*|емкост\w*) (?:целев\w* )?рынк\w*|"
         r"конкурентн\w* анализ\w*|анализ\w* конкурентн\w* сред\w*|(?:анализ\w*|сравн\w*|изуч\w*|найти|найди|разбер\w*|карта) конкурент\w*"
     ),
@@ -77,18 +79,18 @@ DOMAIN_TERMS = {
         r"management account(?:ing|s)|managerial accounting|management reporting|bookkeeping|"
         r"monthly close|close (?:out )?(?:the )?(?:books|month)|cost allocations?|"
         r"budget[- ]to[- ]actual|budget (?:vs\.?|versus) actuals?|"
-        r"(?:reconcile|match) (?:the |our )?(?:books|ledger|deposits|payouts|payments|bank statements)|"
+        r"(?:reconcile|match) (?:the |our )?(?:books|ledger|(?:bank )?deposits|payouts|payments|bank statements)|"
         r"(?:bank|ledger|deposit|payout|payment) reconciliation|"
         r"actuals? (?:vs\.?|versus) budget|budget variance(?: analysis)?|"
         rf"{PROFIT_AND_LOSS}|"
         r"управленческ\w* (?:уч[её]т\w*|отч[её]т\w*)|"
         r"план[- /]+факт\w*|распределен\w* (?:затрат\w*|расход\w*)|"
         r"закры\w* месяц\w*|бухгалтерск\w* уч[её]т\w*|уч[её]т\w* (?:расход\w*|платеж\w*)|"
-        r"свер\w* (?:поступлен\w*|выплат\w*|плат[её]ж\w*|выпис\w*|уч[её]т\w*)"
+        r"свер\w* (?:с банком|банковск\w* выпис\w*|поступлен\w*|выплат\w*|плат[её]ж\w*|выпис\w*|уч[её]т\w*)"
     ),
     "frontend-engineering": (
         r"front[- ]?end|react|vue|svelte|css|web ui|browser state|(?:dashboard|form|checkout) (?:ui|screen)|"
-        r"(?:build|implement|fix|add|refactor|update|create) (?:the |a |an )?(?:[\w&/.-]+ ){0,4}(?:ui|dashboard|screen)|"
+        r"(?:build|implement|fix|add|refactor|update|improve|create) (?:the |a |an )?(?:[\w&/.-]+ ){0,4}(?:ui|dashboard|screen)|"
         r"фронтенд\w*|веб[- ]интерфейс\w*|(?:реализ\w*|сделай|добав\w*|почин\w*) (?:[\w&/.-]+ ){0,4}(?:экран\w*|дашборд\w*|интерфейс\w*)"
     ),
     "design-quality": (
@@ -149,12 +151,12 @@ CLAUSE = re.compile(
     r"изучи\w*|посчита\w*|подготов\w*|сравн\w*|оцен\w*|реши\w*|нужно|реализ\w*|сделай)\b)"
 )
 NEGATIVE = re.compile(
-    r"\b(?:do not|don't|don’t|not doing|not(?=\s+\$)|no need (?:to|for)|no|without|exclude|skip|omit|"
+    r"\b(?:do not|don't|don’t|not doing|not(?=\s+\$)|no need (?:to|for)|no|without|exclude|skip|omit|avoid|"
     r"не нуж(?:но|ен|на|ны)|не требуется|не (?:дела\w*|проводи\w*|использ\w*|анализиру\w*|"
     r"оцен\w*|добав\w*)|без|исключ\w*|пропусти\w*)\s+"
 )
 ENGINEERING = re.compile(
-    r"\b(?:implement|build|create|code|integrate|fix|add|refactor|render|update|display|"
+    r"\b(?:implement|build|create|code|integrate|fix|add|refactor|render|update|improve|display|"
     r"реализ\w*|сделай|добав\w*|вывед\w*|почин\w*|покаж\w*|сверста\w*|исправ\w*)\b"
 )
 SURFACE = re.compile(

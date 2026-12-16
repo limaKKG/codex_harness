@@ -32,7 +32,7 @@ Preview a brief with `./team capabilities --for "Close the June P&L" --json`. A 
 - Mention `$market-research` in a task title to add that method alongside inferred ones. The coordinator invocation `$product-team` alone selects no domain.
 - For precise control put `"skills": ["market-research", "product-discovery"]` on a native task. This replaces inference. Use `"skills": []` to opt out. Duplicate or unknown names in the array fail validation. Free-text mentions of unknown names can be ignored.
 - Inspect `board.<id>.skills`, `skill_source` and `skill_guidance`. Claim and submission expose selected entrypoint paths and resource roots. Native resolution prefers the installed host copy and falls back to bundled guidance. Names survive retry and repair. Project edits to installed content can affect subsequent reads. Pass the current guidance to workers and reviewers.
-- In the unattended controller the lead sees available methods and can include `$skill-name` in a task brief. Work and review prompts receive bundled guidance. Explicit native plan arrays apply to the native workflow only.
+- In the unattended controller the lead sees available methods and can include `$skill-name` in a task brief. Work and per-task review prompts receive bundled guidance. The unattended director receives read-only results at delivery. With `--quality max` the independent final audit also receives them. Its per-task review loop applies to writes. Explicit native plan arrays apply to the native workflow only.
 
 The dashboard reports assigned methods. Validate the output against the task criteria, since assignment alone cannot establish that an agent read a reference or ran a tool. See [research and accounting examples](PRODUCT-RESEARCH.md).
 
