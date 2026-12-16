@@ -11,6 +11,7 @@ from . import TeamError
 from .contracts import assert_acyclic, validate_path
 from .git import Worktrees, dirty_paths, git_text, head, safe_scope
 from .guide import instructions, root_guide, scoped_guides
+from .routing import COMPLEXITIES, PURPOSES, adaptive_tier, infer_purpose
 from .selection import select_skills, skill_guidance
 from .settings import SLUG, load_settings
 from .state import State, encode, new_id, state_root
@@ -104,16 +105,48 @@ def checked_tree(cwd):
     return fingerprint(entries)
 
 
-def validated_plan(value, limit):
+def native_model_route(settings, roles, phase, role, task, attempt=0):
+    from .native_install import provider_settings
+
+    definition = roles.get(role, {})
+    fallback = definition.get("tier", "standard")
+    tier = adaptive_tier(phase, role, task, attempt=attempt, fallback=fallback)
+    if definition.get("status") in {"custom", "invalid"}:
+        installed = definition.get("installed") or {}
+        return {"tier": tier, "model": installed.get("model"), "effort": installed.get("effort"),
+                "source": definition["status"]}
+    _, values = provider_settings(settings, "codex", "", {"tier": tier})
+    return {"tier": tier, "model": values["model"], "effort": values["effort"], "source": "adaptive"}
+
+
+def plan_models(state, task, attempt=0):
+    settings = state.get("settings")
+    if state.get("provider") != "codex" or settings.get("model_profile") != "adaptive":
+        return
+    roles = state.get("codex_routes")
+    task.setdefault("purpose", infer_purpose(task["role"], task))
+    task.setdefault("complexity", "normal")
+    task["model_plan"] = {
+        "attempt": attempt,
+        "work": native_model_route(settings, roles, "work", task["role"], task, attempt),
+        "review": native_model_route(settings, roles, "review", "team_reviewer", task, attempt),
+    }
+
+
+def validated_plan(value, limit, *, adaptive=False):
     if not isinstance(value, dict) or set(value) != {"tasks"} or not isinstance(value["tasks"], list):
         raise TeamError("Plan must contain a tasks array")
     if not 1 <= len(value["tasks"]) <= limit:
         raise TeamError(f"Plan must contain 1–{limit} tasks")
     tasks = {}
     keys = {"id", "role", "title", "mode", "paths", "depends_on", "acceptance"}
+    optional = {"skills", "purpose", "complexity"} if adaptive else {"skills"}
     for task in value["tasks"]:
-        if not isinstance(task, dict) or set(task) - {"skills"} != keys:
+        if not isinstance(task, dict) or set(task) - optional != keys:
             raise TeamError("Each task needs id, role, title, mode, paths, depends_on and acceptance")
+        for field, choices in (("purpose", PURPOSES), ("complexity", COMPLEXITIES)):
+            if field in task and task[field] not in choices:
+                raise TeamError(f"Task {field} must be one of {', '.join(choices)}")
         for field in ("id", "role"):
             if not isinstance(task[field], str) or not SLUG.fullmatch(task[field]):
                 raise TeamError(f"Task {field} must be a lowercase slug")
@@ -211,10 +244,10 @@ def start(args, repo):
     settings = load_settings(repo)
     base = head(repo)
     routes = None
-    if args.provider == "codex" and settings.get("model_profile") == "split":
+    if args.provider == "codex" and settings.get("model_profile") in ("split", "adaptive"):
         from .native_install import codex_role_routes
 
-        routes = codex_role_routes(repo)
+        routes = codex_role_routes(repo, settings=settings)
     with State(state_root(repo), new_id(), create=True) as state:
         with state.lock():
             state.set("suggested_skills", select_skills(brief))
@@ -225,6 +258,8 @@ def start(args, repo):
                 state.set(key, value)
             if routes is not None:
                 state.set("codex_routes", routes)
+                if settings.get("model_profile") == "adaptive":
+                    state.set("audit_route", native_model_route(settings, routes, "audit", "team_reviewer", {}))
             Worktrees(repo, state).start()
             state.event("native_started", provider=args.provider, head=base)
             return board(state)
@@ -256,13 +291,16 @@ def claim(args, state, repo, trees, tasks):
     cwd = trees.worker(args.task, base, suffix) if task["mode"] == "write" else trees.snapshot(base, f"{args.task}-{suffix}")
     safe_scope(cwd, task["paths"])
     task.update(agent=actor, base=base, cwd=str(cwd), status="claimed", **reported)
+    if "model_plan" in task:
+        task["claimed_route"] = task["model_plan"]["work"]
     state.set("native_plan_locked", True)
     participants = set(state.get("native_authors", []))
     state.set("native_authors", sorted(participants | {actor}))
     save_tasks(state, tasks)
     state.set("phase", "execution")
     state.event("native_claimed", actor, task=args.task, skills=task.get("skills", []), model=task.get("model"),
-                effort=task.get("effort"), head=base, mode=task["mode"])
+                effort=task.get("effort"), head=base, mode=task["mode"],
+                **({"planned": task["model_plan"]["work"]} if "model_plan" in task else {}))
     return context(state, repo, task)
 
 
@@ -280,11 +318,12 @@ def submit(args, state, repo, trees, tasks):
             raise TeamError("Read task changed its snapshot")
         candidate = task["base"]
     previous = task.get("submission")
+    planned = {"model_plan": task["model_plan"]} if "model_plan" in task else {}
     if (previous and git_text(cwd, "rev-parse", previous["candidate_commit"] + "^{tree}")
             == git_text(cwd, "rev-parse", candidate + "^{tree}") and previous["summary"] == summary
             and task["status"] in {"submitted", "reviewed"}):
         return {"task": args.task, "submission": previous["token"],
-                "skill_guidance": task["skill_guidance"], **previous}
+                "skill_guidance": task["skill_guidance"], **planned, **previous}
     if task["revision"] >= state.get("settings")["run"]["max_revisions"] + 1:
         raise TeamError("The task submission revision allowance is exhausted")
     revision = task["revision"] + 1
@@ -296,7 +335,7 @@ def submit(args, state, repo, trees, tasks):
     task.pop("review", None)
     save_tasks(state, tasks)
     state.event("native_submitted", args.agent, task=args.task, head=candidate, revision=revision)
-    return {"task": args.task, "skill_guidance": task.get("skill_guidance", []),
+    return {"task": args.task, **planned, "skill_guidance": task.get("skill_guidance", []),
             "submission": token, "candidate_commit": candidate,
             "revision": revision, "review_cwd": str(review_cwd), "summary": summary}
 
@@ -313,14 +352,18 @@ def review(args, state, trees, tasks):
     reported = reported_route(args)
     snapshot = trees.snapshot(supplied["candidate_commit"], f"native-review-{args.task}-{task['revision']}")
     candidate = head(snapshot)
+    planned = {"planned": task["model_plan"]["review"]} if "model_plan" in task else {}
     task["review"] = {"agent": actor, "verdict": args.verdict, "evidence": evidence,
-                      "submission": supplied["token"], "head": candidate, **reported}
+                      "submission": supplied["token"], "head": candidate, **planned, **reported}
     task["status"] = "reviewed" if args.verdict == "pass" else "revise"
+    if task["status"] == "revise" and "model_plan" in task:
+        plan_models(state, task, task["model_plan"]["attempt"] + 1)
     state.set("native_reviewers", sorted(set(state.get("native_reviewers", [])) | {actor}))
     save_tasks(state, tasks)
     state.event("native_reviewed", actor, task=args.task, head=candidate, verdict=args.verdict,
-                revision=task["revision"], **reported)
-    return {"task": args.task, **task["review"], "status": task["status"]}
+                revision=task["revision"], **planned, **reported)
+    return {"task": args.task, **task["review"], "status": task["status"],
+            **({"model_plan": task["model_plan"]} if "model_plan" in task else {})}
 
 
 def integrate(args, state, trees, tasks):
@@ -359,6 +402,9 @@ def retry(args, state, tasks):
     kept = {key: task[key] for key in ("id", "role", "title", "mode", "paths", "depends_on", "acceptance",
                                        "revision", "skills", "skill_source", "skill_guidance") if key in task}
     kept.update(status="queued", attempt=task["attempt"] + 1)
+    if "model_plan" in task:
+        kept.update({k: task[k] for k in ("purpose", "complexity", "repair_origin") if k in task})
+        plan_models(state, kept, task["model_plan"]["attempt"] + int(task["status"] != "revise"))
     tasks[args.task] = kept
     save_tasks(state, tasks)
     state.event("native_retried", actor, task=args.task, attempt=kept["attempt"])
@@ -391,6 +437,12 @@ def repair(args, state, trees, tasks):
                                          "skill_guidance") if key in source}
     task.update(id=name, title=f"Repair {source['id']}: {reason[:500]}", depends_on=[source["id"]],
                 status="queued", attempt=0, revision=0, repair_reason=reason)
+    if "model_plan" in source:
+        origin = source.get("repair_origin", source["id"])
+        task.update(purpose=source["purpose"], complexity=source["complexity"], repair_origin=origin)
+        previous = max(item["model_plan"]["attempt"] for item in tasks.values()
+                       if item.get("repair_origin", item["id"]) == origin)
+        plan_models(state, task, previous + 1)
     tasks[name] = task
     repairs.append({"task": name, "source": source["id"], "head": candidate,
                     "reason": reason, "trigger": trigger, "agent": actor})
@@ -478,7 +530,8 @@ def run_checks(state, repo, trees, tasks):
         state.event("native_check_completed", head=candidate, index=index, status=kind, exit_code=code)
         if code:
             break
-    proof = {"head": candidate, "audit_cwd": str(checked), "audit_name": audit_name,
+    proof = {**({"audit_route": state.get("audit_route")} if state.get("audit_route") else {}),
+             "head": candidate, "audit_cwd": str(checked), "audit_name": audit_name,
              "working_tree_digest": checked_tree(checked),
              "commands_digest": fingerprint(commands), "receipts": receipts,
              "passed": len(receipts) == len(commands) and all(r["exit"] == 0 and r["kind"] == "completed" for r in receipts)}
@@ -573,12 +626,14 @@ def command(args, repo):
                                 keys = ("id", "role", "title", "mode", "paths", "depends_on", "acceptance")
                                 existing = [{key: task[key] for key in keys} for task in tasks.values()]
                                 plan = {"tasks": existing + plan["tasks"]}
-                            updated = validated_plan(plan, state.get("settings")["run"]["max_tasks"])
+                            updated = validated_plan(plan, state.get("settings")["run"]["max_tasks"],
+                                                     adaptive=state.get("audit_route") is not None)
                             for name, task in updated.items():
                                 if args.extend and name in tasks:
                                     continue
                                 if len(updated) == 1 and task["skill_source"] == "auto" and not task["skills"]:
                                     task["skills"] = state.get("suggested_skills", [])
+                                plan_models(state, task)
                                 task["skill_guidance"] = skill_guidance(
                                     task["skills"], repo=repo, provider=state.get("provider"))
                             tasks = {**updated, **tasks} if args.extend else updated

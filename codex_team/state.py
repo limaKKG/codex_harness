@@ -185,6 +185,9 @@ class State:
         for key, task in self.get("native_tasks", {}).items():
             review = task.get("review") or {}
             agents.append({"task": key, "title": task["title"], "skills": task.get("skills", []),
+                           **({"claimed_route": task.get("claimed_route"), "reviewer_planned": review.get("planned"),
+                               "purpose": task["purpose"], "complexity": task["complexity"], "model_plan": task["model_plan"]}
+                              if "model_plan" in task else {}),
                            "role": task["role"], "agent": task.get("agent"),
                            "model": task.get("model"), "effort": task.get("effort"),
                            "status": task["status"], "cwd": task.get("cwd"),
@@ -195,6 +198,7 @@ class State:
             "kind": kind,
             "provider": self.get("provider", "codex"),
             **({"codex_routes": routes} if routes is not None else {}),
+            **({"audit_route": route} if (route := self.get("audit_route")) else {}),
             "agents": agents,
             "native_checks": self.get("native_checks"),
             **({"native_audit": {

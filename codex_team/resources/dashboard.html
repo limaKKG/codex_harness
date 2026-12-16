@@ -115,6 +115,7 @@ function format(data) {
       if (key === "exit_code") return "exit " + data[key];
       return String(data[key]);
     });
+  if (data.planned) values.push(plannedRoute(data.planned));
   if (data.skills?.length) values.push("Skills · " + data.skills.join(", "));
   if (data.from_model && data.to_model) {
     values.push(data.from_model + " → " + data.to_model);
@@ -165,6 +166,21 @@ function modelAndEffort(model, effort, fallback) {
   if (!model && !effort) return "Model " + fallback;
   return (model ?? "Model " + fallback) + " / " + (effort ?? "effort " + fallback);
 }
+function plannedRoute(plan) {
+  const label = plan.source === "adaptive" ? "Planned · " + plan.tier : "Role · " + plan.source;
+  return label + " · " + modelAndEffort(plan.model, plan.effort, "unavailable");
+}
+function taskRoute(routes, role, plan, previous) {
+  if (!plan) return configuredRoute(routes, role);
+  const values = [plannedRoute(previous ?? plan)];
+  if (previous && (previous.model !== plan.model || previous.effort !== plan.effort)) {
+    values.push("Next target · " + modelAndEffort(plan.model, plan.effort, "unavailable"));
+  }
+  const roleRoute = routes?.[role];
+  if (roleRoute && (roleRoute.status !== "current" || roleRoute.installed?.model !== plan.model ||
+      roleRoute.installed?.effort !== plan.effort)) values.push(...configuredRoute(routes, role));
+  return values;
+}
 function configuredRoute(routes, role) {
   if (!routes) return [];
   if (!Object.hasOwn(routes, role)) return ["Configured route unavailable"];
@@ -188,11 +204,12 @@ function renderAgents(agents, routes) {
     const row = document.createElement("tr");
     row.setAttribute("role", "row");
     for (const [value, details] of [
-      [agent.task, [agent.role, ...(agent.skills?.length ? ["Skills · " + agent.skills.join(", ")] : [])]],
-      [agent.agent ?? "Unassigned", [...configuredRoute(routes, agent.role), reportedRoute(agent.model, agent.effort)]],
+      [agent.task, [agent.role, ...(agent.model_plan ? [agent.purpose + " · " + agent.complexity +
+        " · attempt " + (agent.model_plan.attempt + 1)] : []), ...(agent.skills?.length ? ["Skills · " + agent.skills.join(", ")] : [])]],
+      [agent.agent ?? "Unassigned", [...taskRoute(routes, agent.role, agent.model_plan?.work, agent.claimed_route), reportedRoute(agent.model, agent.effort)]],
       [agent.status, []],
       [agent.reviewer ? "Reviewed by " + agent.reviewer : "Review pending",
-        [...configuredRoute(routes, "team_reviewer"), reportedRoute(agent.reviewer_model, agent.reviewer_effort)]]
+        [...taskRoute(routes, "team_reviewer", agent.model_plan?.review, agent.reviewer_planned), reportedRoute(agent.reviewer_model, agent.reviewer_effort)]]
     ]) {
       const cell = appendField(row, "agents", value);
       for (const detail of details) {
@@ -229,8 +246,11 @@ function show(data) {
   const proof = data.native_checks;
   display("native-proof", proof ? "Configured checks " + (proof.passed ? "passed" : "failed") + " · " + proof.head.slice(0, 12) : "Configured checks pending");
   const audit = data.native_audit;
-  node("native-audit").hidden = !audit;
-  display("native-audit", audit ? "Final auditor " + audit.agent + " · " + reportedRoute(audit.model, audit.effort) : "");
+  node("native-audit").hidden = !audit && !data.audit_route;
+  display("native-audit", [
+    data.audit_route ? "Final audit · " + plannedRoute(data.audit_route) : "",
+    audit ? "Final auditor " + audit.agent + " · " + reportedRoute(audit.model, audit.effort) : ""
+  ].filter(Boolean).join(" · "));
   const verification = data.verification;
   node("verification").hidden = data.quality !== "max";
   display("quality", verification ?
