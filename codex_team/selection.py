@@ -20,6 +20,17 @@ P_AND_L_FORECAST = re.compile(
     rf"{PROFIT_AND_LOSS} (?:forecasts?|projections?)|(?:прогноз\w*|планов\w*) (?:по )?{PROFIT_AND_LOSS})\b"
 )
 
+WEB_COMPONENT = re.compile(r"(?<!\w)(?:shadcn(?:/ui)?|aceternity(?: ui)?|astryx)(?!\w)")
+WEB_SURFACE = re.compile(
+    r"(?<!\w)(?:"
+    r"(?:build|create|make|implement|develop|style|redesign|fix|update|improve|code|ship) "
+    r"(?:(?!(?:api|backend|for|of|on|to|in)\b)[\w.-]+ ){0,5}"
+    r"(?:landing page|homepage|home page|hero section|hero block|website|web page)|"
+    r"(?:сверста\w*|сдела\w*|созда\w*|реализ\w*|разработа\w*|исправ\w*|обнов\w*) "
+    r"(?:(?!(?:б[эе]кенд\w*|серверн\w*|api|для|на|у|анализ\w*)\b)[\w.-]+ ){0,4}"
+    r"(?:лендинг\w*|сайт\w*|главн\w* страниц\w*|перв\w* экран\w* (?:сайт\w*|лендинг\w*)))(?!\w)"
+)
+
 DOMAIN_TERMS = {
     "market-research": (
         r"market (?:research|analysis|sizing|size|landscape)|competitive (?:analysis|landscape)|"
@@ -89,17 +100,25 @@ DOMAIN_TERMS = {
         r"свер\w* (?:с банком|банковск\w* выпис\w*|поступлен\w*|выплат\w*|плат[её]ж\w*|выпис\w*|уч[её]т\w*)"
     ),
     "frontend-engineering": (
-        r"front[- ]?end|react|vue|svelte|css|web ui|browser state|(?:dashboard|form|checkout) (?:ui|screen)|"
+        r"front[- ]?end|react(?![- ]native\b)|next\.?js|vue|svelte|css|web ui|browser state|"
+        r"(?:javascript|js|client) bundle|web vitals|hydration (?:mismatch|error)|(?:dashboard|form|checkout) (?:ui|screen)|"
         r"(?:build|implement|fix|add|refactor|update|improve|create) (?:the |a |an )?(?:[\w&/.-]+ ){0,4}(?:ui|dashboard|screen)|"
         r"фронтенд\w*|веб[- ]интерфейс\w*|(?:реализ\w*|сделай|добав\w*|почин\w*) (?:[\w&/.-]+ ){0,4}(?:экран\w*|дашборд\w*|интерфейс\w*)"
     ),
     "design-quality": (
+        r"web design guidelines|(?:ui|ux|accessibility|a11y|web design) (?:review|audit)|"
+        r"(?:review|audit|redesign) (?:the |our |my )?(?:ui|website|landing page|homepage)|"
+        r"(?:responsive|mobile) (?:layout|design)|touch targets?|visual hierarchy|"
+        r"(?:design|improve|polish) (?:[\w-]+ ){0,4}(?:landing page|homepage|website|hero)|"
+        r"(?:проверь|провер\w*|аудит\w*) доступност\w* (?:форм\w*|интерфейс\w*|сайт\w*|страниц\w*)|"
+        r"аудит\w* интерфейс\w*|дизайн\w* (?:сайт\w*|интерфейс\w*|лендинг\w*)|"
+        r"адаптивн\w* (?:верстк\w*|вёрстк\w*|макет\w*)|"
         r"ux/ui|ui/ux|ux audit|usability (?:audit|test|review)|design system|keyboard navigation|"
         r"(?:interface|ui|web) accessibility|дизайн[- ]систем\w*|аудит\w* ux|"
         r"юзабилити[- ]тест\w*|клавиатурн\w* навигаци\w*"
     ),
     "mobile-engineering": (
-        r"native (?:mobile|ios|android) app|swiftui|jetpack compose|(?:ios|android) (?:app|lifecycle|deep links?)|"
+        r"react[- ]native|native (?:mobile|ios|android) app|swiftui|jetpack compose|(?:ios|android) (?:app|lifecycle|deep links?)|"
         r"нативн\w* (?:мобильн\w* )?приложен\w*|приложен\w* (?:для |под )(?:ios|android)"
     ),
     "backend-engineering": (
@@ -134,7 +153,13 @@ DOMAIN_TERMS = {
         r"алгоритмическ\w* торговл\w*|б[еэ]ктест\w* (?:торгов\w* )?стратег\w*|маркет[- ]мейкинг\w*"
     ),
     "architecture-docs": r"architecture (?:diagram|documentation|decision record)|диаграмм\w* архитектур\w*|документаци\w* архитектур\w*",
-    "project-verification": r"executable acceptance|end[- ]to[- ]end acceptance|сквозн\w* приёмк\w*|исполняем\w* приемочн\w* провер\w*",
+    "project-verification": (
+        r"executable acceptance|end[- ]to[- ]end acceptance|browser (?:verification|checks?|tests?|testing|qa)|"
+        r"(?:with|in|use|run|using|via|через|в|запусти) playwright|playwright(?:$| (?:mcp|tests?|suite|checks?|trace|e2e|для|тест\w*))|"
+        r"(?:check|verify|exercise|test|validate|run) (?:[\w-]+ ){0,8}in (?:the |a )?(?:real )?browser|"
+        r"(?:проверь|провер\w*|протестиру\w*|тест\w*) (?:[\w-]+ ){0,7}в (?:реальном )?браузере|"
+        r"сквозн\w* приёмк\w*|исполняем\w* приемочн\w* провер\w*"
+    ),
     "research-lab": r"reproducible experiments?|experiment provenance|воспроизводим\w* эксперимент\w*",
 }
 
@@ -146,13 +171,13 @@ BUSINESS_SKILLS = {
 MENTION = re.compile(r"(?<![\w$])\$([a-z0-9]+(?:-[a-z0-9]+)*)(?![\w-])")
 CLAUSE = re.compile(
     r"[;!?\n]+|[.](?=\s|$)|\b(?:but|instead|however|а|но|вместо)\b|"
-    r"(?:, ?|\b(?:and|и) )(?=(?:also |также )?(?:research|compare|calculate|"
+    r"(?:, ?|\b(?:and|и) )(?=(?:also |then |также |затем )?(?:create|make|develop|research|compare|calculate|"
     r"forecast|prepare|analy[sz]e|estimate|evaluate|assess|decide|need|want|audit|implement|build|"
-    r"изучи\w*|посчита\w*|подготов\w*|сравн\w*|оцен\w*|реши\w*|нужно|реализ\w*|сделай)\b)"
+    r"изучи\w*|посчита\w*|подготов\w*|сравн\w*|оцен\w*|реши\w*|нужно|реализ\w*|сверста\w*|созда\w*|сделай)\b)"
 )
 NEGATIVE = re.compile(
     r"\b(?:do not|don't|don’t|not doing|not(?=\s+\$)|no need (?:to|for)|no|without|exclude|skip|omit|avoid|"
-    r"не нуж(?:но|ен|на|ны)|не требуется|не (?:дела\w*|проводи\w*|использ\w*|анализиру\w*|"
+    r"не нуж(?:но|ен|на|ны)|не требуется|не (?:провер\w*|тестиру\w*|дела\w*|проводи\w*|использ\w*|анализиру\w*|"
     r"оцен\w*|добав\w*)|без|исключ\w*|пропусти\w*)\s+"
 )
 ENGINEERING = re.compile(
@@ -199,6 +224,9 @@ def select_skills(text, *, requested=None):
         surface_work = engineering and SURFACE.search(positive) and (
             not analytical or engineering.start() < analytical.start()
         )
+        component = WEB_COMPONENT.search(positive) and not TERMS["market-research"].search(positive)
+        if (WEB_SURFACE.search(positive) or component) and not TERMS["product-discovery"].search(positive):
+            matches.update(known.intersection({"design-quality", "frontend-engineering"}))
         accounting = P_AND_L_FORECAST.sub(" ", positive)
         if "financial-analysis" in known and accounting != positive and not surface_work:
             matches.add("financial-analysis")

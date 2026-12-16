@@ -4,7 +4,7 @@ focus = "Native orchestration and durable reviewed delivery"
 
 [skills.project-verification]
 roles = ["team_verifier", "team_reviewer"]
-focus = "Executable product journeys and acceptance evidence"
+focus = "Executable journeys, Playwright browser checks and acceptance evidence"
 
 [skills.architecture-docs]
 roles = ["team_architect", "team_builder"]
@@ -16,11 +16,11 @@ focus = "Bounded experiments and reproducible provenance"
 
 [skills.design-quality]
 roles = ["team_designer", "team_reviewer"]
-focus = "Interface systems, interaction and rendered UX/UI acceptance"
+focus = "Interface systems, first-screen hierarchy, interaction, accessibility and rendered UX/UI review"
 
 [skills.frontend-engineering]
 roles = ["team_builder", "team_verifier"]
-focus = "Browser state, component architecture and measured frontend performance"
+focus = "Browser state, components, React and Next.js performance measured in the project"
 
 [skills.mobile-engineering]
 roles = ["team_builder", "team_verifier"]
