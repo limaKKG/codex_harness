@@ -1,5 +1,9 @@
 # Verification and evaluation
 
+## Version 0.7.0, 16 December 2026
+
+The [product research comparison](PRODUCT-RESEARCH.md) records the baseline, masked grading, timing and selection limits. This release adds two skills to the earlier 17 and extends three business workflows. The historical results below apply to their named versions.
+
 ## Version 0.5.0: domain skills, 1 December 2026
 
 The library expands from five to 17 skills while retaining nine native roles and the existing verification/repair engine. Four research streams recorded 51 source groups with reading limits; a separate API pass captured 40 repository metadata snapshots. The [source registry](capability-sources.json) and [selection record](CAPABILITY-SOURCES.md) distinguish source reading, license evidence, adoption fit and tool-execution limits.
