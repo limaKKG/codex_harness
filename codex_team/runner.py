@@ -11,10 +11,11 @@ from . import TeamError
 from .capabilities import catalog
 from .selection import select_skills, skill_guidance
 from .codex import Codex, TransportError
-from .contracts import SCHEMAS, SPLIT_LEAD, join_plan, validate, validate_lead, validate_path, validate_route
+from .contracts import ADAPTIVE_LEAD, SCHEMAS, SPLIT_LEAD, join_plan, validate, validate_lead, validate_path, validate_route
 from .git import Worktrees, dirty_paths, git_text, head, safe_scope
 from .guide import scoped_guides
 from .quality import QualityGate, compact_evidence
+from .routing import adaptive_tier
 from .scheduler import run_graph
 from .settings import ROLES, STREAMS, model_routes
 from .state import encode
@@ -29,6 +30,15 @@ SPLIT_LEAD_INSTRUCTIONS = (
     "review or acceptance evaluation. Use implementation for building or fixing functionality. Use routine for "
     "mechanical work such as filtering, normalizing or formatting logs, or lightweight coordination. "
     "Use specialist for other role-specific work. Task mode still controls writable scope."
+)
+
+ADAPTIVE_LEAD_INSTRUCTIONS = (
+    "Set purpose and complexity on every task. Use research for gathering or evaluating evidence, diagnosis "
+    "for root-cause analysis, review for independent evaluation, implementation for building or fixing functionality, "
+    "routine for mechanical work, visual for tasks that require inspecting screenshots or using a computer interface, "
+    "and specialist for other role-specific work. Use normal for straightforward work. Reserve complex research "
+    "for difficult questions with conflicting evidence. Use complex for other difficult tasks with substantial "
+    "uncertainty. Reserve critical for high-consequence tasks. Task mode still controls writable scope."
 )
 
 PHASES = {
@@ -213,13 +223,13 @@ class Runner:
         self.state.set("status", "complete")
         self.state.event("run_complete", head=self.state.get("head"))
 
-    async def ask(self, phase, key, actor, role, cwd, context, *, writable=False, tier=None, validator=None):
+    async def ask(self, phase, key, actor, role, cwd, context, *, writable=False, tier=None, validator=None, attempt=0):
         clarification = 0
         followup = {}
         while True:
             step = f"{key}@{clarification}"
             result = await self.call(phase, step, actor, role, cwd, {**context, **followup},
-                                     writable, tier, validator)
+                                     writable, tier, validator, attempt=attempt)
             if not result["questions"]:
                 return result
             checkpoint = self.state.step(step)
@@ -227,10 +237,14 @@ class Runner:
             if not any(reply["kind"] == "answer" for reply in replies):
                 raise NeedsInput(actor, result["questions"][:3])
             followup = {"previous_questions": result["questions"], "answers_to_checkpoint": replies}
+            attempt += checkpoint.get("adaptive_rejections", 0)
             clarification += 1
 
-    def model_tier(self, phase, role, tier, task):
-        if self.settings.get("model_profile") == "split":
+    def model_tier(self, phase, role, tier, task, *, attempt=0):
+        profile = self.settings.get("model_profile")
+        if profile == "adaptive":
+            return adaptive_tier(phase, role, task, attempt=attempt, fallback=tier or ROLES[role]["tier"])
+        if profile == "split":
             if phase in DEEP_PHASES:
                 return "deep"
             if phase == "work":
@@ -244,13 +258,18 @@ class Runner:
                 return "deep" if role in RESEARCH_ROLES else ROLES[role]["tier"]
         return tier or ROLES[role]["tier"]
 
-    async def call(self, phase, step, actor, role, cwd, context, writable, tier, validator):
+    async def call(self, phase, step, actor, role, cwd, context, writable, tier, validator, *, attempt=0):
+        profile = self.settings.get("model_profile")
+        adaptive = profile == "adaptive"
         schema = PHASE_SCHEMAS[phase]
         phase_instruction = PHASES[phase]
-        if phase == "lead" and self.settings.get("model_profile") == "split":
-            schema = SPLIT_LEAD
-            phase_instruction += "\n" + SPLIT_LEAD_INSTRUCTIONS
         if phase == "lead":
+            if adaptive:
+                schema = ADAPTIVE_LEAD
+                phase_instruction += "\n" + ADAPTIVE_LEAD_INSTRUCTIONS
+            elif profile == "split":
+                schema = SPLIT_LEAD
+                phase_instruction += "\n" + SPLIT_LEAD_INSTRUCTIONS
             phase_instruction += (
                 "\nSelect only the domain methods needed for each task. Include a $skill-name in its brief "
                 "when the method is implicit. Use only names from domain_methods. Keep unrelated work separate."
@@ -267,6 +286,7 @@ class Runner:
             )
             context = {**context, "skill_guidance": skill_guidance(context["task"]["skills"])}
         checkpoint = self.state.step(step)
+        rejections = checkpoint.get("adaptive_rejections", 0)
         if checkpoint.get("status") == "complete":
             result = checkpoint["result"]
             try:
@@ -275,18 +295,27 @@ class Runner:
                     validator(result)
             except TeamError as exc:
                 checkpoint = {**checkpoint, "status": "invalid", "validation_error": str(exc)[:600]}
-                self.state.save_step(step, checkpoint)
-                self.state.event("contract_retry", actor, step=step)
             else:
                 blocked = result.get("status") == "blocked" or result.get("verdict") == "blocked"
                 if not self.retry_blockers or not blocked or result["questions"]:
                     return result
                 checkpoint = {"status": "retrying"}
+            if adaptive:
+                rejections += 1
+                checkpoint["adaptive_rejections"] = rejections
+            if checkpoint["status"] == "invalid":
+                self.state.save_step(step, checkpoint)
+                self.state.event("contract_retry", actor, step=step)
         updates = self.state.inputs()
         if "input_cursor" not in checkpoint:
             checkpoint["input_cursor"] = updates[-1]["seq"] if updates else 0
             self.state.save_step(step, checkpoint)
         error = checkpoint.get("validation_error")
+        task = context.get("task", {})
+        if adaptive and phase == "delivery" and any(item.get("complexity") == "critical" for item in self.tasks.values()):
+            task = {"complexity": "critical"}
+        if adaptive and phase == "qa_plan" and context.get("baseline_feedback"):
+            attempt = max(attempt, 1)
         for _ in range(2):
             addresses = [] if phase in {"qa_plan", "audit"} else self.addresses
             inputs = {
@@ -309,7 +338,8 @@ class Runner:
                 instruction += f"Correct the previous contract error: {error}\n"
             async with self.turn_slots:
                 raw = await self.client.turn(
-                    actor=actor, role=role, cwd=cwd, tier=self.model_tier(phase, role, tier, context.get("task", {})),
+                    actor=actor, role=role, cwd=cwd,
+                    tier=self.model_tier(phase, role, tier, task, attempt=attempt + rejections),
                     step=step, prompt=instruction + encode(inputs), schema=schema,
                     writable=writable, addresses=addresses, scoped_guides=context.get("scoped_guides", ()),
                 )
@@ -320,7 +350,11 @@ class Runner:
                     validator(data)
             except (ValueError, TeamError) as exc:
                 error = str(exc)[:600]
-                self.state.save_step(step, dict(self.state.step(step), status="invalid", validation_error=error))
+                checkpoint = dict(self.state.step(step), status="invalid", validation_error=error)
+                if adaptive:
+                    rejections += 1
+                    checkpoint["adaptive_rejections"] = rejections
+                self.state.save_step(step, checkpoint)
                 self.state.event("contract_retry", actor, step=step)
             else:
                 self.state.save_step(step, dict(self.state.step(step), status="complete", result=data))
@@ -377,7 +411,7 @@ class Runner:
                 "design_review": design_review and name == "design",
                 "council_decision": self.decisions if revised else {},
                 "graph_correction": correction,
-            }, validator=lead_check)
+            }, validator=lead_check, attempt=int(correction is not None))
 
         proposals = dict(zip(names, require_ready(await self.parallel(
             [lambda name=name: lead(name) for name in names]))))
@@ -447,7 +481,7 @@ class Runner:
         if not any(item.strip() for item in result[field]):
             raise TeamError(f"Independent review needs concrete {field} for its verdict")
 
-    async def candidate(self, task, integration_base, suffix="main", extra=None):
+    async def candidate(self, task, integration_base, suffix="main", extra=None, *, attempt=0):
         task_id = task["id"]
         extra = extra or {}
         actor = task_id if suffix == "main" else f"{suffix}/{task_id}"
@@ -462,7 +496,7 @@ class Runner:
         if task["mode"] == "read":
             cwd = self.trees.snapshot(base)
             result = await self.ask("work", f"{prefix}/work", actor, task["role"], cwd,
-                                    context, validator=lambda data: self.verify_work(cwd, data))
+                                    context, validator=lambda data: self.verify_work(cwd, data), attempt=attempt)
             self.check_done(task_id, result)
             packet = {"result": result, "commit": None, "review": None, "observed_head": base}
             self.state.set(prefix, packet)
@@ -475,13 +509,14 @@ class Runner:
         accepted = self.state.get(accepted_key)
         feedback = []
         if not accepted or "sealed" not in accepted:
+            adaptive = self.settings.get("model_profile") == "adaptive"
             for revision in range(self.options["max_revisions"] + 1):
-                deep_retry = self.quality == "max" and revision >= 2
-                tier = "deep" if deep_retry else "standard" if revision else None
+                deep_retry = not adaptive and self.quality == "max" and revision >= 2
+                tier = "deep" if deep_retry else "standard" if revision and not adaptive else None
                 result = await self.ask("work", f"{prefix}/work/{revision}", actor, task["role"], cwd,
                                         {**context, "review_feedback": feedback}, writable=True,
-                                        tier=tier,
-                                        validator=lambda data: self.verify_work(cwd, data))
+                                        tier=tier, validator=lambda data: self.verify_work(cwd, data),
+                                        attempt=attempt + revision)
                 self.check_done(task_id, result)
                 sealed_key = f"{prefix}/sealed/{revision}"
                 sealed = self.state.get(sealed_key)
@@ -506,7 +541,7 @@ class Runner:
                 review = await self.ask("review", f"{prefix}/review/{revision}/{sealed}", reviewer,
                                         STREAMS[task["stream"]]["lead"], review_cwd, {
                     **context, "changed_paths": changed, "baseline": base, "candidate_commit": sealed,
-                }, tier="deep" if deep_retry else None,
+                }, tier="deep" if deep_retry else None, attempt=attempt + revision,
                     validator=self.verify_review if self.quality == "max" else None)
                 if review["verdict"] == "pass":
                     accepted = {"result": result, "review": review, "sealed": sealed}
@@ -527,9 +562,9 @@ class Runner:
         if result["status"] == "blocked":
             raise TeamError(f"{task_id} is blocked: {result['summary'][:600]}")
 
-    async def integrate(self, task, packet, suffix="reconcile"):
+    async def integrate(self, task, packet, suffix="reconcile", *, attempt=0):
         prior = packet
-        for attempt in range(3):
+        for retry in range(3):
             async with self.integration_lock:
                 commit = packet["commit"]
                 if not commit or self.trees.integrate(commit):
@@ -538,11 +573,11 @@ class Runner:
                     return packet
                 current = head(self.trees.integration)
             self.state.event("merge_conflict", task["id"], commit=commit, head=current)
-            if attempt < 2:
+            if retry < 2:
                 packet = await self.candidate(task, current, f"{suffix}-{current[:12]}", {
                     "reconcile_commit": prior["commit"],
                     "reconcile_instructions": "Inspect the prior commit with git show and reapply its intent on the current base.",
-                })
+                }, attempt=attempt + retry + 1)
         raise TeamError(f"Unable to integrate {task['id']} after two reconciliations")
 
     async def execute(self):
@@ -629,8 +664,9 @@ class Runner:
             for task in writers:
                 packet = await self.candidate(task, head(self.trees.integration), f"design-{revision}", {
                     "design_feedback": response["body"],
-                })
-                self.state.set(f"done/{task['id']}", await self.integrate(task, packet, f"design-reconcile-{revision}"))
+                }, attempt=revision)
+                packet = await self.integrate(task, packet, f"design-reconcile-{revision}", attempt=revision)
+                self.state.set(f"done/{task['id']}", packet)
             gate = {"cursor": response["seq"], "revision": revision, "approved": False}
             self.state.set("design_gate", gate)
             self.state.event("design_revised", "lead/design", revision=revision)
@@ -762,6 +798,8 @@ class Runner:
         writers = {key: task for key, task in self.tasks.items() if task["mode"] == "write"}
         if not writers:
             raise TeamError("Acceptance failed in a read-only run. See the result and check logs.")
+        rejected_candidates = self.state.get("rejected_candidates", [])
+        attempt = rejected_candidates.index(rejected) + 1 if rejected in rejected_candidates else 1
         exact_target = (len(targets) == 1
                         and all(isinstance(item, dict) and item.get("targets") == targets for item in feedback))
         if len(writers) == 1 or exact_target:
@@ -779,7 +817,7 @@ class Runner:
                 "repair", f"repair-plan/{rejected}", f"repair/triage/{rejected[:12]}", "quality_lead",
                 self.trees.snapshot(rejected),
                 {"terms": self.route, "failures": feedback, "probe_targets": targets, "writable_tasks": writers},
-                tier="deep" if self.quality == "max" else None, validator=validate,
+                tier="deep" if self.quality == "max" else None, validator=validate, attempt=attempt,
             )
             selected = {item["task"]: item["instruction"] for item in result["targets"]}
         tasks = {
@@ -794,8 +832,8 @@ class Runner:
                 return saved
             packet = await self.candidate(task, head(self.trees.integration), f"fix-{rejected[:12]}", {
                 "failures": feedback, "repair_instruction": selected[task["id"]], "rejected_commit": rejected,
-            })
-            packet = await self.integrate(task, packet, f"fix-reconcile-{rejected[:12]}")
+            }, attempt=attempt)
+            packet = await self.integrate(task, packet, f"fix-reconcile-{rejected[:12]}", attempt=attempt)
             self.state.set(key, packet)
             return packet
 
@@ -804,9 +842,9 @@ class Runner:
         current = git_text(self.trees.integration, "rev-parse", "HEAD^{tree}")
         if current == git_text(self.trees.integration, "rev-parse", f"{rejected}^{{tree}}"):
             raise TeamError("The repair did not change the rejected tree. See verification findings and logs.")
-        await self.refresh_reads(tasks, rejected)
+        await self.refresh_reads(tasks, rejected, attempt=attempt)
 
-    async def refresh_reads(self, repaired, rejected):
+    async def refresh_reads(self, repaired, rejected, *, attempt=0):
         affected = set(repaired)
         while downstream := {key for key, task in self.tasks.items()
                              if key not in affected and affected.intersection(task["depends_on"])}:
@@ -819,7 +857,7 @@ class Runner:
         async def refresh(task):
             result = await self.candidate(task, commit, f"read-{commit[:12]}", {
                 "recheck_after_repair": rejected,
-            })
+            }, attempt=attempt)
             self.state.set(f"done/{task['id']}", result)
 
         outcomes = await run_graph(tasks, (), self.options["parallel"], refresh)
@@ -885,7 +923,7 @@ class Runner:
                     "qa_plan": [{"lane": lane["lane"], "checks": lane["checks"]} for lane in frozen["lanes"]],
                     "qa_evidence": [{**lane, "checks": [compact_evidence(c) for c in lane["checks"]]}
                                     for lane in qa_results],
-                }, tier="deep", validator=self.verify_review)
+                }, tier="deep", validator=self.verify_review, attempt=revision)
                 proof["audit"] = audit
                 self.save_verification(proof, frozen)
                 self.state.event("qa_audit", "qa/audit", head=candidate, verdict=audit["verdict"])
@@ -900,7 +938,7 @@ class Runner:
                     "candidate_commit": candidate, "verification_audit": proof["audit"],
                     "qa_checks_passed": sum(len(lane["checks"]) for lane in qa_results),
                     "planning_only": self.request["plan"],
-                }, tier="fast" if checks and len(self.tasks) == 1 and not self.decisions else None)
+                }, tier="fast" if checks and len(self.tasks) == 1 and not self.decisions else None, attempt=revision)
                 self.state.set("result", result)
                 if result["verdict"] == "pass":
                     break

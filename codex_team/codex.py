@@ -281,7 +281,8 @@ class Codex:
         if checkpoint.get("status") == "running" and checkpoint.get("thread") == thread_id:
             recovered = await self.recover(thread_id, checkpoint.get("turn"))
             if recovered:
-                self.state.event("turn_recovered", actor, step=step, turn=checkpoint["turn"])
+                self.state.event("turn_recovered", actor, step=step, thread=thread_id, turn=checkpoint["turn"],
+                                 **checkpoint.get("route", {}))
                 return recovered
         if self.state.get("turn_count", 0) >= self.options["max_turns"]:
             raise TeamError("Turn limit reached. Resume with a higher --max-turns to continue.")
@@ -302,12 +303,14 @@ class Codex:
         }
         if effort:
             params["effort"] = effort
-        self.state.event("turn_start", actor, step=step, thread=thread_id, tier=tier, model=model, effort=effort)
+        requested_route = {"tier": tier, "model": model, "effort": effort}
+        self.state.event("turn_start", actor, step=step, thread=thread_id, **requested_route)
         turn_id = None
         try:
             result = await self.rpc("turn/start", params)
             turn_id = result["turn"]["id"]
-            self.state.save_step(step, dict(checkpoint, thread=thread_id, turn=turn_id, status="running"))
+            self.state.save_step(step, dict(checkpoint, thread=thread_id, turn=turn_id, status="running",
+                                            route=requested_route))
             async with asyncio.timeout(self.options["turn_timeout"]):
                 return await self.collect(actor, step, thread_id, turn_id, queue)
         except (TimeoutError, asyncio.CancelledError):

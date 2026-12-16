@@ -1,6 +1,7 @@
 from pathlib import PurePosixPath
 
 from . import TeamError
+from .routing import COMPLEXITIES, PURPOSES
 from .settings import SLUG, STREAMS
 
 TEXT = {"type": "string"}
@@ -45,6 +46,11 @@ SPLIT_LEAD = record(**{
     **SCHEMAS["lead"]["properties"],
     "tasks": array(record(**TASK["properties"],
                           purpose=enum("research", "diagnosis", "review", "implementation", "routine", "specialist"))),
+})
+
+ADAPTIVE_LEAD = record(**{
+    **SCHEMAS["lead"]["properties"],
+    "tasks": array(record(**TASK["properties"], purpose=enum(*PURPOSES), complexity=enum(*COMPLEXITIES))),
 })
 
 MAIL_TOOLS = [
