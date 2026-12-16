@@ -191,6 +191,7 @@ def skill_files(resources=None):
 def add_parser(subs):
     parser = subs.add_parser("capabilities", help="List portable skills and their canonical resources")
     parser.add_argument("name", nargs="?", help="Inspect one canonical skill")
+    parser.add_argument("--for", dest="brief", help="Preview automatic skill selection for a brief")
     parser.add_argument("--json", action="store_true")
 
 
@@ -200,6 +201,13 @@ def command(args):
         skills = [skill for skill in skills if skill["name"] == args.name]
         if not skills:
             raise TeamError(f"Unknown capability: {args.name}")
+    if args.brief is not None:
+        if args.name:
+            raise TeamError("Use either a skill name or --for")
+        from .selection import select_skills
+
+        by_name = {skill["name"]: skill for skill in skills}
+        skills = [by_name[name] for name in select_skills(args.brief)]
     if args.json:
         print(json.dumps(skills[0] if args.name else {"skills": skills}, ensure_ascii=False, indent=2))
     else:

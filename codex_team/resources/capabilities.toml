@@ -52,16 +52,24 @@ focus = "Training resources, experiment lineage and inference serving"
 
 [skills.product-discovery]
 roles = ["team_product", "team_researcher"]
-focus = "Customer evidence, opportunities and falsifiable product choices"
+focus = "Customer problems, product opportunities and falsifiable product choices"
 
 [skills.go-to-market]
 roles = ["team_product", "team_researcher"]
-focus = "Positioning, pricing, sales channels and growth experiments"
+focus = "Positioning, pricing, acquisition channels and launch experiments"
 
 [skills.financial-analysis]
 roles = ["team_analyst", "team_product"]
-focus = "Reconciled financial models, unit economics and cash scenarios"
+focus = "Forward-looking financial models, unit economics and cash scenarios"
 
 [skills.quant-trading]
 roles = ["team_scientist", "team_analyst"]
 focus = "Point-in-time trading research, HFT execution assumptions and risk evidence"
+
+[skills.market-research]
+roles = ["team_researcher", "team_product"]
+focus = "Market boundaries, sizing, competitors and evidence-backed comparisons"
+
+[skills.management-accounting]
+roles = ["team_analyst", "team_reviewer"]
+focus = "Internal P&L, cost allocation, variance analysis and reconciliation"
