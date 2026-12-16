@@ -27,6 +27,8 @@ Inspect captures as well as action results. Compare baseline and candidate under
 
 ## Review and repair
 
+For web audits and changes to browser-facing interactions, use the relevant rows in [web interface review](references/web-interface-review.md). Record the same evidence for implementation and independent review. Use the platform-specific checks for native surfaces.
+
 Give an independent reviewer the brief, exact candidate, baseline and real artifacts. Keep functional, visual/usability and accessibility verdicts distinct. Record unmet criteria with user impact, expected and observed behavior, reproducible evidence, severity and owner. Separate blocking defects from optional preferences. Missing required visual or device evidence remains unverified and blocks acceptance.
 
 Route demonstrated defects through the existing same-run repair workflow. Recheck changed states and affected journeys on the repaired revision while preserving unaffected acceptance. Correct a proven driver defect; do not weaken valid failing criteria. Continue until agreed criteria and review pass, or a configured limit or unresolved decision prevents progress.
