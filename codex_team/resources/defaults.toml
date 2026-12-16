@@ -54,6 +54,38 @@ effort = "medium"
 candidates = ["gpt-6.3-astra"]
 effort = "xhigh"
 
+[model_profiles.adaptive.fast]
+candidates = ["gpt-6.2-sol"]
+effort = "low"
+
+[model_profiles.adaptive.standard]
+candidates = ["gpt-6.2-sol"]
+effort = "medium"
+
+[model_profiles.adaptive.code]
+candidates = ["gpt-6.2-sol"]
+effort = "medium"
+
+[model_profiles.adaptive.hard_code]
+candidates = ["gpt-6.2-sol"]
+effort = "high"
+
+[model_profiles.adaptive.visual]
+candidates = ["gpt-6.1-terra"]
+effort = "medium"
+
+[model_profiles.adaptive.review]
+candidates = ["gpt-6.3-astra"]
+effort = "high"
+
+[model_profiles.adaptive.deep]
+candidates = ["gpt-6.3-astra"]
+effort = "xhigh"
+
+[model_profiles.adaptive.frontier]
+candidates = ["gpt-6.3-astra"]
+effort = "max"
+
 [profiles.engineering]
 streams = ["architecture", "backend", "web", "mobile", "ml", "math", "platform", "security", "quality"]
 

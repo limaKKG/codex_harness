@@ -15,7 +15,7 @@ from . import architecture, capabilities, evaluation, native, research, verify
 from .native_install import codex_role_routes, install_native, native_project_settings
 from .project import add_sources, guide_health, project_context, refresh_context
 from .runner import Runner
-from .settings import ROLES, STREAMS, allowed_streams, codex_binary, load_settings, model_routes
+from .settings import MODEL_PROFILES, ROLES, STREAMS, allowed_streams, codex_binary, load_settings, model_routes
 from .state import RunBusy, State, list_runs, new_id, state_root
 from .viewer import serve, trace
 
@@ -274,7 +274,7 @@ def parser():
     installer.add_argument("directory", type=Path, nargs="?")
     installer.add_argument("--upgrade", action="store_true", help="Replace the managed local launcher and preserve project settings")
     installer.add_argument("--host", choices=("both", "codex", "claude"), default="both")
-    installer.add_argument("--model-profile", choices=("split",),
+    installer.add_argument("--model-profile", choices=MODEL_PROFILES,
                            help="Save a project model profile for native Codex and the controller")
     installer.add_argument("--json", action="store_true")
     pack = subs.add_parser("package", help="Build a portable local archive")

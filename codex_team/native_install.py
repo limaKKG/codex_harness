@@ -179,23 +179,51 @@ def load_roles():
     return roles
 
 
+def update_model_profile(text, profile, expected):
+    assignment = re.compile(
+        r"""^[ \t]*(?:model_profile|'model_profile'|"(?:[^"\\\r\n]|\\[^\r\n])*")[ \t]*=[ \t]*"""
+        r"""("{3}(?:[^\\]|\\[\s\S])*?"{3}|'{3}[\s\S]*?'{3}|"(?:[^"\\\r\n]|\\[^\r\n])*"|'[^'\r\n]*')"""
+        r"(?=[ \t]*(?:#[^\r\n]*)?\r?$)",
+        re.MULTILINE,
+    )
+    expected = {key: repr(value) for key, value in expected.items()}
+    for match in assignment.finditer(text):
+        start, end = match.span(1)
+        candidate = text[:start] + toml_value(profile) + text[end:]
+        try:
+            parsed = tomllib.loads(candidate)
+        except ValueError:
+            continue
+        if {key: repr(value) for key, value in parsed.items()} == expected:
+            return candidate
+    raise TeamError(f"Could not update model_profile while preserving {PROJECT_CONFIG}")
+
+
 def native_project_settings(directory, model_profile=None):
-    if model_profile not in (None, "split"):
-        raise TeamError('model_profile must be "split" when set')
     original = read_file(directory, PROJECT_CONFIG)
     project = parse_toml(original or b"", PROJECT_CONFIG)
-    requested = {} if model_profile is None else {"model_profile": model_profile}
-    settings = load_settings(directory, project={**requested, **project})
-    updated = (fill_root((original or b"").decode("utf-8"), requested, PROJECT_CONFIG).encode("utf-8")
-               if requested else original)
+    current = project.get("model_profile")
+    if model_profile is not None:
+        project["model_profile"] = model_profile
+    settings = load_settings(directory, project=project)
+    updated = original
+    if model_profile is not None and model_profile != current:
+        text = (original or b"").decode("utf-8")
+        if current is None:
+            text = fill_root(text, {"model_profile": model_profile}, PROJECT_CONFIG)
+        else:
+            text = update_model_profile(text, model_profile, project)
+        updated = text.encode("utf-8")
     return settings, original, updated
 
 
 def provider_settings(settings, provider, name, role):
+    profile = settings.get("model_profile") if provider == "codex" else None
     tier = role["tier"]
-    split = provider == "codex" and settings.get("model_profile") == "split"
-    if split and name == "team_researcher":
+    if profile and name == "team_researcher":
         tier = "deep"
+    if profile == "adaptive":
+        tier = {"team_reviewer": "review", "team_designer": "visual"}.get(name, tier)
     values = table_at(settings, ("native", provider, tier))
     if values is None:
         raise TeamError(f"[native.{provider}.{tier}] must be a TOML table")
@@ -203,12 +231,12 @@ def provider_settings(settings, provider, name, role):
         if field in values and (not isinstance(values[field], str) or not values[field].strip() or "\x00" in values[field]):
             raise TeamError(f"native.{provider}.{tier}.{field} must be a nonempty string")
     route = {}
-    if split:
+    if profile:
         spec = settings["models"][tier]
         route = {"model": spec["candidates"][0], "effort": spec["effort"]}
     route.update(values)
-    if split and route["model"] == "@default":
-        raise TeamError(f'native.{provider}.{tier}.model must pin a concrete model with model_profile = "split"')
+    if profile and route["model"] == "@default":
+        raise TeamError(f'native.{provider}.{tier}.model must pin a concrete model with model_profile = "{profile}"')
     return tier, route
 
 
@@ -387,12 +415,12 @@ def install_native(directory, providers=("codex", "claude"), upgrade=False, mode
     if updated_config != previous_config:
         changes.append((PROJECT_CONFIG, previous_config, updated_config))
 
-    def propose(name, contents, managed=True, mode=0o644):
+    def propose(name, contents, managed=True, mode=0o644, refresh=False):
         previous = read_file(directory, name)
         digest = fingerprint(contents)
         if previous != contents:
             owned = previous is not None and manifest["files"].get(name) == fingerprint(previous)
-            if managed and previous is not None and not (upgrade and owned):
+            if managed and previous is not None and not ((upgrade or refresh) and owned):
                 preserved.append(name)
                 warnings.append(f"Preserved existing native file: {name}")
                 return
@@ -404,7 +432,7 @@ def install_native(directory, providers=("codex", "claude"), upgrade=False, mode
         for name, role in roles.items():
             _, route = provider_settings(settings, provider, name, role)
             path, contents = agent_definition(provider, name, role, route)
-            propose(path, contents)
+            propose(path, contents, refresh=provider == "codex" and model_profile is not None)
         prefix = ".agents" if provider == "codex" else ".claude"
         for source, relative in skills:
             propose(prefix + "/skills/" + relative.as_posix(), source.read_bytes(),
