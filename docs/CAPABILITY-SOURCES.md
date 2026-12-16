@@ -1,4 +1,15 @@
-# Capability research, 2026-12-01
+# Capability research
+
+## Product and accounting methods, 16 December 2026
+
+The [product workflows and comparison](PRODUCT-RESEARCH.md) extend the earlier catalog. The registry below covers the earlier research. The following sources informed the new guidance, written for this harness.
+
+- For market sizing, compare [buyer and establishment definitions](https://www.census.gov/programs-surveys/susb/about/glossary.html) with the units in the actual dataset. [Pawel Huryn's market sizing workflow](https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-market-research/skills/market-sizing/SKILL.md) and [April Dunford on alternatives](https://www.aprildunford.com/post/positioning-and-competition) informed the distinction between market potential, reachable demand and actual buyer choices.
+- [GOV.UK interview methods](https://www.gov.uk/service-manual/user-research/using-in-depth-interviews), [participant privacy](https://www.gov.uk/service-manual/user-research/managing-user-research-data-participant-privacy) and [moderated observation](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing) informed fieldwork. [The Green Book](https://www.gov.uk/government/publications/the-green-book--2/the-green-book-2026) and [ACCA on relevant costs](https://www.accaglobal.com/gb/en/student/exam-support-resources/fundamentals-exams-study-resources/f5/technical-articles/relevant-costs.html) informed comparison with the status quo and displaced work. Set thresholds from the actual decision.
+- [Superhuman's retrospective](https://review.firstround.com/how-superhuman-built-an-engine-to-find-product-market-fit/) is one company's experience. [Amplitude's retention definitions](https://amplitude.com/docs/analytics/charts/retention-analysis/retention-analysis-calculation) help distinguish cohort maturity and return windows. Report selection and response coverage with behavioral evidence.
+- [Anthropic's reconciliation workflow](https://github.com/anthropics/knowledge-work-plugins/blob/f25a35d97b8f776bae5361a19172c4d23b7694d6/finance/skills/reconciliation/SKILL.md) informed exception handling. [ACCA on activity-based costing](https://www.accaglobal.com/gb/en/student/exam-support-resources/fundamentals-exams-study-resources/f5/technical-articles/ABC.html) informed cost pools and drivers. The calculators are original standard-library implementations with limited input contracts.
+
+## Original catalog, 1 December 2026
 
 The expansion used four native research streams plus a cross-cutting skill/packaging pass. The streams recorded 51 source groups with explicit reading scopes; some long pages were read only in relevant sections. Across 21 searches, 175 result slots were requested. This is a discovery budget, not a claim that 175 sources were read. GitHub API metadata was independently captured for 40 repository candidates. The [machine-readable source registry](capability-sources.json) separates reading evidence, repository identity, popularity, license metadata and pinned license-file receipts.
 

@@ -24,14 +24,17 @@ The coordinator spawns real children using the host’s delegation tools, so the
 
 ## Domain skills
 
-The library now contains 17 skills, including workflows for interface design, frontend/mobile/backend engineering, DevOps, security, NLP, computer vision, ML systems, product discovery, go-to-market, finance and quantitative/HFT research. The existing nine roles select the relevant methods for each task. Detailed references load only when needed; optional tools are adopted for the actual project rather than installed by default.
+The library now contains 19 skills, including workflows for interface design, frontend/mobile/backend engineering, DevOps, security, NLP, computer vision, ML systems, market research, product discovery, go-to-market, management accounting, finance and quantitative/HFT research. The planner selects methods per task for the existing nine roles. The dashboard shows the assignments. Workers load detailed references as needed.
 
 ```bash
 ./.codex-team/bin/team capabilities
 ./.codex-team/bin/team capabilities nlp-engineering --json
+./.codex-team/bin/team capabilities --for "Size the market and compare competitors" --json
 ```
 
-Ask product-team for the outcome and, when useful, name a domain skill: “Use quant-trading to review this HFT experiment” or “Use frontend-engineering and design-quality to implement this flow.” The coordinator passes selected skill paths and acceptance to native workers, then uses the existing independent review and repair loop. See the [skill catalog and extension guide](docs/CAPABILITIES.md), [primary-source research](docs/CAPABILITY-SOURCES.md) and [verification record](docs/VERIFICATION.md). Skill files supply guidance; they do not prove installed tools, completed experiments or universal performance gains.
+For a product decision, try “$product-team Should we build this feature? Check buyer evidence, compare competitors and forecast the break-even price.” In Claude Code use `/product-team`. See [product examples, calculators and benchmark](docs/PRODUCT-RESEARCH.md). Check the selected methods at planning time. An optional task `skills` list replaces automatic selection and `[]` disables it for that task.
+
+You can also request a domain directly. “Use quant-trading to review this HFT experiment” or “Use frontend-engineering and design-quality to implement this flow.” The coordinator passes selected skill paths and acceptance to native workers, then uses the existing independent review and repair loop. See the [skill catalog and extension guide](docs/CAPABILITIES.md), [primary-source research](docs/CAPABILITY-SOURCES.md) and [verification record](docs/VERIFICATION.md). Skill files supply guidance; they do not prove installed tools, completed experiments or universal performance gains.
 
 ## Scope and parallel work
 
@@ -232,7 +235,7 @@ An interactive controller run can wait for an answer in the same terminal. In no
 The local dashboard at `127.0.0.1:8765` shows the recorded task board, phases, agents, reviews, check receipts and timeline. The host’s subagent UI shows native live activity. `team status RUN` identifies the durable SQLite state, worktrees, report and artifacts. State defaults to `~/.local/state/codex-team`, with `XDG_STATE_HOME` and `CODEX_TEAM_STATE` overrides. Detailed controller tool excerpts require `run --trace-content` and `trace --details` or `dashboard --details` when reading them.
 
 ```bash
-./team package --output dist/codex-team-0.6.1.tar.gz
+./team package --output dist/codex-team-0.7.0.tar.gz
 python3 -m unittest discover -s tests -v
 ```
 

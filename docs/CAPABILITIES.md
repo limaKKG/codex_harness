@@ -1,6 +1,6 @@
 # Domain skills
 
-Codex Team ships 17 portable skills: five shared workflows and twelve domain additions. The same nine native roles perform the work. Skills supply decision methods, conditional tool recipes and acceptance evidence; they do not represent extra agents or installed engines.
+Codex Team ships 19 portable skills across five shared workflows and fourteen domain additions. The same nine native roles perform the work. Skills supply decision methods, conditional tool recipes and acceptance evidence; they do not represent extra agents or installed engines.
 
 ## Use the library
 
@@ -23,7 +23,18 @@ Ask naturally, for example:
 
 > Use product-team to assess this HFT backtest using quant-trading. Check decision-time data, fees, fills, queue and latency assumptions. Produce a reproducible research decision.
 
-An explicit skill uses the host's normal picker or invocation syntax. See [specialists](SPECIALISTS.md) for role and skill invocation. The coordinator attaches the selected skill paths and concrete acceptance to native worker handoffs, keeps the same task ledger and uses the existing review/repair loop. Skill selection is a reasoning step by the host; there is no separate keyword router or hidden agent loop.
+An explicit skill uses the host's normal picker or invocation syntax. See [specialists](SPECIALISTS.md) for role and skill invocation. The coordinator attaches the selected skill paths and concrete acceptance to native worker handoffs, keeps the same task ledger and uses the existing review/repair loop. The planner suggests methods using English and Russian phrase rules. The coordinator checks the fit and resolves ambiguity.
+
+## Automatic selection
+
+Preview a brief with `./team capabilities --for "Close the June P&L" --json`. A native `work start` records brief-level `suggested_skills`. Each `work plan` task uses its title first, then its acceptance criteria if the title has no matches. A single unmatched task can inherit the brief suggestions. Split unrelated work into separate tasks. Give each a descriptive title. A title matching one method can miss another method mentioned only in acceptance.
+
+- Mention `$market-research` in a task title to add that method alongside inferred ones. The coordinator invocation `$product-team` alone selects no domain.
+- For precise control put `"skills": ["market-research", "product-discovery"]` on a native task. This replaces inference. Use `"skills": []` to opt out. Duplicate or unknown names in the array fail validation. Free-text mentions of unknown names can be ignored.
+- Inspect `board.<id>.skills`, `skill_source` and `skill_guidance`. Claim and submission expose selected entrypoint paths and resource roots. Native resolution prefers the installed host copy and falls back to bundled guidance. Names survive retry and repair. Project edits to installed content can affect subsequent reads. Pass the current guidance to workers and reviewers.
+- In the unattended controller the lead sees available methods and can include `$skill-name` in a task brief. Work and review prompts receive bundled guidance. Explicit native plan arrays apply to the native workflow only.
+
+The dashboard reports assigned methods. Validate the output against the task criteria, since assignment alone cannot establish that an agent read a reference or ran a tool. See [research and accounting examples](PRODUCT-RESEARCH.md).
 
 ## Coverage and default roles
 
@@ -42,9 +53,11 @@ An explicit skill uses the host's normal picker or invocation syntax. See [speci
 | nlp-engineering | Retrieval-stage diagnosis, adaptation data/loss and comparable evaluation | scientist/builder |
 | computer-vision | Annotation geometry, source-group splits, error slices and device inference | scientist/builder |
 | ml-systems | Training resources, data/run lineage and serving workload measurement | builder/scientist |
-| product-discovery | Customer evidence, opportunities, alternatives and discriminating experiments | product/researcher |
-| go-to-market | Positioning, buyer/channel fit, pricing and cohort experiments | product/researcher |
-| financial-analysis | Source reconciliation, unit economics, cash and sensitivity | analyst/product |
+| market-research | Buyer counts, serviceability, obtainable volume and comparable offers | product/researcher |
+| product-discovery | User fieldwork, opportunity evidence, investment memo and delivery brief | product/researcher |
+| go-to-market | Positioning, buyer/channel fit, pricing, product-market fit and cohort experiments | product/researcher |
+| financial-analysis | Unit economics, capacity forecasts, break-even price, cash and sensitivity | analyst/product |
+| management-accounting | Reconciliation, actual P&L, shared cost allocation and ledger bridge | analyst/reviewer |
 | quant-trading | Point-in-time causality, selection bias, costs and execution assumptions | scientist/analyst |
 
 HFT is a detailed quant workflow, including order-book/fill/queue uncertainty and clock semantics. Generic low-latency measurement uses platform engineering when needed. Responsive web uses frontend engineering; native mobile is selected only when an OS/runtime boundary matters. Product, marketing or finance do not join an engineering task unless its outcome requires them.
@@ -68,7 +81,7 @@ Source selection, repository metadata and rejected transfers are in [capability 
 
 ## Extend and evaluate
 
-Add a bundled entrypoint at `codex_team/resources/NAME.SKILL.md` and optional files beneath `codex_team/resources/NAME/`; mirror them under `skills/NAME/` using `SKILL.md` as the entrypoint. Add optional role/focus guidance in `codex_team/resources/capabilities.toml`. The installer and archive discover canonical skills and all nested resources automatically. Invalid names, required metadata and unsafe symlinks are rejected. Only the supported frontmatter string forms are parsed for discovery; this is not a general YAML processor.
+Add a bundled entrypoint at `codex_team/resources/NAME.SKILL.md` and optional files beneath `codex_team/resources/NAME/`; mirror them under `skills/NAME/` using `SKILL.md` as the entrypoint. Add optional role/focus guidance in `codex_team/resources/capabilities.toml`. Add free-text triggers in `codex_team/selection.py` when needed. A canonical name can already be selected explicitly. The installer and archive discover canonical skills and all nested resources automatically. Invalid names, required metadata and unsafe symlinks are rejected. Only the supported frontmatter string forms are parsed for discovery; this is not a general YAML processor.
 
 For a project-only skill, use the host's normal project skill directory. The native installer preserves manually edited files and reports collisions. Inspect that report after upgrades; a preserved customized skill may require a deliberate merge of new guidance. Keep detailed tools and methods in conditional references so unrelated tasks do not load them.
 

@@ -2,7 +2,7 @@
 
 implemented
 
-The active Codex or Claude conversation selects domain skills and schedules native specialists. A discovered capability catalog packages original methods and conditional references for both hosts. The local Python ledger preserves scoped assignments, immutable candidates, independent reviews, required checks and bounded repairs. Optional research and diagram engines support specialist work.
+The planner matches methods to each task. The active Codex or Claude conversation confirms skills and schedules native specialists. A discovered capability catalog packages original methods and conditional references for both hosts. The local Python ledger preserves scoped assignments, immutable candidates, independent reviews, required checks and bounded repairs. Optional research and diagram engines support specialist work.
 
 ## Team, evidence and optional engines
 
@@ -12,7 +12,9 @@ The host selects domain guidance and spawns native roles. An optional model prof
 flowchart TB
   U[Operator in Codex or Claude] --> C[Native coordinator]
   C --> K[Discovered capability catalog]
-  K --> S[Selected skill and conditional references]
+  K --> S[Per-task skill selection and overrides]
+  S --> L
+  S --> J
   S --> T[Scoped native specialists]
   C --> T
   M[Optional split profile] --> C
@@ -147,12 +149,12 @@ The workflow records the design contract, relevant rendered states, real journey
 
 accepted
 
-Keep nine native roles and select from 17 portable skills. Canonical discovery installs each entrypoint and nested resource tree into Codex and Claude project layouts, and exports the same files in an archive. The coordinator attaches selected skill paths and acceptance to scoped worker handoffs.
+Keep nine native roles and select from 19 portable skills. Canonical discovery installs each entrypoint and nested resource tree into Codex and Claude project layouts, and exports the same files in an archive. The coordinator attaches selected skill paths and acceptance to scoped worker handoffs.
 
 Domain-specific data, runtime and evidence contracts differ across web/mobile/backend, ML, product, finance and HFT work. Conditional references preserve context and existing tool choices. Optional frameworks are recipes rather than mandatory dependencies. Content/portability validation and a small reasoning pilot do not establish universal performance superiority.
 
 - Bulk-import provider marketplaces or spawn one persona per discipline.
-- Add a keyword router or nested agent engine; neither is needed for native host selection.
+- Load every domain into every prompt or run a second agent engine.
 
 ## Model selection by assignment
 
@@ -184,6 +186,9 @@ An investigator can do routine log processing, implementation or research. Expli
 - codex_team/resources/product-team/references/consultation.md
 - docs/SPECIALISTS.md
 - codex_team/capabilities.py
+- codex_team/selection.py
+- codex_team/resources/management-accounting/scripts/accounting.py
+- codex_team/resources/financial-analysis/scripts/capacity_forecast.py
 - codex_team/install.py
 - codex_team/resources/capabilities.toml
 - codex_team/resources/product-team/references/capabilities.md
