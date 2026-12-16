@@ -1,5 +1,9 @@
 # Capability research
 
+## Web workflows, 16 December 2026
+
+The [web decision record](WEB-QUALITY.md#decisions-on-the-proposed-tools) connects Vercel, shadcn/ui, Aceternity, Astryx and Microsoft Playwright MCP to specific adoption choices and locally exercised checks.
+
 ## Product and accounting methods, 16 December 2026
 
 The [product workflows and comparison](PRODUCT-RESEARCH.md) extend the earlier catalog. The registry below covers the earlier research. The following sources informed the new guidance, written for this harness.

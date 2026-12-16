@@ -1,7 +1,7 @@
 {
   "files": {
-    "index.html": "fdcf5c9a1b6b4d1a09250dc54e0e3fa1f6cfdfbbff5d7a36af02fd0e2b03f6dc",
-    "overview.md": "bfecabba65e8873d6bccf2a38807e5bc500296b5ce9e789e428090fa249ab4a4"
+    "index.html": "bea2114414dcf79539e5323e4da3536a9e26f5980d93d5e29967044c27ce4b98",
+    "overview.md": "689641bb5e6e654b63a6a797106a46496e6da82379676f9356751ed531bfdebb"
   },
   "renderer": {
     "adapter_sha256": "74b3ec262c5ae595046b811709c0b4042f441594f7f5e40f8cc405b1b9746554",
@@ -41,26 +41,34 @@
       "codex_team/native.py": "5356892e0885fa03539e7d4d7031aa39817e1d5ac918e60029510f5eade4105c",
       "codex_team/native_install.py": "a3b44f9f96d766b74b2f52df079557bfeb706b5af16ef7266161261e5687ac50",
       "codex_team/research.py": "7faacf38cd58eec1934b0cba089be7a72420e2c0cf39dc0ee45e91e1016abdc0",
-      "codex_team/resources/capabilities.toml": "9a17190edb7149b3bcad3a0ad68ee890f71e34fadac3fa1b58749ccffe928ae8",
-      "codex_team/resources/dashboard.html": "ccb4ffbed6317653aef4a7b258a8a61e43c81c5a496506c3a6df0b720f96f341",
+      "codex_team/resources/capabilities.toml": "4ddd2e197b15912e503e6933916cdb34e077fcd36e9cd14b3a02e561c9d2c856",
+      "codex_team/resources/dashboard.html": "875e3321b50d5c46757bc4861a2d5ce0e9656f1213e6a55c81c83f24125ac62c",
       "codex_team/resources/defaults.toml": "45470802501a0b428ffa06b37fe8c1074049a69ee61dcf271a6d51c8e99ddf48",
-      "codex_team/resources/design-quality.SKILL.md": "2a128aec3a8b3b4f83b27b9cc5b01308aa894d7b95777533b7923724c67c5c25",
+      "codex_team/resources/design-quality.SKILL.md": "33e901b93a03a67019f5dd7106e80b3c7c32163a62da0d02fec14f608e9aee76",
+      "codex_team/resources/design-quality/references/interface-systems.md": "a21e0ab5dc332c3d447a1ef9db5dd9f1c3609a4f9e09ddeabaacd391a515aca4",
+      "codex_team/resources/design-quality/references/web-interface-review.md": "2eb57a3d3b02d6030ca80563a6b79f5a89a66525fac81292606f7b2ea47468a3",
       "codex_team/resources/financial-analysis/scripts/capacity_forecast.py": "bc8825b8dcd6c4be303cd78cfea8677d40312c663e51d6a291b517790ab28b21",
+      "codex_team/resources/frontend-engineering.SKILL.md": "fc90ba3781241b21510f9e8fb73a4e5c8d36aed2dd1cdb4dcf4941c0fe23233d",
+      "codex_team/resources/frontend-engineering/references/react-performance.md": "876a7e300f45ab3ead35d5d70cacf0b92488a315683bf7650400907ce95b902e",
       "codex_team/resources/management-accounting/scripts/accounting.py": "921a1a8d9d8242be6dd56f3dc33de92609ece33a27d92c0e3a34fb461f30cab9",
       "codex_team/resources/native_roles.toml": "92f30f13de3531c76718d870fbb5cf40db333efb7ee80e714ea6757b6faa36a6",
       "codex_team/resources/pele-render.mjs": "74b3ec262c5ae595046b811709c0b4042f441594f7f5e40f8cc405b1b9746554",
       "codex_team/resources/product-team.SKILL.md": "9615f8c909b5db6a11ef942e77195e000fd864fc5d03c44036c1faf69b84131b",
-      "codex_team/resources/product-team/references/capabilities.md": "86e334c8d0788961b7e7877c824ffafba42732334105d6f9a75e7c49e718815c",
+      "codex_team/resources/product-team/references/capabilities.md": "160a3825b6282d8840d33e02d25ac2e0725d79fd0c942789d6b7832868f7dec5",
       "codex_team/resources/product-team/references/consultation.md": "588786dd2c4acbae11083c8aa8c8528cb30734d67650a5f9b09d421329ce8a6a",
       "codex_team/resources/product-team/references/native.md": "e2638c7106d253d5a1edb38fb498b25eddc80c1806536a48087a439211b56b2e",
+      "codex_team/resources/project-verification.SKILL.md": "c59b968ea1b8cdbad2cd9beb08cd3b66e5a725e6ac5e2224ceda4153026a4670",
+      "codex_team/resources/project-verification/references/browser-journey.md": "2721473cb3bb07465d14541b6cb209e8327263f3c2167cc8dc4c343155ab2ec8",
+      "codex_team/resources/project-verification/scripts/web-state.mjs": "fc40255d2822203963f253b981398f4d2023d9135216da561adf751c7d59c387",
       "codex_team/runner.py": "c569fa5ac89d3041df7a43bb64cff49944c432315c4867e210c9fc959cc67e44",
       "codex_team/scheduler.py": "f17f26f386dadc4baeaf3a0444b9f345dc79f874fba4aa4ca5cf8de28a4bec47",
-      "codex_team/selection.py": "eab696bff72f98a1abb6eb260f2ebcc9e9600efa124535c22f2063ab58faa30d",
+      "codex_team/selection.py": "675bee2d6ab3bcf53fd09423445fab0773459dbf11d89688ea2a35eb093f5655",
       "codex_team/settings.py": "baf16498ccfae0241fb6e40738ccd02ca5cde60ee37aad478c548154e0385be7",
       "codex_team/state.py": "bf231d17f8555dfdd98aa641bfa87465190dca570b498bec6056c6458db297d1",
       "codex_team/verify.py": "5b8544db7f88da6100b4c0598d49054a6118fe90b0ca750b1a550a7451431ee6",
-      "docs/CAPABILITIES.md": "4f3f8291b36cc2f6b80c4e322953b15a14a36c45c2e5966c3f57f4512c265df9",
-      "docs/SPECIALISTS.md": "bcb87727b28f2a6f309433bb77ade99a638042d9d27b7976b49ef31fd3ab3b9a"
+      "docs/CAPABILITIES.md": "6c25f0b8952c29594207d2d3e026a0879db9ec6c602f656e50285da5c81ed028",
+      "docs/SPECIALISTS.md": "bcb87727b28f2a6f309433bb77ade99a638042d9d27b7976b49ef31fd3ab3b9a",
+      "docs/WEB-QUALITY.md": "42d56180807146484464072a2002365c1ace307a8b96598b42586ce4b7225276"
     },
     "paths": [
       "codex_team/cli.py",
@@ -78,6 +86,14 @@
       "codex_team/contracts.py",
       "codex_team/scheduler.py",
       "codex_team/resources/design-quality.SKILL.md",
+      "codex_team/resources/frontend-engineering.SKILL.md",
+      "codex_team/resources/project-verification.SKILL.md",
+      "codex_team/resources/design-quality/references/web-interface-review.md",
+      "codex_team/resources/design-quality/references/interface-systems.md",
+      "codex_team/resources/frontend-engineering/references/react-performance.md",
+      "codex_team/resources/project-verification/references/browser-journey.md",
+      "codex_team/resources/project-verification/scripts/web-state.mjs",
+      "docs/WEB-QUALITY.md",
       "codex_team/resources/product-team.SKILL.md",
       "codex_team/resources/product-team/references/consultation.md",
       "docs/SPECIALISTS.md",
@@ -99,7 +115,7 @@
   },
   "spec": {
     "path": "docs/architecture/architecture.json",
-    "sha256": "96ce04de2f99365055a9ece9ec0dca79e4b19cb34624d2e31932c423d28b7421"
+    "sha256": "0cd029a9dcd510992b62de8e4671688cf412a756580a83106c70e7c081893f84"
   },
   "theme": "light",
   "validation": "Source drift detection. Semantic architecture validation requires review.",

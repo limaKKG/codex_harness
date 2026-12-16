@@ -24,6 +24,8 @@ The coordinator spawns real children using the host’s delegation tools, so the
 
 ## Domain skills
 
+For web work, try “$product-team Build a Next.js landing page and test it in the browser.” The planner selects design, frontend and verification methods. Check [web UI delivery](docs/WEB-QUALITY.md) for component selection, React performance diagnosis and browser evidence. Playwright MCP is optional. The shipped state helper works with an existing Node Playwright driver.
+
 The library now contains 19 skills, including workflows for interface design, frontend/mobile/backend engineering, DevOps, security, NLP, computer vision, ML systems, market research, product discovery, go-to-market, management accounting, finance and quantitative/HFT research. The planner selects methods per task for the existing nine roles. The dashboard shows the assignments. Workers load detailed references as needed.
 
 ```bash
@@ -235,7 +237,7 @@ An interactive controller run can wait for an answer in the same terminal. In no
 The local dashboard at `127.0.0.1:8765` shows the recorded task board, phases, agents, reviews, check receipts and timeline. The host’s subagent UI shows native live activity. `team status RUN` identifies the durable SQLite state, worktrees, report and artifacts. State defaults to `~/.local/state/codex-team`, with `XDG_STATE_HOME` and `CODEX_TEAM_STATE` overrides. Detailed controller tool excerpts require `run --trace-content` and `trace --details` or `dashboard --details` when reading them.
 
 ```bash
-./team package --output dist/codex-team-0.7.0.tar.gz
+./team package --output dist/codex-team-0.8.0.tar.gz
 python3 -m unittest discover -s tests -v
 ```
 

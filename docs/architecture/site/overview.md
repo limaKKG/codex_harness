@@ -141,7 +141,7 @@ accepted
 
 Reuse the designer, builder and reviewer roles through the design-quality workflow, and use a bounded consultation for consequential competing proposals.
 
-The workflow records the design contract, relevant rendered states, real journeys, exact-revision evidence and repair ownership. A consultation exchanges independent proposals and one challenge round before recording the criteria, decision, strongest dissent and next check. Distinct tasks receive concrete scopes; recurring remits can use project custom roles.
+Web verification can use a project-owned Playwright driver to attach state reports and screenshots for independent inspection. The workflow records the design contract, relevant rendered states, real journeys, exact-revision evidence and repair ownership. A consultation exchanges independent proposals and one challenge round before recording the criteria, decision, strongest dissent and next check. Distinct tasks receive concrete scopes; recurring remits can use project custom roles.
 
 - Create a project role when repeated work needs a distinct instruction set, tool surface or model choice.
 
@@ -182,6 +182,14 @@ An investigator can do routine log processing, implementation or research. Expli
 - codex_team/contracts.py
 - codex_team/scheduler.py
 - codex_team/resources/design-quality.SKILL.md
+- codex_team/resources/frontend-engineering.SKILL.md
+- codex_team/resources/project-verification.SKILL.md
+- codex_team/resources/design-quality/references/web-interface-review.md
+- codex_team/resources/design-quality/references/interface-systems.md
+- codex_team/resources/frontend-engineering/references/react-performance.md
+- codex_team/resources/project-verification/references/browser-journey.md
+- codex_team/resources/project-verification/scripts/web-state.mjs
+- docs/WEB-QUALITY.md
 - codex_team/resources/product-team.SKILL.md
 - codex_team/resources/product-team/references/consultation.md
 - docs/SPECIALISTS.md

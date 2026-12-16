@@ -62,6 +62,8 @@ The dashboard reports assigned methods. Validate the output against the task cri
 
 HFT is a detailed quant workflow, including order-book/fill/queue uncertainty and clock semantics. Generic low-latency measurement uses platform engineering when needed. Responsive web uses frontend engineering; native mobile is selected only when an OS/runtime boundary matters. Product, marketing or finance do not join an engineering task unless its outcome requires them.
 
+See [web delivery and evidence](WEB-QUALITY.md) for web audit criteria, component compatibility, the Playwright workflow and a comparison with v0.7.0. Use the existing designer, builder and independent verifier for these tasks.
+
 ## Optional tools
 
 Recipes explain fit, prerequisites, execution evidence and limitations. Reuse an existing project tool or connected host integration first. The core installer needs Python and Git; it does not install these tools, change model providers or enroll cloud services.
