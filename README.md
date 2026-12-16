@@ -168,7 +168,17 @@ The harness's own [architecture overview](docs/architecture/site/overview.md) an
 
 ## Models and project settings
 
-For Astra reviews and research with Sol implementation, opt in once from this checkout. The command works for a new project or a managed upgrade.
+For automatic per-task selection, enable [adaptive routing](docs/ADAPTIVE.md) in the target project.
+
+```bash
+./team -C /path/to/project install --host codex --model-profile adaptive --upgrade
+./team -C /path/to/project doctor --native
+./team -C /path/to/project doctor
+```
+
+Open a fresh Codex chat and give `$product-team` the outcome. The coordinator classifies each assignment. Sol 6.2 handles routine work and implementation, Terra 6.1 handles visual inspection, and Astra 6.3 handles reviews, research and final audit. Risk and failed attempts raise the requested effort. Use `work show RUN --compact` for a short status update. The [measurements](docs/ADAPTIVE.md#measurements-and-limits) separate smaller context from actual model usage. Native execution depends on the host’s delegation controls.
+
+For the existing fixed split between Astra and Sol, use this command instead. Both profiles work for new projects and managed upgrades.
 
 ```bash
 ./team -C /path/to/project install --host codex --model-profile split --upgrade
@@ -237,7 +247,7 @@ An interactive controller run can wait for an answer in the same terminal. In no
 The local dashboard at `127.0.0.1:8765` shows the recorded task board, phases, agents, reviews, check receipts and timeline. The host’s subagent UI shows native live activity. `team status RUN` identifies the durable SQLite state, worktrees, report and artifacts. State defaults to `~/.local/state/codex-team`, with `XDG_STATE_HOME` and `CODEX_TEAM_STATE` overrides. Detailed controller tool excerpts require `run --trace-content` and `trace --details` or `dashboard --details` when reading them.
 
 ```bash
-./team package --output dist/codex-team-0.8.0.tar.gz
+./team package --output dist/codex-team-0.9.0.tar.gz
 python3 -m unittest discover -s tests -v
 ```
 

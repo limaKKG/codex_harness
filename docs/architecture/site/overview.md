@@ -17,7 +17,7 @@ flowchart TB
   S --> J
   S --> T[Scoped native specialists]
   C --> T
-  M[Optional split profile] --> C
+  M[Split or adaptive routing] --> C
   M --> J[Unattended controller]
   J --> W
   C <--> L[(Local task and evidence ledger)]
@@ -160,7 +160,7 @@ Domain-specific data, runtime and evidence contracts differ across web/mobile/ba
 
 accepted
 
-The optional split profile supplies model and reasoning settings to the native Codex installer and the unattended Codex controller. Native coordinators select a role or request a named child with the chosen settings. The controller routes each task by declared purpose and sends independent review and acceptance to the deep tier.
+The optional split profile sets fixed tiers. Adaptive routing uses task purpose, complexity and attempts for the worker and reviewer, reserving a separate deep audit. Native coordinators request assignments from the host. The unattended controller sends model and effort with each turn.
 
 An investigator can do routine log processing, implementation or research. Explicit task purpose takes precedence over the controller&#x27;s default specialist tier. Native runs preserve configured routes separately from reported model use. Controller traces distinguish requested settings from service reroutes.
 
@@ -179,6 +179,8 @@ An investigator can do routine log processing, implementation or research. Expli
 - codex_team/resources/pele-render.mjs
 - codex_team/resources/native_roles.toml
 - codex_team/runner.py
+- codex_team/routing.py
+- docs/ADAPTIVE.md
 - codex_team/contracts.py
 - codex_team/scheduler.py
 - codex_team/resources/design-quality.SKILL.md

@@ -12,6 +12,10 @@ A workflow skill has its own invocation mechanism. In Codex CLI and the IDE, use
 
 These requests activate work through the native host. Role files and the ledger retain configuration and state. In this repository the source definitions live in `codex_team/resources/native_roles.toml`; `team install PROJECT` writes the host-specific files into the target project.
 
+## Adaptive models by task
+
+Use [adaptive routing](ADAPTIVE.md) to choose models and reasoning from purpose, risk and prior attempts. Native Codex exposes worker, reviewer and audit targets in the ledger. A coordinator using named delegation requests these on fresh children. The unattended controller applies the same policy directly to its requests. In either mode, preserve independent review and require executable evidence. Use the fixed split below for stable role defaults.
+
 ## Split models by assignment
 
 Enable the [split profile](../README.md#models-and-project-settings) once in the target project. The split applies when the coordinator actually delegates. The ledger records the work, while the host spawns the children.

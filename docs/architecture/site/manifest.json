@@ -1,7 +1,7 @@
 {
   "files": {
-    "index.html": "bea2114414dcf79539e5323e4da3536a9e26f5980d93d5e29967044c27ce4b98",
-    "overview.md": "689641bb5e6e654b63a6a797106a46496e6da82379676f9356751ed531bfdebb"
+    "index.html": "28f0820bd0050f21f3fc4813a6f58fee0c1792bdafee8735668ba6f3ebf8a125",
+    "overview.md": "40365759d06bf5574c84ace1f38f596e14d2d6b742154ae21945039fb2c51f05"
   },
   "renderer": {
     "adapter_sha256": "74b3ec262c5ae595046b811709c0b4042f441594f7f5e40f8cc405b1b9746554",
@@ -32,18 +32,18 @@
     "files": {
       "codex_team/architecture.py": "ffca309539e363fc6450cac223b58f13f5dd9eb9f630da0a4eac5c11f181e3fc",
       "codex_team/capabilities.py": "c124578edc692e1d645a1dcc8c911c0757a1f7a038a06473d2e6c87e81d8f7df",
-      "codex_team/cli.py": "658a020d414723e58dd0703d680895933810af06ed5a5f841a0fc73f5c2e50ae",
-      "codex_team/codex.py": "333c7a57a7d5cd6c4e1018c1376a7a5ba848d556707162ef634fd2d5a50ce36f",
-      "codex_team/contracts.py": "481acf410a1fb96c117dafb72eff5db1614dd699c3b132896e15f7e64d068085",
+      "codex_team/cli.py": "b43e14ce49b0fa24667f756abb0b3d55c51a5a10058125ea17fca8974b592bf5",
+      "codex_team/codex.py": "0989a443c6e2835ef0ad720d035e7468c3d4f853a6a7d36b7ebfb3ad0b249778",
+      "codex_team/contracts.py": "bbe4087eaa80caec8ac88cd82c422e489ea9e5af5ebca52b839bf45371a62605",
       "codex_team/evaluation.py": "faad764e03b2923c768859c1fae3354ba22f4f9262e62b324e30b099b575c565",
       "codex_team/git.py": "727da88d373e8f467880b97e8809c0cb93c2983c0da40e82556121cf021900a9",
       "codex_team/install.py": "1b9ee4b1ebb9407bede2743b77794ff3c0daa73a028601708be395d964747531",
-      "codex_team/native.py": "5356892e0885fa03539e7d4d7031aa39817e1d5ac918e60029510f5eade4105c",
-      "codex_team/native_install.py": "a3b44f9f96d766b74b2f52df079557bfeb706b5af16ef7266161261e5687ac50",
+      "codex_team/native.py": "e0b3839243a733fd4d6411c2943d0099462b9bfe1024e8dd031691cf34089c87",
+      "codex_team/native_install.py": "ce4fb1b35c30420452862da087cbb62c8e9e8dcb5f4c9ff2ba2198b491277b90",
       "codex_team/research.py": "7faacf38cd58eec1934b0cba089be7a72420e2c0cf39dc0ee45e91e1016abdc0",
       "codex_team/resources/capabilities.toml": "4ddd2e197b15912e503e6933916cdb34e077fcd36e9cd14b3a02e561c9d2c856",
-      "codex_team/resources/dashboard.html": "875e3321b50d5c46757bc4861a2d5ce0e9656f1213e6a55c81c83f24125ac62c",
-      "codex_team/resources/defaults.toml": "45470802501a0b428ffa06b37fe8c1074049a69ee61dcf271a6d51c8e99ddf48",
+      "codex_team/resources/dashboard.html": "f6ee61b18615dc5503a406efc185ca45068521a76343a210ac3a830d329277a8",
+      "codex_team/resources/defaults.toml": "79a94e6912994c39f8061600106ebbb1d9ff1aac86ccb17de5232cfc78c746be",
       "codex_team/resources/design-quality.SKILL.md": "33e901b93a03a67019f5dd7106e80b3c7c32163a62da0d02fec14f608e9aee76",
       "codex_team/resources/design-quality/references/interface-systems.md": "a21e0ab5dc332c3d447a1ef9db5dd9f1c3609a4f9e09ddeabaacd391a515aca4",
       "codex_team/resources/design-quality/references/web-interface-review.md": "2eb57a3d3b02d6030ca80563a6b79f5a89a66525fac81292606f7b2ea47468a3",
@@ -53,21 +53,23 @@
       "codex_team/resources/management-accounting/scripts/accounting.py": "921a1a8d9d8242be6dd56f3dc33de92609ece33a27d92c0e3a34fb461f30cab9",
       "codex_team/resources/native_roles.toml": "92f30f13de3531c76718d870fbb5cf40db333efb7ee80e714ea6757b6faa36a6",
       "codex_team/resources/pele-render.mjs": "74b3ec262c5ae595046b811709c0b4042f441594f7f5e40f8cc405b1b9746554",
-      "codex_team/resources/product-team.SKILL.md": "9615f8c909b5db6a11ef942e77195e000fd864fc5d03c44036c1faf69b84131b",
+      "codex_team/resources/product-team.SKILL.md": "4a6314eb3624f6e0208d184aa93a77a19640a09082694d265655d1d09061ca3a",
       "codex_team/resources/product-team/references/capabilities.md": "160a3825b6282d8840d33e02d25ac2e0725d79fd0c942789d6b7832868f7dec5",
       "codex_team/resources/product-team/references/consultation.md": "588786dd2c4acbae11083c8aa8c8528cb30734d67650a5f9b09d421329ce8a6a",
-      "codex_team/resources/product-team/references/native.md": "e2638c7106d253d5a1edb38fb498b25eddc80c1806536a48087a439211b56b2e",
+      "codex_team/resources/product-team/references/native.md": "48d542968897ac6d47de6da0994e95cb8bc84317cf3f53880b5d59c4c630e13d",
       "codex_team/resources/project-verification.SKILL.md": "c59b968ea1b8cdbad2cd9beb08cd3b66e5a725e6ac5e2224ceda4153026a4670",
       "codex_team/resources/project-verification/references/browser-journey.md": "2721473cb3bb07465d14541b6cb209e8327263f3c2167cc8dc4c343155ab2ec8",
       "codex_team/resources/project-verification/scripts/web-state.mjs": "fc40255d2822203963f253b981398f4d2023d9135216da561adf751c7d59c387",
-      "codex_team/runner.py": "c569fa5ac89d3041df7a43bb64cff49944c432315c4867e210c9fc959cc67e44",
+      "codex_team/routing.py": "4025ecdd97ff2025a04feaa99a6efdfbdc31088f62bfc652a27880018fcf5af1",
+      "codex_team/runner.py": "4e5735dfc45f5f51d71f95c6294b63265323515d5139e40a05a7e1aac90ece59",
       "codex_team/scheduler.py": "f17f26f386dadc4baeaf3a0444b9f345dc79f874fba4aa4ca5cf8de28a4bec47",
       "codex_team/selection.py": "675bee2d6ab3bcf53fd09423445fab0773459dbf11d89688ea2a35eb093f5655",
-      "codex_team/settings.py": "baf16498ccfae0241fb6e40738ccd02ca5cde60ee37aad478c548154e0385be7",
-      "codex_team/state.py": "bf231d17f8555dfdd98aa641bfa87465190dca570b498bec6056c6458db297d1",
+      "codex_team/settings.py": "4b0f5581922df970b5f2697f2a77c367279245e1c40fd8ea526a0f8afc75badd",
+      "codex_team/state.py": "a7d109237e014e7d679f30875f09cd30a1c54a28c3b4974fe3319ab967f60681",
       "codex_team/verify.py": "5b8544db7f88da6100b4c0598d49054a6118fe90b0ca750b1a550a7451431ee6",
+      "docs/ADAPTIVE.md": "0ab38b2fcd5ba9c785ad3251443f3567a369867c03f2a5b635e5a6db24269c17",
       "docs/CAPABILITIES.md": "6c25f0b8952c29594207d2d3e026a0879db9ec6c602f656e50285da5c81ed028",
-      "docs/SPECIALISTS.md": "bcb87727b28f2a6f309433bb77ade99a638042d9d27b7976b49ef31fd3ab3b9a",
+      "docs/SPECIALISTS.md": "1788489af3a1110fc98c13ae9bf36373f5e491960ee1b957f4bd4f21fab561f6",
       "docs/WEB-QUALITY.md": "42d56180807146484464072a2002365c1ace307a8b96598b42586ce4b7225276"
     },
     "paths": [
@@ -83,6 +85,8 @@
       "codex_team/resources/pele-render.mjs",
       "codex_team/resources/native_roles.toml",
       "codex_team/runner.py",
+      "codex_team/routing.py",
+      "docs/ADAPTIVE.md",
       "codex_team/contracts.py",
       "codex_team/scheduler.py",
       "codex_team/resources/design-quality.SKILL.md",
@@ -115,7 +119,7 @@
   },
   "spec": {
     "path": "docs/architecture/architecture.json",
-    "sha256": "0cd029a9dcd510992b62de8e4671688cf412a756580a83106c70e7c081893f84"
+    "sha256": "eb515c6382a0d16100fd0533bc6ef186093998b8d41e4f8fed48cbdd6dff1f2d"
   },
   "theme": "light",
   "validation": "Source drift detection. Semantic architecture validation requires review.",

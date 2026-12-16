@@ -15,6 +15,8 @@
     "codex_team/resources/pele-render.mjs",
     "codex_team/resources/native_roles.toml",
     "codex_team/runner.py",
+    "codex_team/routing.py",
+    "docs/ADAPTIVE.md",
     "codex_team/contracts.py",
     "codex_team/scheduler.py",
     "codex_team/resources/design-quality.SKILL.md",
@@ -48,7 +50,7 @@
       "id": "system",
       "title": "Team, evidence and optional engines",
       "description": "The host selects domain guidance and spawns native roles. An optional model profile supplies role settings for Codex and task settings for the separate unattended controller. Each workflow isolates changes and verifies delivery.",
-      "mermaid": "flowchart TB\n  U[Operator in Codex or Claude] --> C[Native coordinator]\n  C --> K[Discovered capability catalog]\n  K --> S[Per-task skill selection and overrides]\n  S --> L\n  S --> J\n  S --> T[Scoped native specialists]\n  C --> T\n  M[Optional split profile] --> C\n  M --> J[Unattended controller]\n  J --> W\n  C <--> L[(Local task and evidence ledger)]\n  T --> W[Isolated implementation and review]\n  W --> V[Runtime checks and fresh audit]\n  V --> D[Reviewed local delivery]\n  T -.-> O[OpenResearch: local experiments]\n  T -.-> P[Pele: architecture documents]"
+      "mermaid": "flowchart TB\n  U[Operator in Codex or Claude] --> C[Native coordinator]\n  C --> K[Discovered capability catalog]\n  K --> S[Per-task skill selection and overrides]\n  S --> L\n  S --> J\n  S --> T[Scoped native specialists]\n  C --> T\n  M[Split or adaptive routing] --> C\n  M --> J[Unattended controller]\n  J --> W\n  C <--> L[(Local task and evidence ledger)]\n  T --> W[Isolated implementation and review]\n  W --> V[Runtime checks and fresh audit]\n  V --> D[Reviewed local delivery]\n  T -.-> O[OpenResearch: local experiments]\n  T -.-> P[Pele: architecture documents]"
     },
     {
       "id": "delivery",
@@ -116,7 +118,7 @@
     },
     {
       "title": "Model selection by assignment",
-      "decision": "The optional split profile supplies model and reasoning settings to the native Codex installer and the unattended Codex controller. Native coordinators select a role or request a named child with the chosen settings. The controller routes each task by declared purpose and sends independent review and acceptance to the deep tier.",
+      "decision": "The optional split profile sets fixed tiers. Adaptive routing uses task purpose, complexity and attempts for the worker and reviewer, reserving a separate deep audit. Native coordinators request assignments from the host. The unattended controller sends model and effort with each turn.",
       "status": "accepted",
       "rationale": "An investigator can do routine log processing, implementation or research. Explicit task purpose takes precedence over the controller's default specialist tier. Native runs preserve configured routes separately from reported model use. Controller traces distinguish requested settings from service reroutes."
     }
