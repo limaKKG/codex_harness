@@ -8,6 +8,8 @@ import signal
 import time
 
 from . import TeamError
+from .capabilities import catalog
+from .selection import select_skills, skill_guidance
 from .codex import Codex, TransportError
 from .contracts import SCHEMAS, SPLIT_LEAD, join_plan, validate, validate_lead, validate_path, validate_route
 from .git import Worktrees, dirty_paths, git_text, head, safe_scope
@@ -248,6 +250,22 @@ class Runner:
         if phase == "lead" and self.settings.get("model_profile") == "split":
             schema = SPLIT_LEAD
             phase_instruction += "\n" + SPLIT_LEAD_INSTRUCTIONS
+        if phase == "lead":
+            phase_instruction += (
+                "\nSelect only the domain methods needed for each task. Include a $skill-name in its brief "
+                "when the method is implicit. Use only names from domain_methods. Keep unrelated work separate."
+            )
+            context = {**context, "domain_methods": {
+                entry["name"]: entry["focus"] or entry["description"]
+                for entry in catalog() if entry["name"] != "product-team"
+            }}
+        if phase in {"work", "review"} and context.get("task", {}).get("skills"):
+            phase_instruction += (
+                "\nApply the selected skill_guidance to this task. Read each entrypoint at path, resolving "
+                "conditional resources under root. Keep the assigned phase, role, permissions, scope and output "
+                "contract. Report any unavailable resource and never start a second agent loop."
+            )
+            context = {**context, "skill_guidance": skill_guidance(context["task"]["skills"])}
         checkpoint = self.state.step(step)
         if checkpoint.get("status") == "complete":
             result = checkpoint["result"]
@@ -333,6 +351,7 @@ class Runner:
                 raise TeamError("Include the design stream for requested artifact review")
 
         self.route = await self.ask("route", "route", "director", "director", cwd, {
+            "suggested_skills": select_skills(self.request["brief"]),
             "eligible_streams": catalog, "explicit_streams": explicit,
             "planning_only": self.request["plan"], "design_review": design_review,
             "quality": self.quality, "configured_checks": self.options["checks"],
@@ -397,6 +416,11 @@ class Runner:
                 lambda name=name: lead(name, revised=bool(self.decisions), correction=correction) for name in names
             ]))))
             self.tasks = join_plan(self.route, proposals, self.options["max_tasks"])
+        for task in self.tasks.values():
+            names = select_skills(task["brief"]) or select_skills("\n".join(task["acceptance"]))
+            if not names and len(self.tasks) == 1:
+                names = select_skills(self.request["brief"])
+            task["skills"] = names
         self.state.set("plan", self.tasks)
         self.addresses += list(self.tasks)
 
@@ -530,7 +554,8 @@ class Runner:
             task_id = task["id"]
             base = head(self.trees.integration)
             statuses[task_id] = "running"
-            self.state.event("task_start", task_id, role=task["role"], mode=task["mode"], base=base)
+            self.state.event("task_start", task_id, role=task["role"], mode=task["mode"], base=base,
+                             skills=task.get("skills", []))
             self.state.set("task_status", statuses)
             try:
                 packet = await self.integrate(task, await self.candidate(task, base))

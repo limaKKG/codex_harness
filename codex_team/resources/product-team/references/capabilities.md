@@ -15,14 +15,18 @@ Load only the relevant entrypoints, then their conditional references. In an ins
 | Retrieval, language-model adaptation or evaluation | nlp-engineering | scientist, builder |
 | Image/video data, annotations, geometry and model errors | computer-vision | scientist, builder |
 | Training resources, experiment lineage or inference serving | ml-systems | builder, scientist |
-| Customer evidence, opportunities and product choices | product-discovery | product, researcher |
-| Positioning, pricing, acquisition, sales and growth | go-to-market | product, researcher |
-| Unit economics, cash, valuation and financial scenarios | financial-analysis | analyst, product |
+| Market size, reachable buyers, direct and indirect competition | market-research | researcher, product |
+| Customer interviews, user needs, feature validation and investment decisions | product-discovery | product, researcher |
+| Ledger, settlement reconciliation, actual product P&L and close | management-accounting | analyst, reviewer |
+| Positioning, pricing, acquisition, sales, product-market fit and growth | go-to-market | product, researcher |
+| Unit economics, capacity, break-even, cash, valuation and forecasts | financial-analysis | analyst, product |
 | Trading research, point-in-time data and HFT execution | quant-trading | scientist, analyst |
+
+For a funding decision compare the current workflow with feasible alternatives. Pass the same buyer, period, evidence and constraints from market and user research into the financial model. Ask the reviewer to check the binding constraint and strongest reason to decline. Preserve uncertainty and name the next test or delivery acceptance. Use [consultation](consultation.md) if competing options merit independent challenge. A bookkeeping request alone needs no strategy work.
 
 Use `research-lab` when an experiment is needed, `architecture-docs` when service boundaries or their documentation change, and `project-verification` for executable user outcomes. These shared workflows remain the acceptance mechanism. A CSS correction does not require product discovery; responsive web alone does not require native mobile work; ordinary ML service plumbing does not require training or trading research.
 
-Put selected skill names and absolute readable paths, input artifacts, the precise question, owned paths and domain acceptance into the host worker handoff. The ledger task title and acceptance should make this assignment visible. `team capabilities` does not spawn workers or attach prompts automatically. Use coordinator-supplied absolute launcher and skill paths when an isolated worktree does not contain the installation. Reviewers receive the same acceptance contract and exact candidate, then independently inspect evidence. Parallelize distinct ownership or verification hypotheses; a list of skills is not a request for one agent per skill.
+Check `work plan` selections against this table. A task-level `skills` list replaces automatic matching. Put selected skill names and absolute readable paths, input artifacts, the precise question, owned paths and domain acceptance into the host worker handoff. The ledger task title and acceptance should make this assignment visible. `team capabilities` does not spawn workers or attach prompts automatically. Use coordinator-supplied absolute launcher and skill paths when an isolated worktree does not contain the installation. Reviewers receive the same acceptance contract and exact candidate, then independently inspect evidence. Parallelize distinct ownership or verification hypotheses; a list of skills is not a request for one agent per skill.
 
 Before adopting an optional tool, inspect the project's existing tools and available host connectors, then read the conditional recipe. Establish the missing capability, version/runtime/license fit, local setup, command or API, expected artifact and result interpretation. Preserve the project's toolchain unless replacing it is part of the task. Loading a skill neither installs a framework nor authorizes accounts, spending, publication or live trading. Continue useful work within existing authorization; obtain only genuinely missing decisions through the coordinator.
 

@@ -16,6 +16,10 @@ Write a plan in run scratch, then `team work plan RUN --file PLAN.json`. Use thi
 {"tasks":[{"id":"backend","role":"team_builder","title":"Implement the API contract","mode":"write","paths":["src/api"],"depends_on":[],"acceptance":["The specified valid and invalid requests return the agreed status and payload."]}]}
 ```
 
+The start response includes `suggested_skills` for the overall brief. Describe the actual deliverable in each title. The plan selects by title, falling back to acceptance when no method matches and then to brief suggestions for a single unmatched task. Check the returned board before claiming. A task may supply `"skills":["market-research","product-discovery"]` to replace inference or `"skills":[]` to disable it. Only canonical names from the installed catalog are valid. If necessary submit a corrected plan before the first claim.
+
+Claims and sealed submissions return `skill_guidance`. Send these entries to each relevant worker and independent reviewer, including the absolute `path` and `root` for resolving references and scripts. Follow the project’s own installed guidance when present. Ensure the files are readable before use. Selection records what was assigned. Verify use from the work and evidence. Never start a nested orchestration loop from a selected method.
+
 Use `mode: read` for research and analysis. Its `paths` identify relevant component guidance and may be empty. Roles identify remits, not an instruction to spawn the whole roster. Overlapping writers require an ordered dependency. After the first claim existing assignments are frozen. When research or user steering reveals additional work, use `team work plan RUN --file NEW_TASKS.json --extend`. Supply only new task IDs, with dependencies on the existing work where needed. The combined graph, ownership and task budget are validated, while existing submissions and reviews remain intact. Use `work repair` for a focused failed-check or audit repair.
 
 ## Dispatch and handoff

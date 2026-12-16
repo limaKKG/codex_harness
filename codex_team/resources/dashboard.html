@@ -100,6 +100,7 @@ function format(data) {
       if (key === "exit_code") return "exit " + data[key];
       return String(data[key]);
     });
+  if (data.skills?.length) values.push("Skills · " + data.skills.join(", "));
   if (data.from_model && data.to_model) {
     values.push(data.from_model + " → " + data.to_model);
     if (data.reason) values.push(data.reason);
@@ -160,7 +161,7 @@ function renderAgents(agents, routes) {
   node("agents").replaceChildren(...agents.map(agent => {
     const row = document.createElement("tr");
     for (const [value, details] of [
-      [agent.task, [agent.role]],
+      [agent.task, [agent.role, ...(agent.skills?.length ? ["Skills · " + agent.skills.join(", ")] : [])]],
       [agent.agent ?? "Unassigned", [...configuredRoute(routes, agent.role), reportedRoute(agent.model, agent.effort)]],
       [agent.status, []],
       [agent.reviewer ? "Reviewed by " + agent.reviewer : "Review pending",
