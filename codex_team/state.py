@@ -184,7 +184,8 @@ class State:
         agents = []
         for key, task in self.get("native_tasks", {}).items():
             review = task.get("review") or {}
-            agents.append({"task": key, "title": task["title"], "role": task["role"], "agent": task.get("agent"),
+            agents.append({"task": key, "title": task["title"], "skills": task.get("skills", []),
+                           "role": task["role"], "agent": task.get("agent"),
                            "model": task.get("model"), "effort": task.get("effort"),
                            "status": task["status"], "cwd": task.get("cwd"),
                            "reviewer": review.get("agent"), "reviewer_model": review.get("model"),
