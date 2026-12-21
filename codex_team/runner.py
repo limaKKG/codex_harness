@@ -1,6 +1,5 @@
 import asyncio
 import contextlib
-from graphlib import TopologicalSorter
 from hashlib import sha256
 import json
 import os
@@ -12,7 +11,10 @@ from . import TeamError
 from .capabilities import catalog
 from .selection import select_skills, skill_guidance
 from .codex import Codex, TransportError
-from .contracts import ADAPTIVE_LEAD, SCHEMAS, SPLIT_LEAD, join_plan, validate, validate_lead, validate_path, validate_route
+from .contracts import (
+    ADAPTIVE_LEAD, SCHEMAS, SPLIT_LEAD, join_plan, task_ancestors, validate, validate_lead, validate_path,
+    validate_route, writer_overlaps,
+)
 from .git import Worktrees, dirty_paths, git_text, head, safe_scope
 from .guide import scoped_guides
 from .quality import QualityGate, compact_evidence
@@ -20,7 +22,7 @@ from .routing import adaptive_tier
 from .scheduler import run_graph
 from .settings import ROLES, STREAMS, model_routes
 from .state import encode
-from .verification import QA_PLAN
+from .verification import QA_PLAN, upgrade_qa_plan
 
 PHASE_SCHEMAS = {**SCHEMAS, "qa_plan": QA_PLAN}
 DEEP_PHASES = {"challenge", "council", "review", "qa_plan", "audit", "repair", "delivery"}
@@ -85,7 +87,10 @@ PHASES = {
     "qa_plan": (
         "Design independent executable acceptance probes from the brief and task contracts. Your checkout is the original "
         "baseline. Do not seek implementation drafts or use worktrees outside this checkout. Supply 1–4 focused checks as "
-        "argument vectors with stable IDs, concrete criteria and responsible stream/task IDs. Use tools available in the "
+        "argument vectors with stable IDs and concrete assertions. For each check list 1–8 distinct criterion_ids "
+        "from acceptance_criteria (stream/task#1, #2 and so on) that its command actually exercises. Set targets "
+        "to exactly the owning stream/task IDs. Cover all required_criterion_ids across this lane's checks. "
+        "Use tools available in the "
         "repository and language runtime. The controller will run each argv with a read-only checkout, scratch TMPDIR "
         "and no network. Avoid installation, cache writes in the checkout and copying project code into the check. "
         "For an expected behavior change, use a regression probe. Only after observing the specified old behavior or "
@@ -98,7 +103,9 @@ PHASES = {
     "audit": (
         "Act as an independent skeptical release evaluator. Inspect the exact candidate commit and brief. Challenge coverage, "
         "normal entry points, failure modes, evidence quality and any mismatch between the sealed QA probes and acceptance. "
-        "Report reproducible blockers with locations and the affected task or criterion. Return pass only when the evidence "
+        "Verify each criterion_id against the command's actual assertions and the recorded result. Flag nominal "
+        "coverage when an assertion misses the requested behavior. Report reproducible blockers with locations and "
+        "the affected task or criterion. Return pass only when the evidence "
         "supports delivery. The writer's self-assessment is intentionally absent."
     ),
     "repair": (
@@ -291,6 +298,8 @@ class Runner:
         if checkpoint.get("status") == "complete":
             result = checkpoint["result"]
             try:
+                if phase == "qa_plan":
+                    result = upgrade_qa_plan(result, context["tasks"])
                 validate(result, schema)
                 if validator and not result["questions"]:
                     validator(result)
@@ -346,6 +355,8 @@ class Runner:
                 )
             try:
                 data = json.loads(raw)
+                if phase == "qa_plan":
+                    data = upgrade_qa_plan(data, context["tasks"])
                 validate(data, schema)
                 if validator and not data["questions"]:
                     validator(data)
@@ -456,6 +467,11 @@ class Runner:
             if not names and len(self.tasks) == 1:
                 names = select_skills(self.request["brief"])
             task["skills"] = names
+        if self.state.get("plan") != self.tasks:
+            for tasks, paths in writer_overlaps(self.tasks):
+                message = (f"Overlapping writers {' and '.join(tasks)} own {', '.join(paths)}. "
+                           "Use one owner or add a depends_on edge to avoid merge conflicts.")
+                self.state.event("writer_overlap", "director", tasks=tasks, paths=paths, message=message)
         self.state.set("plan", self.tasks)
         self.addresses += list(self.tasks)
 
@@ -847,10 +863,7 @@ class Runner:
             pending.add(key)
 
         # Project the original DAG through untouched writers without changing task handoffs.
-        graph = {key: task["depends_on"] for key, task in self.tasks.items()}
-        ancestors = {}
-        for key in TopologicalSorter(graph).static_order():
-            ancestors[key] = set(graph[key]).union(*(ancestors[dep] for dep in graph[key]))
+        ancestors = task_ancestors(self.tasks)
         reads = {key for key, task in self.tasks.items()
                  if task["mode"] == "read" and selected.keys() & ancestors[key]}
 
@@ -878,7 +891,7 @@ class Runner:
             return packet
 
         async def run(keys):
-            tasks = {key: {"id": key, "depends_on": ancestors[key] & keys} for key in graph if key in keys}
+            tasks = {key: {"id": key, "depends_on": ancestors[key] & keys} for key in self.tasks if key in keys}
             outcomes = await run_graph(tasks, (), self.options["parallel"], repair)
             require_ready(list(outcomes.values()))
 
@@ -946,6 +959,7 @@ class Runner:
                     "base_commit": self.trees.base, "configured_checks": checks,
                     "read_handoffs": {task_id: self.state.get(f"done/{task_id}")
                                       for task_id, task in self.tasks.items() if task["mode"] == "read"},
+                    "acceptance_criteria": frozen["acceptance_criteria"],
                     "qa_plan": [{"lane": lane["lane"], "checks": lane["checks"]} for lane in frozen["lanes"]],
                     "qa_evidence": [{**lane, "checks": [compact_evidence(c) for c in lane["checks"]]}
                                     for lane in qa_results],
@@ -1028,7 +1042,8 @@ class Runner:
             lines.extend(["## Independent verification", "", f"Verified commit `{proof['head']}`.", ""])
             for lane in proof["lanes"]:
                 for check in lane["checks"]:
-                    lines.append(f"- {lane['lane']}/{check['id']} · {check['verdict']} · {check['criterion']}")
+                    refs = ", ".join(check["criterion_ids"])
+                    lines.append(f"- {lane['lane']}/{check['id']} · {refs} · {check['verdict']} · {check['criterion']}")
             audit = proof.get("audit") or {}
             lines.extend(["", *[f"- {item}" for item in audit.get("evidence", [])], ""])
             if report := proof.get("report"):

@@ -1,3 +1,5 @@
+from graphlib import TopologicalSorter
+from itertools import combinations
 from pathlib import PurePosixPath
 
 from . import TeamError
@@ -118,6 +120,8 @@ def validate_lead(data, stream, planning):
             raise TeamError(f"{task['role']} is not a specialist in the {stream} stream")
         if not task["brief"].strip() or not any(item.strip() for item in task["acceptance"]):
             raise TeamError(f"Task {key} needs a brief and observable acceptance")
+        if task["mode"] == "write" and any(not item.strip() for item in task["acceptance"]):
+            raise TeamError(f"Task {key} has a blank acceptance criterion")
         if planning and task["mode"] == "write":
             raise TeamError("Use read tasks for a planning run")
         if task["mode"] == "write" and not task["paths"]:
@@ -166,3 +170,24 @@ def join_plan(route, plans, max_tasks):
         raise TeamError(f"Plan has {len(tasks)} tasks and the limit is {max_tasks}. Increase it via resume or narrow the brief.")
     assert_acyclic({key: task["depends_on"] for key, task in tasks.items()})
     return tasks
+
+
+def task_ancestors(tasks):
+    graph = {key: task["depends_on"] for key, task in tasks.items()}
+    ancestors = {}
+    for key in TopologicalSorter(graph).static_order():
+        ancestors[key] = set(graph[key]).union(*(ancestors[dep] for dep in graph[key]))
+    return ancestors
+
+
+def writer_overlaps(tasks):
+    ancestors = task_ancestors(tasks)
+    writers = [key for key, task in tasks.items() if task["mode"] == "write"]
+    for left, right in combinations(writers, 2):
+        if left in ancestors[right] or right in ancestors[left]:
+            continue
+        paths = {a if len(a) >= len(b) else b
+                 for a in tasks[left]["paths"] for b in tasks[right]["paths"]
+                 if a == b or a.startswith(b + "/") or b.startswith(a + "/")}
+        if paths:
+            yield [left, right], sorted(paths)

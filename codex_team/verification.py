@@ -18,14 +18,44 @@ MAX_ARGV_ITEMS = 32
 MAX_ARGUMENT_BYTES = 8192
 MAX_COMMAND_BYTES = 16384
 
-QA_CHECK = record(id=TEXT, criterion=TEXT, argv=TEXTS, expectation=enum("regression", "invariant"),
-                  targets=TEXTS)
+LEGACY_CHECK = record(id=TEXT, criterion=TEXT, argv=TEXTS, expectation=enum("regression", "invariant"),
+                      targets=TEXTS)
+QA_CHECK = record(**LEGACY_CHECK["properties"], criterion_ids=TEXTS)
 QA_PLAN = record(summary=TEXT, checks=array(QA_CHECK), questions=QUESTIONS)
 
 
+def acceptance_criteria(writers):
+    return {f"{key}#{index}": text for key, task in writers.items()
+            for index, text in enumerate(task["acceptance"], 1)}
+
+
+def upgrade_qa_plan(result, writers):
+    """Only legacy checks with one possible criterion per owner have an unambiguous mapping."""
+    if not isinstance(result, dict) or not isinstance(result.get("checks"), list):
+        return result
+    checks = []
+    for check in result["checks"]:
+        if isinstance(check, dict) and "criterion_ids" not in check and isinstance(check.get("targets"), list):
+            targets = check["targets"]
+            if all(isinstance(t, str) and t in writers and len(writers[t]["acceptance"]) == 1 for t in targets):
+                check = {**check, "criterion_ids": [f"{t}#1" for t in targets]}
+        checks.append(check)
+    return {**result, "checks": checks}
+
+
 def validate_qa_plan(result, task_ids=None):
-    validate(result, QA_PLAN)
+    writers = task_ids if isinstance(task_ids, dict) else None
+    if writers is not None:
+        result = upgrade_qa_plan(result, writers)
+    try:
+        validate(result, QA_PLAN)
+    except TeamError:
+        if writers is not None:
+            raise
+        # Public shape-only validation also accepts pre-criterion plans without assigning coverage.
+        validate(result, record(summary=TEXT, checks=array(LEGACY_CHECK), questions=QUESTIONS))
     known_targets = None if task_ids is None else set(task_ids)
+    criteria = acceptance_criteria(writers) if writers is not None else None
     if not result["summary"].strip() or len(result["summary"]) > 2000:
         raise TeamError("QA plan needs a nonempty summary of at most 2000 characters")
     if not 1 <= len(result["checks"]) <= MAX_CHECKS:
@@ -47,6 +77,19 @@ def validate_qa_plan(result, task_ids=None):
                 raise TeamError(f"QA check {name} target {target!r} needs a stream/task ID")
             if known_targets is not None and target not in known_targets:
                 raise TeamError(f"QA check {name} targets unknown task {target}")
+        if "criterion_ids" in check:
+            refs = check["criterion_ids"]
+            if not 1 <= len(refs) <= MAX_TARGETS or len(set(refs)) != len(refs):
+                raise TeamError(f"QA check {name} needs 1–{MAX_TARGETS} distinct criterion IDs")
+            owners = set()
+            for ref in refs:
+                owner, _, index = ref.partition("#")
+                if (not index.isascii() or not index.isdecimal() or index.startswith("0")
+                        or criteria is not None and ref not in criteria):
+                    raise TeamError(f"QA check {name} has unknown criterion {ref!r}")
+                owners.add(owner)
+            if owners != set(targets):
+                raise TeamError(f"QA check {name} targets must exactly match its criterion IDs' owners")
         argv = check["argv"]
         if not 1 <= len(argv) <= MAX_ARGV_ITEMS or not argv[0].strip():
             raise TeamError(f"QA check {name} needs an executable and at most {MAX_ARGV_ITEMS} arguments")
@@ -63,6 +106,7 @@ def validate_qa_plan(result, task_ids=None):
         if command in commands:
             raise TeamError(f"QA check {name} repeats a command in this lane")
         commands.add(command)
+    return result
 
 
 def _exited(receipt, code):
@@ -93,6 +137,7 @@ def _evidence(check, receipt, phase, passed, reason):
         "criterion": check["criterion"],
         "expectation": check["expectation"],
         "targets": check["targets"],
+        "criterion_ids": check.get("criterion_ids", []),
         "phase": phase,
         "verdict": "pass" if passed else "revise",
         "reason": reason,

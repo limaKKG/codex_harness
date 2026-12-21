@@ -32,7 +32,8 @@ def route(data):
         questions.append({"prompt": "Which case?", "why": "The outcome depends on casing", "options": ["lower", "upper"]})
     return {"objective": "Deliver fixture", "acceptance": ["Fixture passes"], "assumptions": [],
             "streams": [{"name": name, "brief": f"Deliver {name}", "after": []} for name in selected],
-            "council": False, "requires_regression": "qa-regression" in data["request"], "questions": questions}
+            "council": False, "requires_regression": any(q in data["request"] for q in ("qa-regression", "qa-criteria")),
+            "questions": questions}
 
 
 def lead(data):
@@ -43,9 +44,12 @@ def lead(data):
     if "conflict" in data["request"]:
         name = "shared.txt"
     role = "ui_designer" if stream == "design" else next(iter(data["specialists"]))
+    acceptance = [f"Inspect {name}"]
+    if "qa-criteria" in data["request"]:
+        acceptance = [f"{name} contains lowercase text", f"{name} contains exactly the verified label"]
     return {"brief": f"Deliver {stream}", "approach": "One file", "risks": [],
             "tasks": [{"id": "fixture", "role": role, "mode": "read" if data["planning_only"] else "write",
-                       "brief": f"Write {name}", "acceptance": [f"Inspect {name}"], "depends_on": [],
+                       "brief": f"Write {name}", "acceptance": acceptance, "depends_on": [],
                        "paths": [name]}], "questions": []}
 
 
@@ -82,7 +86,16 @@ def qa_plan(data):
     header = "from pathlib import Path\n"
     targets = [primary]
     expectation = "invariant"
-    if lane == "behavior":
+    if "qa-criteria" in data["request"] and (lane == "behavior" or lane.startswith("coverage-")):
+        expectation = "regression"
+        criterion = tasks[primary]["acceptance"][0 if lane == "behavior" else 1]
+        assertion = "value.islower()" if lane == "behavior" else "value == 'verified\\n'"
+        code = (f"p = Path({name!r})\n"
+                "value = p.read_text(encoding='utf-8') if p.is_file() else ''\n"
+                f"if not ({assertion}):\n"
+                "    print('CODEX_TEAM_REGRESSION')\n"
+                "    raise SystemExit(1)\n")
+    elif lane == "behavior":
         criterion = f"{name} has the expected value"
         if data["requires_regression"]:
             expectation = "regression"
@@ -112,7 +125,8 @@ def qa_plan(data):
                 "Path(os.environ['TMPDIR'], 'qa-scratch-proof').write_text('observed')\n")
     return {"summary": f"Executable {lane} acceptance probe", "questions": [],
             "checks": [{"id": f"{lane}-fixture", "criterion": criterion, "argv": ["python3", "-c", header + code],
-                        "expectation": expectation, "targets": targets}]}
+                        "expectation": expectation, "targets": targets,
+                        "criterion_ids": data["required_criterion_ids"] or [f"{t}#1" for t in targets]}]}
 
 
 def response(data, cwd):
