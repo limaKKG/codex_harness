@@ -462,12 +462,19 @@ class Runner:
                 lambda name=name: lead(name, revised=bool(self.decisions), correction=correction) for name in names
             ]))))
             self.tasks = join_plan(self.route, proposals, self.options["max_tasks"])
-        for task in self.tasks.values():
+        previous = self.state.get("plan") or {}
+        for key, task in self.tasks.items():
+            # The frozen QA identity includes the original assignments. An upgrade
+            # must not silently reroute an unchanged task, even from an empty list.
+            saved = previous.get(key, {})
+            if "skills" in saved and saved == {**task, "skills": saved["skills"]}:
+                task["skills"] = saved["skills"]
+                continue
             names = select_skills(task["brief"], acceptance=task["acceptance"])
             if not names and len(self.tasks) == 1:
                 names = select_skills(self.request["brief"])
             task["skills"] = names
-        if self.state.get("plan") != self.tasks:
+        if previous != self.tasks:
             for tasks, paths in writer_overlaps(self.tasks):
                 message = (f"Overlapping writers {' and '.join(tasks)} own {', '.join(paths)}. "
                            "Use one owner or add a depends_on edge to avoid merge conflicts.")

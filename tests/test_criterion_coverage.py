@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from codex_team import TeamError
 from codex_team.contracts import validate, writer_overlaps
@@ -114,6 +115,44 @@ class CriterionRunTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(check["receipt"]["head"], commit)
             self.assertEqual(check["verdict"], verdict)
             self.assertTrue(Path(check["receipt"]["log"]).is_file())
+
+    async def replay_plan(self, state):
+        runner = Runner(state, self.repo)
+        runner.retry_blockers = state.get("status") == "failed"
+        await runner.plan()
+        return runner
+
+    async def test_resume_pins_skill_assignments_for_unchanged_contracts(self):
+        state = self.start("--quality", "max", "--streams", "backend", "--max-turns", "7", "single", expected=1)
+        original = state.get("plan")
+        self.assertEqual(original[TASK]["skills"], [])
+        frozen = state.get("qa_frozen")
+        self.assertEqual(len(frozen["lanes"]), 3)
+
+        # A newer vocabulary could classify the same task differently on upgrade.
+        with patch("codex_team.runner.select_skills", return_value=["backend-engineering"]):
+            runner = await self.replay_plan(state)
+            self.assertEqual(runner.tasks, original)
+            gate = QualityGate(runner)
+            await gate.freeze(await gate.plan_lanes())
+            self.assertEqual(state.get("qa_frozen"), frozen)
+
+        self.cli("resume", state.run_id, "--max-turns", "9")
+        self.assertEqual(state.get("status"), "complete")
+        self.assertEqual(sum(e["kind"] == "qa_plan_frozen" for e in state.events()), 3)
+
+    async def test_existing_skill_list_is_reused_only_for_the_same_task(self):
+        state = self.start("--streams", "backend", "single")
+        prior = state.get("plan")
+        prior[TASK]["skills"] = ["architecture-docs"]
+        state.set("plan", prior)
+        await self.replay_plan(state)
+        self.assertEqual(state.get("plan"), prior)
+
+        prior[TASK]["acceptance"] = ["A different requirement"]
+        state.set("plan", prior)
+        await self.replay_plan(state)
+        self.assertEqual(state.get("plan")[TASK]["skills"], [])
 
     async def test_legacy_single_criterion_plan_resumes_from_original_probe_receipts(self):
         state = self.start("--quality", "max", "--streams", "backend", "single")
