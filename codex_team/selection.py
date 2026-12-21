@@ -170,14 +170,17 @@ BUSINESS_SKILLS = {
 }
 MENTION = re.compile(r"(?<![\w$])\$([a-z0-9]+(?:-[a-z0-9]+)*)(?![\w-])")
 CLAUSE = re.compile(
-    r"[;!?\n]+|[.](?=\s|$)|\b(?:but|instead|however|а|но|вместо)\b|"
+    r"[;!?\n]+|[.](?=\s|$)|\b(?:but|however|а|но|instead(?! of `?\$)|вместо(?! `?\$))\b|"
+    r"(?:, ?|\b(?:and|и) )(?=(?:use|используй(?:те)?) `?\$)|"
     r"(?:, ?|\b(?:and|и) )(?=(?:also |then |также |затем )?(?:create|make|develop|research|compare|calculate|"
     r"forecast|prepare|analy[sz]e|estimate|evaluate|assess|decide|need|want|audit|implement|build|"
     r"изучи\w*|посчита\w*|подготов\w*|сравн\w*|оцен\w*|реши\w*|нужно|реализ\w*|сверста\w*|созда\w*|сделай)\b)"
 )
 NEGATIVE = re.compile(
-    r"\b(?:do not|don't|don’t|not doing|not(?=\s+\$)|no need (?:to|for)|no|without|exclude|skip|omit|avoid|"
-    r"не нуж(?:но|ен|на|ны)|не требуется|не (?:провер\w*|тестиру\w*|дела\w*|проводи\w*|использ\w*|анализиру\w*|"
+    r"\b(?:(?:not|instead of|не|вместо|не применя\w*)(?= `?\$)|"
+    r"do not|don't|don’t|not doing|no need (?:to|for)|no|without|exclude|skip|omit|avoid|"
+    r"не нуж(?:но|ен|на|ны)|не требуется|"
+    r"не (?:провер\w*|тестиру\w*|дела\w*|проводи\w*|использ\w*|анализиру\w*|"
     r"оцен\w*|добав\w*)|без|исключ\w*|пропусти\w*)\s+"
 )
 ENGINEERING = re.compile(
@@ -194,7 +197,7 @@ ANALYTICAL = re.compile(
 )
 
 
-def select_skills(text, *, requested=None):
+def select_skills(text, *, requested=None, acceptance=()):
     known = {skill["name"] for skill in catalog()}
     if requested is not None:
         if not isinstance(requested, list):
@@ -210,6 +213,14 @@ def select_skills(text, *, requested=None):
     if not isinstance(text, str):
         raise TeamError("Capability selection requires a text brief")
     known.discard("product-team")
+    selected = _match_skills(text, known)
+    if acceptance:
+        extra = _match_skills("\n".join(acceptance), known, mentions_only=bool(selected))
+        selected.extend(name for name in extra if name not in selected)
+    return selected
+
+
+def _match_skills(text, known, *, mentions_only=False):
     explicit = []
     matches = set()
     normalized = re.sub(r"[^\S\n]+", " ", text.casefold())
@@ -218,6 +229,8 @@ def select_skills(text, *, requested=None):
         for name in MENTION.findall(positive):
             if name in known and name not in explicit:
                 explicit.append(name)
+        if mentions_only:
+            continue
         positive = MENTION.sub(" ", positive)
         engineering = ENGINEERING.search(positive)
         analytical = ANALYTICAL.search(positive)

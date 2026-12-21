@@ -452,7 +452,7 @@ class Runner:
             ]))))
             self.tasks = join_plan(self.route, proposals, self.options["max_tasks"])
         for task in self.tasks.values():
-            names = select_skills(task["brief"]) or select_skills("\n".join(task["acceptance"]))
+            names = select_skills(task["brief"], acceptance=task["acceptance"])
             if not names and len(self.tasks) == 1:
                 names = select_skills(self.request["brief"])
             task["skills"] = names

@@ -183,9 +183,7 @@ def validated_plan(value, limit, *, adaptive=False):
             validate_path(path)
         if "skills" in task and not isinstance(task["skills"], list):
             raise TeamError(f"Task {name} skills must be a string array")
-        selected = select_skills(task["title"], requested=task.get("skills"))
-        if not selected and "skills" not in task:
-            selected = select_skills("\n".join(task["acceptance"]))
+        selected = select_skills(task["title"], requested=task.get("skills"), acceptance=task["acceptance"])
         tasks[name] = {**task, "skills": selected, "skill_source": "explicit" if "skills" in task else "auto",
                        "status": "queued", "attempt": 0, "revision": 0}
     graph = {key: task["depends_on"] for key, task in tasks.items()}
