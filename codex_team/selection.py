@@ -1,9 +1,11 @@
+from hashlib import file_digest
 from pathlib import Path
 import re
 
 from . import TeamError
 from .capabilities import catalog
 from .native_install import checked_path
+from .settings import SLUG
 
 PROFIT_AND_LOSS = (
     r"(?:p[ ]?&[ ]?l|pnl|p/l|profit and loss|income statement|опиу|отч[её]т\w* о прибылях и убытках)"
@@ -199,6 +201,10 @@ ANALYTICAL = re.compile(
 
 def select_skills(text, *, requested=None, acceptance=()):
     known = {skill["name"] for skill in catalog()}
+    return _select_skills(text, known, requested, acceptance)
+
+
+def _select_skills(text, known, requested, acceptance):
     if requested is not None:
         if not isinstance(requested, list):
             raise TeamError("Requested skills must be a list of canonical skill names")
@@ -212,7 +218,7 @@ def select_skills(text, *, requested=None, acceptance=()):
         return list(requested)
     if not isinstance(text, str):
         raise TeamError("Capability selection requires a text brief")
-    known.discard("product-team")
+    known = known - {"product-team"}
     selected = _match_skills(text, known)
     if acceptance:
         extra = _match_skills("\n".join(acceptance), known, mentions_only=bool(selected))
@@ -251,6 +257,54 @@ def _match_skills(text, known, *, mentions_only=False):
     return explicit + sorted(matches.difference(explicit))
 
 
+def evaluate_cases(cases):
+    """Score task routing against a single catalog snapshot. Stages only group results."""
+    if not isinstance(cases, list) or not 1 <= len(cases) <= 1000:
+        raise TeamError("Skill evaluation requires 1–1000 cases")
+    known = {skill["name"] for skill in catalog()}
+    required = {"id", "stage", "title", "expected"}
+    empty = {"total": 0, "matched": 0, "misses": 0, "false_positives": 0}
+    summary, stages, sources = empty.copy(), {}, {}
+    seen, results = set(), []
+    for index, case in enumerate(cases, 1):
+        if not isinstance(case, dict) or set(case) - {"skills", "acceptance"} != required:
+            raise TeamError(f"Case {index} needs id, stage, title and expected, with optional acceptance and skills")
+        key, stage = case["id"], case["stage"]
+        if not isinstance(key, str) or not SLUG.fullmatch(key) or key in seen:
+            raise TeamError(f"Case {index} needs a unique lowercase slug as its id")
+        seen.add(key)
+        if not isinstance(stage, str) or not SLUG.fullmatch(stage):
+            raise TeamError(f"Case {key} needs a lowercase stage slug")
+        criteria = case.get("acceptance", [])
+        if not isinstance(criteria, list) or any(
+            not isinstance(text, str) or not text.strip() or re.search(r"[\x00\ud800-\udfff]", text)
+            for text in [case["title"], *criteria]
+        ):
+            raise TeamError(f"Case {key} needs a nonempty title and an array of nonempty acceptance strings")
+        expected = case["expected"]
+        if (not isinstance(expected, list) or any(not isinstance(name, str) or name not in known for name in expected)
+                or len(set(expected)) != len(expected)):
+            raise TeamError(f"Case {key} expected must be an array of distinct canonical skill names")
+        if "skills" in case and not isinstance(case["skills"], list):
+            raise TeamError(f"Case {key} skills must be an array of canonical skill names")
+        try:
+            selected = _select_skills(case["title"], known, case.get("skills"), criteria)
+        except TeamError as exc:
+            raise TeamError(f"Case {key} skills: {exc}") from exc
+        source = "explicit" if "skills" in case else "auto"
+        misses = sorted(set(expected) - set(selected))
+        extras = sorted(set(selected) - set(expected))
+        results.append({"id": key, "stage": stage, "skill_source": source, "expected": expected,
+                        "selected": selected, "misses": misses, "false_positives": extras})
+        for counts in (summary, stages.setdefault(stage, empty.copy()), sources.setdefault(source, empty.copy())):
+            counts["total"] += 1
+            counts["matched"] += int(not misses and not extras)
+            counts["misses"] += len(misses)
+            counts["false_positives"] += len(extras)
+    return {"summary": summary, "by_stage": stages, "by_source": sources, "cases": results,
+            "ok": summary["matched"] == summary["total"]}
+
+
 def skill_guidance(names, *, repo=None, provider=None):
     if not names:
         return []
@@ -269,5 +323,10 @@ def skill_guidance(names, *, repo=None, provider=None):
             installed = checked_path(repo, f"{host_directory}/skills/{name}/SKILL.md")
             if installed.is_file():
                 path, root = installed, installed.parent
-        guidance.append({"name": name, "path": str(path), "root": str(root)})
+        try:
+            with path.open("rb") as source:
+                digest = file_digest(source, "sha256").hexdigest()
+        except OSError as exc:
+            raise TeamError(f"Could not hash skill entrypoint {path}: {exc}") from exc
+        guidance.append({"name": name, "path": str(path), "root": str(root), "sha256": digest})
     return guidance

@@ -1,0 +1,151 @@
+{
+  "split": "development",
+  "cases": [
+    {
+      "id": "en-competitors", "stage": "research",
+      "title": "Who are our direct competitors for same-day delivery in Madrid?",
+      "expected": ["market-research"]
+    },
+    {
+      "id": "ru-interviews", "stage": "research",
+      "title": "Разбери интервью с клиентами, которые отказались от подписки.",
+      "expected": ["product-discovery"]
+    },
+    {
+      "id": "ru-channels", "stage": "research",
+      "title": "Сравни каналы продаж по стоимости привлечения первой сотни клиентов.",
+      "expected": ["go-to-market"]
+    },
+    {
+      "id": "en-forecast", "stage": "research",
+      "title": "Forecast the P&L for the first year of the new store.",
+      "expected": ["financial-analysis"]
+    },
+    {
+      "id": "en-trading", "stage": "research",
+      "title": "Which fees are missing from the trading backtest?",
+      "expected": ["quant-trading"]
+    },
+    {
+      "id": "ru-search", "stage": "research",
+      "title": "Проведи воспроизводимый эксперимент по оценке поисковой выдачи.",
+      "expected": ["research-lab", "nlp-engineering"]
+    },
+    {
+      "id": "en-checkout", "stage": "design",
+      "title": "Sketch the mobile layout and touch targets for the checkout.",
+      "expected": ["design-quality"]
+    },
+    {
+      "id": "ru-services", "stage": "design",
+      "title": "Обнови диаграмму архитектуры после разделения сервиса заказов.",
+      "expected": ["architecture-docs"]
+    },
+    {
+      "id": "en-landing", "stage": "design",
+      "title": "Build a landing page for the existing invoicing product.",
+      "expected": ["frontend-engineering", "design-quality"]
+    },
+    {
+      "id": "ru-no-audit", "stage": "design",
+      "title": "Уточни текст ошибки. Не проводи аудит интерфейса.",
+      "expected": []
+    },
+    {
+      "id": "en-statement-widget", "stage": "implementation",
+      "title": "Build a dashboard widget for the monthly P&L.",
+      "expected": ["frontend-engineering"]
+    },
+    {
+      "id": "ru-site-service", "stage": "implementation",
+      "title": "Сделай бэкенд для сайта бронирования.",
+      "expected": ["backend-engineering"]
+    },
+    {
+      "id": "en-mobile", "stage": "implementation",
+      "title": "Support deep links in the React Native app.",
+      "expected": ["mobile-engineering"]
+    },
+    {
+      "id": "ru-vision", "stage": "implementation",
+      "title": "Добавь сегментацию изображений на этапе подготовки данных.",
+      "expected": ["computer-vision"]
+    },
+    {
+      "id": "en-inference", "stage": "implementation",
+      "title": "Improve inference throughput for variable-length requests.",
+      "expected": ["ml-systems"]
+    },
+    {
+      "id": "ru-platform", "stage": "implementation",
+      "title": "Автоматизируй откат релиза при сбое проверки готовности.",
+      "expected": ["platform-engineering"]
+    },
+    {
+      "id": "en-permissions", "stage": "review",
+      "title": "Run a security audit of the invitation flow.",
+      "expected": ["security-engineering"]
+    },
+    {
+      "id": "ru-bank", "stage": "review",
+      "title": "Сверь банковскую выписку с книгой продаж за июнь.",
+      "expected": ["management-accounting"]
+    },
+    {
+      "id": "en-technical-copy", "stage": "review",
+      "title": "Proofread the invoice copy without financial analysis or market research.",
+      "expected": []
+    },
+    {
+      "id": "ru-coordinator", "stage": "review",
+      "title": "$product-team, проверь опечатки в описании задачи.",
+      "expected": []
+    },
+    {
+      "id": "en-browser", "stage": "verification",
+      "title": "Verify checkout recovery in a real browser.",
+      "expected": ["project-verification"]
+    },
+    {
+      "id": "ru-browser-fallback", "stage": "verification",
+      "title": "Повтори ошибку при оплате.",
+      "acceptance": ["Проверь повторную оплату в браузере через Playwright."],
+      "expected": ["project-verification"]
+    },
+    {
+      "id": "en-skip", "stage": "verification",
+      "title": "Inspect the trace. Skip $market-research and use $project-verification.",
+      "expected": ["project-verification"]
+    },
+    {
+      "id": "ru-browser-disabled", "stage": "verification",
+      "title": "Сравни два журнала. Не проверяй оплату в браузере.",
+      "expected": []
+    },
+    {
+      "id": "en-checkout-repair", "stage": "repair",
+      "title": "Fix React checkout",
+      "acceptance": ["Use $project-verification instead of $market-research.", "Run an accessibility audit."],
+      "expected": ["frontend-engineering", "project-verification"]
+    },
+    {
+      "id": "ru-auth-repair", "stage": "repair",
+      "title": "Исправь бэкенд платежей.",
+      "acceptance": ["Используй $security-engineering, а не $design-quality."],
+      "expected": ["backend-engineering", "security-engineering"]
+    },
+    {
+      "id": "en-explicit-owner", "stage": "repair",
+      "title": "Repair the checkout UI after the API contract changed.",
+      "skills": ["frontend-engineering"],
+      "expected": ["frontend-engineering"]
+    },
+    {
+      "id": "ru-opt-out", "stage": "repair",
+      "title": "Исправь опечатку в инструкции по деплою.",
+      "acceptance": ["В тексте приведён пример $project-verification."],
+      "skills": [],
+      "expected": []
+    }
+  ]
+}

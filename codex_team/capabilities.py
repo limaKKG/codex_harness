@@ -1,3 +1,4 @@
+from hashlib import sha256
 from pathlib import Path
 import json
 import re
@@ -192,10 +193,59 @@ def add_parser(subs):
     parser = subs.add_parser("capabilities", help="List portable skills and their canonical resources")
     parser.add_argument("name", nargs="?", help="Inspect one canonical skill")
     parser.add_argument("--for", dest="brief", help="Preview automatic skill selection for a brief")
+    parser.add_argument("--evaluate", type=Path, metavar="FILE", help="Check offline skill routing against JSON cases")
     parser.add_argument("--json", action="store_true")
 
 
+def evaluate(path):
+    from .selection import evaluate_cases
+
+    def unique_fields(pairs):
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise TeamError("Skill evaluation JSON contains a repeated field")
+        return fields
+
+    try:
+        with path.open("rb") as source:
+            raw = source.read(1_000_001)
+        if len(raw) > 1_000_000:
+            raise TeamError("Skill evaluation file exceeds 1 MB")
+        spec = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_fields)
+    except (OSError, ValueError, RecursionError) as exc:
+        raise TeamError(f"Could not read skill evaluation {path}: {exc}") from exc
+    if (not isinstance(spec, dict) or set(spec) != {"split", "cases"}
+            or spec["split"] not in ("development", "held-out")):
+        raise TeamError("Skill evaluation needs cases and a split of development or held-out")
+    return {"split": spec["split"], "sha256": sha256(raw).hexdigest(), **evaluate_cases(spec["cases"])}
+
+
+def print_evaluation(report):
+    print(f"Skill routing ({report['split']})  SHA-256 {report['sha256']}")
+    rows = [(f"Stage {name}", counts) for name, counts in report["by_stage"].items()]
+    rows.extend((f"Source {name}", counts) for name, counts in report["by_source"].items())
+    rows.append(("All", report["summary"]))
+    width = max(len(label) for label, _ in rows)
+    print(f"{'Group':<{width}}  Exact matches  Misses  False positives")
+    for label, counts in rows:
+        matched = f"{counts['matched']}/{counts['total']}"
+        print(f"{label:<{width}}  {matched:>13}  {counts['misses']:>6}  {counts['false_positives']:>15}")
+    for case in report["cases"]:
+        if case["misses"] or case["false_positives"]:
+            print(f"{case['stage']}/{case['id']}  Missing {', '.join(case['misses']) or '-'}  "
+                  f"Unexpected {', '.join(case['false_positives']) or '-'}")
+
+
 def command(args):
+    if args.evaluate is not None:
+        if args.name is not None or args.brief is not None:
+            raise TeamError("Use --evaluate separately from a skill name and --for")
+        report = evaluate(args.evaluate)
+        if args.json:
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            print_evaluation(report)
+        return 0 if report["ok"] else 1
     skills = catalog()
     if args.name:
         skills = [skill for skill in skills if skill["name"] == args.name]

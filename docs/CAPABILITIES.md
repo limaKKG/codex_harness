@@ -31,10 +31,41 @@ Preview a brief with `./team capabilities --for "Close the June P&L" --json`. A 
 
 - Explicit `$skill-name` mentions in acceptance criteria also add methods when the title or task brief already matches. For example, “Fix React checkout” with “Use `$project-verification` instead of `$market-research`” selects `frontend-engineering` and `project-verification`. Free-text selection ignores unknown names and the coordinator invocation `$product-team`.
 - The English and Russian phrase rules recognize common exclusions but can misread complex wording. For ambiguous requests, set an explicit list such as `"skills": ["market-research", "product-discovery"]` on a native task. This list overrides both keyword matches and free-text mentions. Use `"skills": []` to opt out. Duplicate or unknown names in the array fail validation.
-- Inspect `board.<id>.skills`, `skill_source` and `skill_guidance`. Claim and submission expose selected entrypoint paths and resource roots. Native resolution prefers the installed host copy and falls back to bundled guidance. Names survive retry and repair. Project edits to installed content can affect subsequent reads. Pass the current guidance to workers and reviewers.
+- Inspect `board.<id>.skills`, `skill_source` and `skill_guidance`. Each guidance record gives the name, entrypoint path, resource root and `sha256` of the entrypoint's exact bytes at resolution time. Native resolution prefers the project's installed `SKILL.md` for the chosen host and falls back to the bundled entrypoint. The digest excludes references, scripts and other resources. Compare claim and submission digests when guidance may have changed. Pass the current guidance to workers and reviewers.
 - In the unattended controller the lead sees available methods and can include `$skill-name` in a task brief. Work and per-task review prompts receive bundled guidance. The unattended director receives read-only results at delivery. With `--quality max` the independent final audit also receives them. Its per-task review loop applies to writes. Explicit native plan arrays apply to the native workflow only.
 
 The dashboard reports assigned methods. Validate the output against the task criteria, since assignment alone cannot establish that an agent read a reference or ran a tool. See [research and accounting examples](PRODUCT-RESEARCH.md).
+
+## Check routing offline
+
+From a checkout or extracted archive, run the [English and Russian development cases](experiments/skills.json). An installed launcher can also read a case file by absolute path. The command needs no Git repository, model or network connection.
+
+```bash
+./team capabilities --evaluate docs/experiments/skills.json
+./team capabilities --evaluate docs/experiments/skills.json --json
+```
+
+The report groups exact matches by workflow stage and by selection source. The 28 examples include 26 automatic assignments and two native overrides. A case matches when the selected and expected skill sets are equal, regardless of order. Misses and false positives count individual missing and unexpected skills. A case can contribute both. The JSON report includes each case's expected and selected names and a SHA-256 digest of the input file. A mismatch returns exit code 1 with a report. Invalid files return a nonzero exit code and a diagnostic on stderr.
+
+To try a separate evaluation, save a UTF-8 JSON file in this format.
+
+```json
+{
+  "split": "development",
+  "cases": [
+    {
+      "id": "checkout-retry", "stage": "repair",
+      "title": "Fix React checkout",
+      "acceptance": ["Use $project-verification instead of $market-research."],
+      "expected": ["frontend-engineering", "project-verification"]
+    }
+  ]
+}
+```
+
+Use 1–1,000 cases in a file of at most 1,000,000 bytes. Each unique `id` and each `stage` starts with a lowercase ASCII letter and allows lowercase letters, digits, hyphens and underscores up to 40 characters. A stage labels the group only. Supply a nonempty `title` for the task title or task brief, an optional `acceptance` array of nonempty strings, and an `expected` array of distinct catalog names. Use `"expected": []` for a negative case. Optional `skills` follows the native override rules above, including `[]`.
+
+This evaluates the shared task selector before any single-task inheritance from the overall brief. To estimate generalization, freeze a separate `"split": "held-out"` file before tuning, keep it outside the development set and record its digest. The split is the author's declaration. The bundled examples protect known behavior. To assess actual skill use and quality, run workers on unseen tasks and independently check the resulting artifacts.
 
 ## Coverage and default roles
 
