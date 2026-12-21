@@ -4,6 +4,10 @@ A role owns a remit; a skill supplies the domain method. Keep the existing nativ
 
 Load only the relevant entrypoints, then their conditional references. In an installed project use `.agents/skills/NAME/SKILL.md` for Codex or `.claude/skills/NAME/SKILL.md` for Claude; in a source checkout use `skills/NAME/SKILL.md`. Canonical entrypoints in `codex_team/resources` use a split storage layout; the CLI's `files` entries resolve their actual source locations. Respect a manually edited project skill when it differs from the bundled copy.
 
+Check each stage against its observable outcome. For example, a backend task that must enforce access rights can name `$security-engineering` in its acceptance criteria. The selector adds explicitly requested methods alongside title matches. It infers methods from other acceptance keywords only when the title has no matches. Use the native `skills` array for a deliberate override. A selected skill does not require a separate worker.
+
+For a proposed routing change, use `team capabilities --evaluate /absolute/path/to/cases.json --json`. Freeze realistic titles, acceptance items, stage names and expected skill sets first. Review both missing and unexpected methods, including unrelated requests. A mismatch returns exit code 1 with a report. Separately verify what the assigned worker produced.
+
 | Task decision | Skills to consider | Default native remit |
 | --- | --- | --- |
 | Interface hierarchy, layout, interaction and visual acceptance | design-quality | designer, reviewer |

@@ -1,7 +1,10 @@
 """Native ledger intervals, measured only through the last recorded event."""
 
 from collections import Counter
+from graphlib import TopologicalSorter
 from math import isfinite
+
+from .scheduler import held_resources
 
 
 def native_metrics(state):
@@ -113,6 +116,33 @@ def _transition(states, rows, event, gaps):
         states[key] = "conflict" if kind == "native_conflict" else "integrated"
 
 
+def _longest_chain(tasks, events):
+    """Sum first-claim to integration intervals along completed dependency paths."""
+    starts, durations = {}, {}
+    for event in events:
+        key = event["data"].get("task")
+        if event["kind"] == "native_claimed":
+            starts.setdefault(key, event["time"])
+        elif event["kind"] == "native_integrated" and key in starts:
+            durations[key] = event["time"] - starts[key]
+    if not durations:
+        return None
+    graph = {key: task["depends_on"] for key, task in tasks.items()}
+    weights, previous = {}, {}
+    for key in TopologicalSorter(graph).static_order():
+        if key in durations:
+            if not all(dep in weights for dep in graph[key]):
+                return None
+            previous[key] = max(graph[key], key=weights.get, default=None)
+            weights[key] = durations[key] + weights.get(previous[key], 0)
+    end = max(weights, key=weights.get)
+    path, key = [], end
+    while key is not None:
+        path.append(key)
+        key = previous[key]
+    return {"tasks": path[::-1], "claim_to_integration_seconds": round(weights[end], 6)}
+
+
 def replay(tasks, events, parallel):
     """Reconstruct dependency readiness using the append order of the saved plan."""
     gaps = set()
@@ -136,8 +166,10 @@ def replay(tasks, events, parallel):
     seconds = dict.fromkeys(("at_capacity", "dependency_ready_at_capacity", "dependency_ready_with_open_slots",
                              "pending_verdict", "pending_integration"), 0.0 if timed else None)
     seconds["review_started"] = None
+    availability = dict.fromkeys(("resource_blocked_seconds", "eligible_at_capacity_seconds",
+                                  "eligible_with_open_slots_seconds"), 0.0 if timed else None)
     states = {}
-    ready = set()
+    eligible = set()
     occupied = peak = peak_ready = 0
     for i in range(begin, len(events)):
         event = events[i]
@@ -149,25 +181,34 @@ def replay(tasks, events, parallel):
             for key in list(tasks)[:count]:
                 states.setdefault(key, "queued")
         elif "task" in event["data"]:
-            if event["kind"] == "native_claimed" and (event["data"]["task"] not in ready or occupied >= parallel):
+            if event["kind"] == "native_claimed" and (event["data"]["task"] not in eligible or occupied >= parallel):
                 gaps.add("claim_without_availability")
             _transition(states, rows, event, gaps)
 
         occupied = sum(status in {"claimed", "revise"} for status in states.values())
         ready = {key for key, status in states.items() if status == "queued"
                  and all(states.get(dep) == "integrated" for dep in tasks[key]["depends_on"])}
+        held = held_resources(tasks, states=states)
+        eligible = {key for key in ready if held.keys().isdisjoint(tasks[key].get("resources", ()))}
         peak = max(peak, occupied)
         if occupied >= parallel:
             peak_ready = max(peak_ready, len(ready))
         if timed and i + 1 < len(events):
-            _observe(rows, states, ready, occupied >= parallel, seconds, times[i + 1] - times[i])
+            elapsed = times[i + 1] - times[i]
+            _observe(rows, states, ready, occupied >= parallel, seconds, elapsed)
+            if eligible:
+                field = "eligible_at_capacity_seconds" if occupied >= parallel else "eligible_with_open_slots_seconds"
+                _add(availability, field, elapsed)
+            if ready - eligible:
+                _add(availability, "resource_blocked_seconds", elapsed)
     if states != {key: task["status"] for key, task in tasks.items()}:
         gaps.add("board_mismatch")
     counts = Counter(event["kind"] for event in events)
     return {
         "window": "first_to_last_event", "elapsed_seconds": round(times[-1] - times[0], 6) if timed else None,
         "parallel": parallel, "peak_occupied": peak, "peak_dependency_ready_at_capacity": peak_ready,
-        "seconds": seconds,
+        "seconds": seconds, "availability": availability,
+        "longest_integrated_chain": _longest_chain(tasks, events) if not gaps else None,
         "counts": {"extensions": sum(e["kind"] == "native_planned" and e["data"].get("extended", False)
                                      for e in events),
                    "retries": counts["native_retried"], "repairs": counts["native_repair_planned"],

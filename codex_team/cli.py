@@ -73,6 +73,8 @@ def event_line(event):
     if kind == "turn_start":
         effort = f"/{data['effort']}" if data.get("effort") else ""
         return f"Agent  {actor}  {data['model']}{effort}"
+    if kind == "writer_overlap":
+        return "Warning  " + data["message"]
     if kind == "model_rerouted":
         return f"Model rerouted  {actor}  {data['from_model']} → {data['to_model']}"
     if kind in {"task_integrated", "revision_requested", "merge_conflict", "task_failed"}:
