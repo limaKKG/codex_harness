@@ -1,5 +1,6 @@
 import asyncio
 import contextlib
+from graphlib import TopologicalSorter
 from hashlib import sha256
 import json
 import os
@@ -562,11 +563,13 @@ class Runner:
         if result["status"] == "blocked":
             raise TeamError(f"{task_id} is blocked: {result['summary'][:600]}")
 
-    async def integrate(self, task, packet, suffix="reconcile", *, attempt=0):
+    async def integrate(self, task, packet, suffix="reconcile", *, attempt=0, intent_key=None):
         prior = packet
         for retry in range(3):
             async with self.integration_lock:
                 commit = packet["commit"]
+                if intent_key and commit:
+                    self.state.set(intent_key, packet)
                 if not commit or self.trees.integrate(commit):
                     self.state.event("task_integrated", task["id"], commit=commit,
                                      head=head(self.trees.integration))
@@ -820,48 +823,71 @@ class Runner:
                 tier="deep" if self.quality == "max" else None, validator=validate, attempt=attempt,
             )
             selected = {item["task"]: item["instruction"] for item in result["targets"]}
-        tasks = {
-            key: {**task, "depends_on": [dep for dep in task["depends_on"] if dep in selected]}
-            for key, task in writers.items() if key in selected
-        }
-        self.state.event("repair_dispatched", head=rejected, targets=list(tasks))
+        self.state.event("repair_dispatched", head=rejected, targets=[key for key in writers if key in selected])
 
-        async def repair(task):
-            key = f"repair/{rejected}/{task['id']}"
-            if saved := self.state.get(key):
-                return saved
-            packet = await self.candidate(task, head(self.trees.integration), f"fix-{rejected[:12]}", {
-                "failures": feedback, "repair_instruction": selected[task["id"]], "rejected_commit": rejected,
+        def publish(key, packet):
+            receipt = f"repair/{rejected}/{key}"
+            with self.state.db:
+                self.state._set("data", receipt, packet)
+                self.state._set("data", f"done/{key}", packet)
+                self.state._set("data", receipt + "/intent", None)
+
+        pending = set()
+        for key in selected:
+            receipt = f"repair/{rejected}/{key}"
+            if saved := self.state.get(receipt):
+                self.state.set(f"done/{key}", saved)
+                continue
+            # A crash can land after cherry-pick but before publication. Recover before refreshing reads.
+            if intent := self.state.get(receipt + "/intent"):
+                marker = f"(cherry picked from commit {intent['commit']})"
+                if marker in git_text(self.trees.integration, "log", "--format=%B", f"{rejected}..HEAD").splitlines():
+                    publish(key, intent)
+                    continue
+            pending.add(key)
+
+        # Project the original DAG through untouched writers without changing task handoffs.
+        graph = {key: task["depends_on"] for key, task in self.tasks.items()}
+        ancestors = {}
+        for key in TopologicalSorter(graph).static_order():
+            ancestors[key] = set(graph[key]).union(*(ancestors[dep] for dep in graph[key]))
+        reads = {key for key, task in self.tasks.items()
+                 if task["mode"] == "read" and selected.keys() & ancestors[key]}
+
+        async def repair(entry):
+            key = entry["id"]
+            task = self.tasks[key]
+            commit = head(self.trees.integration)
+            # A paused candidate may have been prepared with superseded dependency evidence.
+            inputs = [(dep, self.state.get(f"done/{dep}")) for dep in sorted(ancestors[key])]
+            suffix = "-" + sha256(encode(inputs).encode()).hexdigest()[:12] if inputs else ""
+            if task["mode"] == "read":
+                packet = await self.candidate(task, commit, f"read-{commit[:12]}{suffix}", {
+                    "recheck_after_repair": rejected,
+                }, attempt=attempt)
+                self.state.set(f"done/{key}", packet)
+                return packet
+
+            version = rejected[:12] + suffix
+            packet = await self.candidate(task, commit, f"fix-{version}", {
+                "failures": feedback, "repair_instruction": selected[key], "rejected_commit": rejected,
             }, attempt=attempt)
-            packet = await self.integrate(task, packet, f"fix-reconcile-{rejected[:12]}", attempt=attempt)
-            self.state.set(key, packet)
+            packet = await self.integrate(task, packet, f"fix-reconcile-{version}", attempt=attempt,
+                                          intent_key=f"repair/{rejected}/{key}/intent")
+            publish(key, packet)
             return packet
 
-        outcomes = await run_graph(tasks, (), self.options["parallel"], repair)
-        require_ready(list(outcomes.values()))
+        async def run(keys):
+            tasks = {key: {"id": key, "depends_on": ancestors[key] & keys} for key in graph if key in keys}
+            outcomes = await run_graph(tasks, (), self.options["parallel"], repair)
+            require_ready(list(outcomes.values()))
+
+        prerequisites = set().union(*(ancestors[key] for key in pending))
+        await run(pending | (reads & prerequisites))
         current = git_text(self.trees.integration, "rev-parse", "HEAD^{tree}")
         if current == git_text(self.trees.integration, "rev-parse", f"{rejected}^{{tree}}"):
             raise TeamError("The repair did not change the rejected tree. See verification findings and logs.")
-        await self.refresh_reads(tasks, rejected, attempt=attempt)
-
-    async def refresh_reads(self, repaired, rejected, *, attempt=0):
-        affected = set(repaired)
-        while downstream := {key for key, task in self.tasks.items()
-                             if key not in affected and affected.intersection(task["depends_on"])}:
-            affected.update(downstream)
-        commit = head(self.trees.integration)
-        reads = {key: task for key, task in self.tasks.items() if key in affected and task["mode"] == "read"}
-        tasks = {key: {**task, "depends_on": [dep for dep in task["depends_on"] if dep in reads]}
-                 for key, task in reads.items()}
-
-        async def refresh(task):
-            result = await self.candidate(task, commit, f"read-{commit[:12]}", {
-                "recheck_after_repair": rejected,
-            }, attempt=attempt)
-            self.state.set(f"done/{task['id']}", result)
-
-        outcomes = await run_graph(tasks, (), self.options["parallel"], refresh)
-        require_ready(list(outcomes.values()))
+        await run(reads)
 
     async def deliver(self):
         await self.plan()
