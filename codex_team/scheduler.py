@@ -1,5 +1,38 @@
 import asyncio
+from graphlib import TopologicalSorter
 from itertools import islice
+
+
+def native_open_slots(tasks, parallel):
+    occupied = sum(task["status"] in {"claimed", "revise"} for task in tasks.values())
+    return max(0, parallel - occupied)
+
+
+def native_dispatch(tasks, ready, parallel, host_slots=None):
+    """Prefer the longest remaining chains, preserving plan order on ties."""
+    slots = native_open_slots(tasks, parallel)
+    limit = slots if host_slots is None else min(slots, host_slots)
+    graph = {key: task["depends_on"] for key, task in tasks.items()}
+    order = list(TopologicalSorter(graph).static_order())
+
+    # A branch waiting on a conflict cannot advance until the coordinator retries it.
+    blocked = set()
+    for key in order:
+        if tasks[key]["status"] == "conflict" or blocked.intersection(graph[key]):
+            blocked.add(key)
+    depth = dict.fromkeys(tasks, 0)
+    for key in reversed(order):
+        if key not in blocked and tasks[key]["status"] == "queued":
+            for dep in graph[key]:
+                depth[dep] = max(depth[dep], depth[key] + 1)
+
+    return {
+        "open_slots": slots,
+        "host_slots": host_slots,
+        "recommend": sorted(ready, key=depth.__getitem__, reverse=True)[:limit],
+        "review": [key for key, task in tasks.items() if task["status"] == "submitted"],
+        "integrate": [key for key, task in tasks.items() if task["status"] == "reviewed"],
+    }
 
 
 async def run_graph(tasks, completed, parallel, run_task):

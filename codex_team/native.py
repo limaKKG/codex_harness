@@ -1,3 +1,4 @@
+from argparse import ArgumentTypeError
 from hashlib import sha256
 from pathlib import Path
 import json
@@ -12,6 +13,7 @@ from .contracts import assert_acyclic, validate_path
 from .git import Worktrees, dirty_paths, git_text, head, safe_scope
 from .guide import instructions, root_guide, scoped_guides
 from .routing import COMPLEXITIES, PURPOSES, adaptive_tier, infer_purpose
+from .scheduler import native_dispatch, native_open_slots
 from .selection import select_skills, skill_guidance
 from .settings import SLUG, load_settings
 from .state import State, encode, new_id, state_root
@@ -62,6 +64,15 @@ def add_parser(subs):
     show.add_argument("run_id")
     for action in (plan, show):
         action.add_argument("--compact", action="store_true", help="Only show dispatch status, routes and steering")
+        action.add_argument("--host-slots", type=nonnegative_int, metavar="N",
+                            help="Free host slots right now. Limits recommendations for this response only.")
+
+
+def nonnegative_int(value):
+    count = int(value)
+    if count < 0:
+        raise ArgumentTypeError("must be a nonnegative integer")
+    return count
 
 
 def add_reported_route_options(parser):
@@ -228,13 +239,14 @@ def context(state, repo, task):
             "scoped_guides": nested, "instructions": instructions(state.get("project_guide"), nested)}
 
 
-def board(state):
+def board(state, host_slots=None):
     tasks = state.get("native_tasks", {})
+    parallel = state.get("settings")["run"]["parallel"]
     ready = [key for key, task in tasks.items() if task["status"] == "queued"
              and all(tasks[dep]["status"] == "integrated" for dep in task["depends_on"])]
     return {**state.summary(), "kind": "native", "provider": state.get("provider"),
             "brief": state.get("request", {}).get("brief"), "ready": ready,
-            "parallel": state.get("settings")["run"]["parallel"], "board": tasks,
+            "parallel": parallel, "board": tasks, "dispatch": native_dispatch(tasks, ready, parallel, host_slots),
             "checks": state.get("native_checks"), "project_guide": state.get("project_guide"),
             "suggested_skills": state.get("suggested_skills", []),
             "source_packets": state.get("source_packets", []),
@@ -245,7 +257,7 @@ def dispatch_summary(result):
     def select(data, fields):
         return {key: data[key] for key in fields if key in data}
 
-    summary = select(result, ("id", "kind", "provider", "status", "phase", "head", "parallel", "ready",
+    summary = select(result, ("id", "kind", "provider", "status", "phase", "head", "parallel", "ready", "dispatch",
                               "pending", "inputs", "notes", "audit_route", "native_audit"))
     if "audit_route" not in result and "codex_routes" in result:
         summary["codex_routes"] = result["codex_routes"]
@@ -304,7 +316,7 @@ def claim(args, state, repo, trees, tasks):
         raise TeamError("Task is already assigned. Resume its owner or use work retry after stopping it.")
     if any(tasks[dep]["status"] != "integrated" for dep in task["depends_on"]):
         raise TeamError("Task dependencies must be integrated before claim")
-    if sum(item["status"] in {"claimed", "revise"} for item in tasks.values()) >= state.get("settings")["run"]["parallel"]:
+    if not native_open_slots(tasks, state.get("settings")["run"]["parallel"]):
         raise TeamError("The configured native task concurrency limit is occupied")
     reported = reported_route(args)
     base = clean_head(trees)
@@ -626,7 +638,7 @@ def command(args, repo):
             if state.get("kind") != "native":
                 raise TeamError("This run uses the app-server lifecycle. Choose a native work run.")
             if args.work_command == "show":
-                result = board(state)
+                result = board(state, args.host_slots)
             else:
                 with state.lock():
                     if state.get("status") == "complete":
@@ -664,7 +676,7 @@ def command(args, repo):
                         state.set("native_checks", None)
                         state.set("active_streams", sorted({task["role"] for task in tasks.values()}))
                         state.event("native_planned", tasks=len(tasks), extended=args.extend)
-                        result = board(state)
+                        result = board(state, args.host_slots)
                     elif args.work_command == "claim":
                         result = claim(args, state, repo, trees, tasks)
                     elif args.work_command == "submit":
