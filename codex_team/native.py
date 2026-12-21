@@ -12,9 +12,10 @@ from . import TeamError
 from .contracts import assert_acyclic, validate_path
 from .git import Worktrees, dirty_paths, git_text, head, safe_scope
 from .guide import instructions, root_guide, scoped_guides
+from .handoffs import collect_artifacts, dependency_handoffs
 from .metrics import native_metrics
 from .routing import COMPLEXITIES, PURPOSES, adaptive_tier, infer_purpose
-from .scheduler import native_dispatch, native_open_slots
+from .scheduler import held_resources, native_dispatch, native_open_slots
 from .selection import select_skills, skill_guidance
 from .settings import SLUG, load_settings
 from .state import State, encode, new_id, state_root
@@ -41,9 +42,13 @@ def add_parser(subs):
             action.add_argument("--submission", required=True)
         if name == "submit":
             action.add_argument("--summary", required=True)
+            action.add_argument("--artifact", action="append", default=[], metavar="PATH",
+                                help="Hand off a regular file from this Git revision. Repeat for multiple files.")
         elif name == "review":
             action.add_argument("--verdict", choices=("pass", "revise"), required=True)
             action.add_argument("--evidence", required=True)
+            action.add_argument("--criterion", nargs=2, action="append", default=[], metavar=("N", "EVIDENCE"),
+                                help="Link an observation to acceptance item N (1-based). Repeat per item.")
         elif name == "repair":
             action.add_argument("--reason", required=True)
     integrate = modes.add_parser("integrate")
@@ -70,6 +75,8 @@ def add_parser(subs):
         action.add_argument("--compact", action="store_true", help="Only show dispatch status, routes and steering")
         action.add_argument("--host-slots", type=nonnegative_int, metavar="N",
                             help="Free host slots right now. Limits recommendations for this response only.")
+        action.add_argument("--reserve-review", type=nonnegative_int, default=0, metavar="N",
+                            help="Leave up to N free host slots for submissions awaiting a reviewer.")
 
 
 def nonnegative_int(value):
@@ -157,7 +164,9 @@ def validated_plan(value, limit, *, adaptive=False):
         raise TeamError(f"Plan must contain 1–{limit} tasks")
     tasks = {}
     keys = {"id", "role", "title", "mode", "paths", "depends_on", "acceptance"}
-    optional = {"skills", "purpose", "complexity"} if adaptive else {"skills"}
+    optional = {"skills", "resources", "evidence_mode"}
+    if adaptive:
+        optional.update({"purpose", "complexity"})
     for task in value["tasks"]:
         if not isinstance(task, dict) or set(task) - optional != keys:
             raise TeamError("Each task needs id, role, title, mode, paths, depends_on and acceptance")
@@ -173,14 +182,18 @@ def validated_plan(value, limit, *, adaptive=False):
         bounded(task["title"], "Task title", 600)
         if not isinstance(task["mode"], str) or task["mode"] not in {"read", "write"}:
             raise TeamError(f"Task {name} mode must be read or write")
-        for field in ("paths", "depends_on", "acceptance"):
-            items = task[field]
+        if task.get("evidence_mode", "summary") not in ("summary", "criteria"):
+            raise TeamError(f"Task {name} evidence_mode must be summary or criteria")
+        for field in ("paths", "depends_on", "acceptance", "resources"):
+            items = task.get(field, [])
             if not isinstance(items, list) or any(not isinstance(item, str) for item in items):
                 raise TeamError(f"Task {name} {field} must be a string array")
             if len(items) > 64 or len(items) != len(set(items)):
                 raise TeamError(f"Task {name} {field} must have at most 64 distinct entries")
         if not task["acceptance"] or (task["mode"] == "write" and not task["paths"]):
             raise TeamError(f"Task {name} needs acceptance criteria and owned paths for writes")
+        if any(not SLUG.fullmatch(resource) for resource in task.get("resources", [])):
+            raise TeamError(f"Task {name} resources must be lowercase slugs")
         for criterion in task["acceptance"]:
             bounded(criterion, "Acceptance criterion", 2000)
         for path in task["paths"]:
@@ -233,22 +246,23 @@ def clean_head(trees):
     return head(trees.integration)
 
 
-def context(state, repo, task):
+def context(state, repo, task, handoffs):
     nested = scoped_guides(repo, task["base"], task["paths"])
-    return {"cwd": task["cwd"], "base": task["base"], "task": task,
+    return {"cwd": task["cwd"], "base": task["base"], "task": task, "dependency_handoffs": handoffs,
             "skill_guidance": task.get("skill_guidance", []),
             "native_agent_id": task["agent"], "project_guide": state.get("project_guide"),
             "scoped_guides": nested, "instructions": instructions(state.get("project_guide"), nested)}
 
 
-def board(state, host_slots=None):
+def board(state, host_slots=None, reserve_review=0):
     tasks = state.get("native_tasks", {})
     parallel = state.get("settings")["run"]["parallel"]
     ready = [key for key, task in tasks.items() if task["status"] == "queued"
              and all(tasks[dep]["status"] == "integrated" for dep in task["depends_on"])]
     return {**state.summary(), "kind": "native", "provider": state.get("provider"),
             "brief": state.get("request", {}).get("brief"), "ready": ready,
-            "parallel": parallel, "board": tasks, "dispatch": native_dispatch(tasks, ready, parallel, host_slots),
+            "parallel": parallel, "board": tasks,
+            "dispatch": native_dispatch(tasks, ready, parallel, host_slots, reserve_review),
             "checks": state.get("native_checks"), "project_guide": state.get("project_guide"),
             "suggested_skills": state.get("suggested_skills", []),
             "source_packets": state.get("source_packets", []),
@@ -267,10 +281,12 @@ def dispatch_summary(result):
         summary["checks"] = select(result["checks"], ("head", "passed"))
     tasks = {}
     for key, task in result["board"].items():
-        tasks[key] = select(task, ("role", "title", "mode", "status", "depends_on", "skills", "agent", "purpose",
+        tasks[key] = select(task, ("role", "title", "mode", "status", "depends_on", "resources", "evidence_mode",
+                                   "skills", "agent", "purpose",
                                    "complexity", "model_plan", "claimed_route", "model", "effort", "attempt", "revision"))
         if task.get("review"):
-            tasks[key]["review"] = select(task["review"], ("agent", "verdict", "planned", "model", "effort"))
+            tasks[key]["review"] = select(task["review"], ("agent", "verdict", "planned", "model", "effort",
+                                                          "unmapped_criteria"))
         if task.get("review_start"):
             tasks[key]["review_start"] = select(task["review_start"], ("agent", "revision"))
     return {**summary, "compact": True, "board": tasks}
@@ -302,10 +318,19 @@ def start(args, repo):
             return board(state)
 
 
+def resolved_guidance(state, repo, task):
+    guidance = skill_guidance(task.get("skills", []), repo=repo, provider=state.get("provider"))
+    for entry in guidance:
+        pinned = task.get("claimed_skill_digests", {}).get(entry["name"])
+        if pinned and pinned != entry.get("sha256"):
+            entry.update(changed_since_claim=True, claim_sha256=pinned)
+    return guidance
+
+
 def claim(args, state, repo, trees, tasks):
     task = task_for(tasks, args.task)
     actor = bounded(args.agent, "Native agent ID", 200)
-    task["skill_guidance"] = skill_guidance(task.get("skills", []), repo=repo, provider=state.get("provider"))
+    task["skill_guidance"] = resolved_guidance(state, repo, task)
     if task["status"] in {"claimed", "revise"} and task.get("agent") == actor:
         reported = reported_route(args)
         if any(task.get(field) not in (None, value) for field, value in reported.items()):
@@ -315,15 +340,23 @@ def claim(args, state, repo, trees, tasks):
             task.update(updates)
             save_tasks(state, tasks)
             state.event("native_claim_reported", actor, task=args.task, **updates)
-        return context(state, repo, task)
+        handoffs = dependency_handoffs(repo, task["base"], tasks, task["depends_on"])
+        return context(state, repo, task, handoffs)
     if task["status"] != "queued":
         raise TeamError("Task is already assigned. Resume its owner or use work retry after stopping it.")
     if any(tasks[dep]["status"] != "integrated" for dep in task["depends_on"]):
         raise TeamError("Task dependencies must be integrated before claim")
+    owners = held_resources(tasks)
+    for name in task.get("resources", []):
+        if name in owners:
+            raise TeamError(f"Resource {name} is reserved by {owners[name]} until integration or retry")
     if not native_open_slots(tasks, state.get("settings")["run"]["parallel"]):
         raise TeamError("The configured native task concurrency limit is occupied")
     reported = reported_route(args)
     base = clean_head(trees)
+    handoffs = dependency_handoffs(repo, base, tasks, task["depends_on"])
+    if task["skill_guidance"]:
+        task["claimed_skill_digests"] = {item["name"]: item["sha256"] for item in task["skill_guidance"]}
     suffix = f"native-{task['attempt']}"
     cwd = trees.worker(args.task, base, suffix) if task["mode"] == "write" else trees.snapshot(base, f"{args.task}-{suffix}")
     safe_scope(cwd, task["paths"])
@@ -338,14 +371,14 @@ def claim(args, state, repo, trees, tasks):
     state.event("native_claimed", actor, task=args.task, skills=task.get("skills", []), model=task.get("model"),
                 effort=task.get("effort"), head=base, mode=task["mode"],
                 **({"planned": task["model_plan"]["work"]} if "model_plan" in task else {}))
-    return context(state, repo, task)
+    return context(state, repo, task, handoffs)
 
 
 def submit(args, state, repo, trees, tasks):
     task = task_for(tasks, args.task)
     if task.get("agent") != args.agent or task["status"] not in {"claimed", "revise", "submitted", "reviewed"}:
         raise TeamError("Only this task's current native owner can submit its work")
-    task["skill_guidance"] = skill_guidance(task.get("skills", []), repo=repo, provider=state.get("provider"))
+    task["skill_guidance"] = resolved_guidance(state, repo, task)
     summary = bounded(args.summary, "Submission evidence summary", 10000)
     cwd = Path(task["cwd"])
     if task["mode"] == "write":
@@ -354,28 +387,46 @@ def submit(args, state, repo, trees, tasks):
         if head(cwd) != task["base"] or dirty_paths(cwd):
             raise TeamError("Read task changed its snapshot")
         candidate = task["base"]
+    artifacts = collect_artifacts(repo, candidate, args.artifact)
     previous = task.get("submission")
     planned = {"model_plan": task["model_plan"]} if "model_plan" in task else {}
     if (previous and git_text(cwd, "rev-parse", previous["candidate_commit"] + "^{tree}")
             == git_text(cwd, "rev-parse", candidate + "^{tree}") and previous["summary"] == summary
-            and task["status"] in {"submitted", "reviewed"}):
+            and previous.get("artifacts", []) == artifacts and task["status"] in {"submitted", "reviewed"}):
         return {"task": args.task, "submission": previous["token"],
                 "skill_guidance": task["skill_guidance"], **planned, **previous}
     if task["revision"] >= state.get("settings")["run"]["max_revisions"] + 1:
         raise TeamError("The task submission revision allowance is exhausted")
     revision = task["revision"] + 1
-    token = fingerprint([state.run_id, args.task, revision, candidate, summary])
+    payload = [state.run_id, args.task, revision, candidate, summary]
+    if artifacts:
+        payload.append(artifacts)
+    token = fingerprint(payload)
     review_cwd = trees.snapshot(candidate, f"native-review-{args.task}-{revision}")
     task.update(status="submitted", revision=revision,
                 submission={"token": token, "candidate_commit": candidate, "revision": revision,
-                            "summary": summary, "author": args.agent, "review_cwd": str(review_cwd)})
+                            "summary": summary, "author": args.agent, "review_cwd": str(review_cwd),
+                            "artifacts": artifacts})
     task.pop("review", None)
     task.pop("review_start", None)
     save_tasks(state, tasks)
     state.event("native_submitted", args.agent, task=args.task, head=candidate, revision=revision)
     return {"task": args.task, **planned, "skill_guidance": task.get("skill_guidance", []),
             "submission": token, "candidate_commit": candidate,
-            "revision": revision, "review_cwd": str(review_cwd), "summary": summary}
+            "revision": revision, "review_cwd": str(review_cwd), "summary": summary, "artifacts": artifacts}
+
+
+def criterion_evidence(task, args):
+    numbers = [str(n) for n in range(1, len(task["acceptance"]) + 1)]
+    observations = {}
+    for number, text in args.criterion:
+        if number not in numbers or number in observations:
+            raise TeamError(f"Use distinct --criterion numbers between 1 and {len(numbers)}")
+        observations[number] = bounded(text, "Criterion evidence", 2000)
+    missing = [n for n in numbers if n not in observations]
+    if args.verdict == "pass" and task.get("evidence_mode") == "criteria" and missing:
+        raise TeamError("Pass requires --criterion evidence for acceptance items " + ", ".join(missing))
+    return {"criterion_evidence": observations, "unmapped_criteria": missing}
 
 
 def review(args, state, trees, tasks):
@@ -397,12 +448,13 @@ def review(args, state, trees, tasks):
             state.event("native_review_started", actor, task=args.task, revision=task["revision"])
         return {"task": args.task, "status": task["status"], **marker}
     evidence = bounded(args.evidence, "Review evidence", 10000)
+    coverage = criterion_evidence(task, args)
     reported = reported_route(args)
     snapshot = trees.snapshot(supplied["candidate_commit"], f"native-review-{args.task}-{task['revision']}")
     candidate = head(snapshot)
     planned = {"planned": task["model_plan"]["review"]} if "model_plan" in task else {}
     task["review"] = {"agent": actor, "verdict": args.verdict, "evidence": evidence,
-                      "submission": supplied["token"], "head": candidate, **planned, **reported}
+                      "submission": supplied["token"], "head": candidate, **coverage, **planned, **reported}
     task.pop("review_start", None)
     task["status"] = "reviewed" if args.verdict == "pass" else "revise"
     if task["status"] == "revise" and "model_plan" in task:
@@ -449,7 +501,8 @@ def retry(args, state, tasks):
     if task["attempt"] >= state.get("settings")["run"]["max_revisions"]:
         raise TeamError("The task retry allowance is exhausted")
     kept = {key: task[key] for key in ("id", "role", "title", "mode", "paths", "depends_on", "acceptance",
-                                       "revision", "skills", "skill_source", "skill_guidance") if key in task}
+                                       "resources", "evidence_mode", "revision", "skills", "skill_source",
+                                       "skill_guidance") if key in task}
     kept.update(status="queued", attempt=task["attempt"] + 1)
     if "model_plan" in task:
         kept.update({k: task[k] for k in ("purpose", "complexity", "repair_origin") if k in task})
@@ -483,7 +536,7 @@ def repair(args, state, trees, tasks):
     if name in tasks:
         raise TeamError(f"Repair task ID already exists: {name}")
     task = {key: source[key] for key in ("role", "mode", "paths", "acceptance", "skills", "skill_source",
-                                         "skill_guidance") if key in source}
+                                         "resources", "evidence_mode", "skill_guidance") if key in source}
     task.update(id=name, title=f"Repair {source['id']}: {reason[:500]}", depends_on=[source["id"]],
                 status="queued", attempt=0, revision=0, repair_reason=reason)
     if "model_plan" in source:
@@ -631,10 +684,15 @@ def finish(args, state, repo, trees, tasks):
     lines = ["# Native team delivery", "", state.get("request")["brief"], "", f"Commit {candidate}", "", evidence]
     for key, task in tasks.items():
         lines.extend(["", f"## {key}", "", task["submission"]["summary"], "", task["review"]["evidence"]])
+        linked = task["review"].get("criterion_evidence", {})
+        for number, criterion in enumerate(task["acceptance"], 1):
+            observation = linked.get(str(number), "No separate observation recorded")
+            lines.extend(["", f"{number}. {criterion}", f"   {observation}"])
     report.write_text("\n".join(lines) + "\n", encoding="utf-8")
     state.set("head", candidate)
     state.set("result", {"summary": evidence, "evidence": [receipt["log"] for receipt in proof["receipts"]], "remaining": []})
-    state.set("verification", {"head": candidate, "lanes": [], "configured_checks": proof["receipts"],
+    state.set("verification", {"head": candidate, "report": str(report), "lanes": [],
+                               "configured_checks": proof["receipts"],
                                "audit": {"agent": actor, "verdict": "pass", "evidence": evidence, **reported}})
     state.set("report", str(report))
     paths = git_text(trees.integration, "diff", "--name-only", trees.base, candidate).splitlines()
@@ -647,6 +705,8 @@ def finish(args, state, repo, trees, tasks):
 
 
 def command(args, repo):
+    if getattr(args, "reserve_review", 0) and args.host_slots is None:
+        raise TeamError("--reserve-review requires --host-slots with current free host capacity")
     if args.work_command == "start":
         result = start(args, repo)
     else:
@@ -654,7 +714,7 @@ def command(args, repo):
             if state.get("kind") != "native":
                 raise TeamError("This run uses the app-server lifecycle. Choose a native work run.")
             if args.work_command == "show":
-                result = board(state, args.host_slots)
+                result = board(state, args.host_slots, args.reserve_review)
             elif args.work_command == "metrics":
                 result = native_metrics(state)
             else:
@@ -694,7 +754,7 @@ def command(args, repo):
                         state.set("native_checks", None)
                         state.set("active_streams", sorted({task["role"] for task in tasks.values()}))
                         state.event("native_planned", tasks=len(tasks), extended=args.extend)
-                        result = board(state, args.host_slots)
+                        result = board(state, args.host_slots, args.reserve_review)
                     elif args.work_command == "claim":
                         result = claim(args, state, repo, trees, tasks)
                     elif args.work_command == "submit":
