@@ -1,0 +1,209 @@
+{
+  "split": "held-out",
+  "cases": [
+    {
+      "id": "en-clinics",
+      "stage": "research",
+      "title": "Estimate the 2027 market for reminder software among independent dental clinics in Ireland. Compare annual spending on the two alternatives clinics use today.",
+      "expected": [
+        "market-research"
+      ]
+    },
+    {
+      "id": "ru-dispatchers",
+      "stage": "research",
+      "title": "По записям интервью с диспетчерами выясни, какую проблему стоит решить первой в нашем продукте.",
+      "acceptance": [
+        "Отдели частые жалобы от случаев, из-за которых клиенты уже уходили. Предложи способ проверить главное допущение."
+      ],
+      "expected": [
+        "product-discovery"
+      ]
+    },
+    {
+      "id": "en-futures",
+      "stage": "research",
+      "title": "Backtest our intraday mean reversion rule on the attached futures quotes. Use only data available at each decision and account for spreads and fill delays.",
+      "expected": [
+        "quant-trading"
+      ]
+    },
+    {
+      "id": "ru-archive",
+      "stage": "research",
+      "title": "По архивным афишам выясни, как менялись часы работы Центрального рынка с 1990 по 2005 год. Приложи даты и ссылки на объявления.",
+      "expected": []
+    },
+    {
+      "id": "en-invoices",
+      "stage": "design",
+      "title": "Draw a Mermaid sequence diagram for moving invoice generation out of the billing service.",
+      "acceptance": [
+        "Show who owns each event and where retries cross the new service boundary."
+      ],
+      "expected": [
+        "architecture-docs"
+      ]
+    },
+    {
+      "id": "ru-printshops",
+      "stage": "design",
+      "title": "Составь план запуска сервиса резервного копирования для небольших типографий. Сформулируй позиционирование, выбери каналы привлечения и задай критерий успеха первой рекламной кампании.",
+      "expected": [
+        "go-to-market"
+      ]
+    },
+    {
+      "id": "ru-address",
+      "stage": "design",
+      "title": "Спроектируй экран оформления заказа для курьерской доставки. Сравни два макета на примере выбора адреса и покажи состояние ошибки для недоступного района.",
+      "expected": [
+        "design-quality"
+      ]
+    },
+    {
+      "id": "en-seating",
+      "stage": "design",
+      "title": "Design a printed seating chart for the wedding reception. Use the venue's table sizes and keep family groups together.",
+      "expected": []
+    },
+    {
+      "id": "en-credit",
+      "stage": "implementation",
+      "title": "Add a PostgreSQL migration and a transactional API endpoint to redeem store credit.",
+      "acceptance": [
+        "Submitting the same redemption request twice must debit the balance once."
+      ],
+      "expected": [
+        "backend-engineering"
+      ]
+    },
+    {
+      "id": "ru-trip",
+      "stage": "implementation",
+      "title": "Добавь в приложение для Android переход из уведомления к нужной поездке.",
+      "acceptance": [
+        "Переход должен работать и после выгрузки процесса. Кнопка «Назад» должна открывать список поездок."
+      ],
+      "expected": [
+        "mobile-engineering"
+      ]
+    },
+    {
+      "id": "en-articles",
+      "stage": "implementation",
+      "title": "Build a reranker for support article retrieval using the labeled question and answer pairs. Report recall at five on held-out questions.",
+      "expected": [
+        "nlp-engineering"
+      ]
+    },
+    {
+      "id": "ru-photos",
+      "stage": "implementation",
+      "title": "Напиши локальный скрипт, который разложит фотографии из отпуска по папкам за каждый месяц по дате из EXIF. Оригиналы оставь на месте.",
+      "expected": []
+    },
+    {
+      "id": "en-invitations",
+      "stage": "review",
+      "title": "Review the authorization checks on our workspace invitation links.",
+      "acceptance": [
+        "Confirm that expired invitations are rejected and ordinary members cannot grant administrator rights."
+      ],
+      "expected": [
+        "security-engineering"
+      ]
+    },
+    {
+      "id": "ru-remittance",
+      "stage": "review",
+      "title": "Сверь мартовские выплаты маркетплейса с проводками и реестром возвратов. Объясни каждое расхождение при закрытии месяца.",
+      "expected": [
+        "management-accounting"
+      ]
+    },
+    {
+      "id": "ru-bakery",
+      "stage": "review",
+      "title": "Проверь двухлетний прогноз денежных потоков новой пекарни. Пересчитай точку безубыточности при росте аренды и падении среднего чека.",
+      "expected": [
+        "financial-analysis"
+      ]
+    },
+    {
+      "id": "en-training",
+      "stage": "review",
+      "title": "Copyedit the paid leave section of our employee training handbook. Fix punctuation and preserve the approved policy wording.",
+      "expected": []
+    },
+    {
+      "id": "en-pickup",
+      "stage": "verification",
+      "title": "Exercise the real checkout journey with Playwright from an empty cart to confirmed pickup.",
+      "acceptance": [
+        "Add a reproducible case for expired pickup times to the project verification profile."
+      ],
+      "expected": [
+        "project-verification"
+      ]
+    },
+    {
+      "id": "en-optimizers",
+      "stage": "verification",
+      "title": "Reproduce the published comparison of two optimizer schedules on the paper's small benchmark. Fix training budgets and seeds before the experiment, then compare confidence intervals with the paper.",
+      "expected": [
+        "research-lab"
+      ]
+    },
+    {
+      "id": "ru-defects",
+      "stage": "verification",
+      "title": "Оцени модель сегментации дефектов на снимках конвейера по контрольным маскам.",
+      "acceptance": [
+        "Посчитай IoU по каждому классу и разбери ошибки на бликующих поверхностях."
+      ],
+      "expected": [
+        "computer-vision"
+      ]
+    },
+    {
+      "id": "ru-olympiad",
+      "stage": "verification",
+      "title": "Проверь вручную итоговую таблицу школьной олимпиады по приложенным протоколам. Убедись, что участники с равными баллами получили одинаковое место.",
+      "expected": []
+    },
+    {
+      "id": "en-filters",
+      "stage": "repair",
+      "title": "Fix a React search page where a late response from an earlier query overwrites the current results. Preserve filters across browser back navigation.",
+      "expected": [
+        "frontend-engineering"
+      ]
+    },
+    {
+      "id": "ru-rollout",
+      "stage": "repair",
+      "title": "Исправь сбой развёртывания в Kubernetes, после которого часть реплик продолжает обслуживать старую версию.",
+      "acceptance": [
+        "Сверь образ на каждой реплике и проверь откат на тестовом окружении."
+      ],
+      "expected": [
+        "platform-engineering"
+      ]
+    },
+    {
+      "id": "ru-memory",
+      "stage": "repair",
+      "title": "После обновления движка инференса при пакетной обработке запросов заканчивается память GPU. Найди причину и восстанови прежнюю пропускную способность модели.",
+      "expected": [
+        "ml-systems"
+      ]
+    },
+    {
+      "id": "en-handbook",
+      "stage": "repair",
+      "title": "Repair broken relative links in the Markdown security policy after the handbook moved to a new directory. Keep the policy itself unchanged.",
+      "expected": []
+    }
+  ]
+}

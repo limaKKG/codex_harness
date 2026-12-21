@@ -1,0 +1,196 @@
+{
+  "split": "held-out",
+  "cases": [
+    {
+      "id": "en-clinic-buyers",
+      "stage": "research",
+      "title": "Estimate the annual market for appointment reminders sold to independent dental clinics in Ontario. Count paying practices and document the price range of competing tools.",
+      "expected": [
+        "market-research"
+      ]
+    },
+    {
+      "id": "ru-returns-interviews",
+      "stage": "research",
+      "title": "Разбери интервью с продавцами и реши, что мешает им обрабатывать возвраты. Выбери одну проблему для следующего спринта и укажи, какие предположения пока не подтверждены.",
+      "expected": [
+        "product-discovery"
+      ]
+    },
+    {
+      "id": "en-trading-costs",
+      "stage": "research",
+      "title": "Rebuild the pairs trading backtest with quotes available at each decision time. Report how fees and slippage change the result.",
+      "expected": [
+        "quant-trading"
+      ]
+    },
+    {
+      "id": "ru-venue",
+      "stage": "research",
+      "title": "Сравни три площадки для внутреннего семинара по машинному обучению. Нужны вместимость зала, стоимость аренды и время в пути от офиса.",
+      "expected": []
+    },
+    {
+      "id": "en-service-map",
+      "stage": "design",
+      "title": "Draw the proposed split between billing and invoicing as a Mermaid service diagram. Mark the data owner and message flow at each boundary.",
+      "expected": [
+        "architecture-docs"
+      ]
+    },
+    {
+      "id": "ru-appointment-flow",
+      "stage": "design",
+      "title": "Спроектируй экран записи к врачу на телефоне. Покажи пустое расписание и выбор другого дня, проверь читаемость и расположение кнопок на макете.",
+      "expected": [
+        "design-quality"
+      ]
+    },
+    {
+      "id": "en-first-channel",
+      "stage": "design",
+      "title": "Plan the commercial launch of our self-service tier. Choose a first customer segment, positioning and one acquisition channel to test.",
+      "expected": [
+        "go-to-market"
+      ]
+    },
+    {
+      "id": "ru-room-sign",
+      "stage": "design",
+      "title": "Подготовь текст для бумажной таблички у переговорной Android. Укажи номер комнаты и часы бронирования.",
+      "expected": []
+    },
+    {
+      "id": "en-mobile-web",
+      "stage": "implementation",
+      "title": "Keep the React cart in sync across browser tabs on mobile web. No native iOS or Android changes.",
+      "expected": [
+        "frontend-engineering"
+      ]
+    },
+    {
+      "id": "ru-android-resume",
+      "stage": "implementation",
+      "title": "Верни пользователя к выбранной поездке после пересоздания Activity в приложении Android. Состояние должно переживать поворот устройства.",
+      "expected": [
+        "mobile-engineering"
+      ]
+    },
+    {
+      "id": "en-invoice-adjustment",
+      "stage": "implementation",
+      "title": "Implement the invoice adjustment API with a database transaction for the balance and audit record.",
+      "acceptance": [
+        "Enforce server-side authorization for the billing role and deny cross-tenant access."
+      ],
+      "expected": [
+        "backend-engineering",
+        "security-engineering"
+      ]
+    },
+    {
+      "id": "ru-team-calendar",
+      "stage": "implementation",
+      "title": "Добавь в общий календарь напоминание о встрече команды DevOps в пятницу. Ничего не разворачивай и не меняй настройки CI.",
+      "expected": []
+    },
+    {
+      "id": "en-payout-ledger",
+      "stage": "review",
+      "title": "Trace last month's actual seller payout back to the general ledger. Reconcile refunds, commissions and bank deposits without forecasting next quarter.",
+      "expected": [
+        "management-accounting"
+      ]
+    },
+    {
+      "id": "ru-delivery-forecast",
+      "stage": "review",
+      "title": "Проверь прогноз юнит-экономики доставки на год. Пересчитай точку безубыточности при росте возвратов и двух вариантах стоимости курьера.",
+      "expected": [
+        "financial-analysis"
+      ]
+    },
+    {
+      "id": "en-schema-review",
+      "stage": "review",
+      "title": "Review the PostgreSQL migration that changes customer IDs. Check referential integrity and whether rerunning the backfill duplicates rows.",
+      "expected": [
+        "backend-engineering"
+      ]
+    },
+    {
+      "id": "ru-copy-only",
+      "stage": "review",
+      "title": "Вычитай русскую аннотацию к докладу про обучение нейросетей. Исправь только пунктуацию, эксперименты не проводи.",
+      "expected": []
+    },
+    {
+      "id": "en-guest-checkout",
+      "stage": "verification",
+      "title": "Verify that a guest can finish checkout after a declined payment.",
+      "acceptance": [
+        "Use a Playwright browser journey from the cart through retry to the receipt and retain a trace on failure."
+      ],
+      "expected": [
+        "project-verification"
+      ]
+    },
+    {
+      "id": "ru-defect-masks",
+      "stage": "verification",
+      "title": "Оцени качество сегментации дефектов на снимках деталей. Сравни предсказанные маски с ручной разметкой и покажи ошибки по классам.",
+      "expected": [
+        "computer-vision"
+      ]
+    },
+    {
+      "id": "en-document-ranking",
+      "stage": "verification",
+      "title": "Evaluate the retrieval and reranking pipeline on labeled support queries. Compare recall at ten before and after the reranker.",
+      "expected": [
+        "nlp-engineering"
+      ]
+    },
+    {
+      "id": "ru-attendance",
+      "stage": "verification",
+      "title": "Сверь список участников курса по информационной безопасности с регистрациями и найди дубликаты фамилий. Аудит безопасности не нужен.",
+      "expected": []
+    },
+    {
+      "id": "en-release-image",
+      "stage": "repair",
+      "title": "Fix the CI deployment job that rolls out yesterday's container image. Confirm the running service reports the digest built by this release.",
+      "expected": [
+        "platform-engineering"
+      ]
+    },
+    {
+      "id": "ru-inference-memory",
+      "stage": "repair",
+      "title": "Устрани нехватку памяти GPU при пакетном инференсе модели. Настрой размер батча и сравни пропускную способность до и после.",
+      "expected": [
+        "ml-systems"
+      ]
+    },
+    {
+      "id": "en-misnamed-folder",
+      "stage": "repair",
+      "title": "Rename the meeting notes folder from Product Launch to May Planning and fix the two broken links in the minutes. Skip the launch strategy.",
+      "expected": []
+    },
+    {
+      "id": "ru-order-change",
+      "stage": "repair",
+      "title": "Исправь серверный API смены адреса доставки. Изменение адреса и запись в журнал должны проходить в одной транзакции.",
+      "acceptance": [
+        "Добавь проверку прав доступа на сервере. Только владелец заказа может менять адрес."
+      ],
+      "expected": [
+        "backend-engineering",
+        "security-engineering"
+      ]
+    }
+  ]
+}

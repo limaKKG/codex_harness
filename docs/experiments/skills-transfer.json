@@ -1,0 +1,185 @@
+{
+  "split": "held-out",
+  "cases": [
+    {
+      "id": "en-arrivals",
+      "stage": "research",
+      "title": "Guests keep calling the hotel after midnight. Use the interview notes and call records to decide whether to build self check-in or make the night desk easier to find.",
+      "expected": [
+        "product-discovery"
+      ]
+    },
+    {
+      "id": "en-night-trains",
+      "stage": "research",
+      "title": "How many people might buy an overnight train ticket between Vienna and Venice next summer? Estimate demand from published figures and compare what travellers pay for the alternatives.",
+      "expected": [
+        "market-research"
+      ]
+    },
+    {
+      "id": "ru-portraits",
+      "stage": "research",
+      "title": "Найди научные статьи о том, как учить модели на небольших музейных коллекциях. По двум работам поставь воспроизводимый эксперимент на наших портретах с одинаковым набором примеров для сравнения.",
+      "expected": [
+        "research-lab"
+      ]
+    },
+    {
+      "id": "ru-first-show",
+      "stage": "research",
+      "title": "Выясни по архиву афиш, в каком году впервые прошёл фестиваль «Платформа». Приложи ссылку на самую раннюю афишу.",
+      "expected": []
+    },
+    {
+      "id": "en-berths",
+      "stage": "design",
+      "title": "Sketch the phone screens for choosing a sleeper berth. Show how a family can tell which beds are in the same compartment and what happens if one sells out.",
+      "expected": [
+        "design-quality"
+      ]
+    },
+    {
+      "id": "en-stage-doors",
+      "stage": "design",
+      "title": "Plan the layout of the physical signs between the station exit and the concert hall. The north door will be closed for repairs.",
+      "expected": []
+    },
+    {
+      "id": "ru-passes",
+      "stage": "design",
+      "title": "Нарисуй схему будущего сервиса музейных абонементов. Покажи границы между кассой, бронированием и турникетами, какие данные они передают друг другу и где хранится остаток посещений.",
+      "expected": [
+        "architecture-docs"
+      ]
+    },
+    {
+      "id": "ru-weekend",
+      "stage": "design",
+      "title": "Составь план запуска тарифа выходного дня для нашей сети отелей. Выбери первый сегмент гостей, сформулируй предложение и предложи два канала привлечения с условиями остановки.",
+      "expected": [
+        "go-to-market"
+      ]
+    },
+    {
+      "id": "en-holds",
+      "stage": "implementation",
+      "title": "Add a server endpoint that holds the last two concert seats for ten minutes. If two box offices request them together, only one reservation may succeed.",
+      "expected": [
+        "backend-engineering"
+      ]
+    },
+    {
+      "id": "en-gallery",
+      "stage": "implementation",
+      "title": "Train a detector to count visitors in gallery camera frames. Label a small sample first and measure missed people in crowded rooms.",
+      "expected": [
+        "computer-vision"
+      ]
+    },
+    {
+      "id": "ru-tickets",
+      "stage": "implementation",
+      "title": "Добавь в приложение для Android сохранение билета на поезд для поездок без связи. После перезапуска телефона билет должен открываться из уведомления.",
+      "expected": [
+        "mobile-engineering"
+      ]
+    },
+    {
+      "id": "ru-badges",
+      "stage": "implementation",
+      "title": "Собери из списка гостей алфавитный указатель для бумажного журнала регистрации на конференции. Сохрани написание двойных фамилий.",
+      "expected": []
+    },
+    {
+      "id": "en-wing",
+      "stage": "review",
+      "title": "Review the five-year cash flow forecast for the new hotel wing. Check whether the assumed occupancy and room rates justify the investment under a slower opening.",
+      "expected": [
+        "financial-analysis"
+      ]
+    },
+    {
+      "id": "en-model",
+      "stage": "review",
+      "title": "Proofread the museum label for the working model of a steam engine. Keep the dates and the curator’s original wording wherever possible.",
+      "expected": []
+    },
+    {
+      "id": "ru-settlement",
+      "stage": "review",
+      "title": "Сверь июльские выплаты билетного оператора с проводками музея. Объясни разницу по возвратам и комиссиям и перечисли суммы, которые остались без подтверждения.",
+      "expected": [
+        "management-accounting"
+      ]
+    },
+    {
+      "id": "ru-venue-roles",
+      "stage": "review",
+      "title": "Проверь разграничение прав в кабинете площадки. Возврат денег должен разрешать только администратор своего зала. Покажи, где эти ограничения проверяются при каждом запросе.",
+      "expected": [
+        "security-engineering"
+      ]
+    },
+    {
+      "id": "en-exchange",
+      "stage": "verification",
+      "title": "Run the full ticket exchange journey in the browser against the new build and the previous release. Include a sold-out replacement date and save evidence of the final booking in both runs.",
+      "expected": [
+        "project-verification"
+      ]
+    },
+    {
+      "id": "en-complaints",
+      "stage": "verification",
+      "title": "Evaluate the text classifier that sorts rail passenger complaints. Use the hand-labelled messages to measure how often requests for a refund get mistaken for delay enquiries.",
+      "expected": [
+        "nlp-engineering"
+      ]
+    },
+    {
+      "id": "ru-breakfast",
+      "stage": "verification",
+      "title": "Проверь, выдержит ли модель прогноза спроса на завтраки одновременные запросы от всех гостиниц. Замерь время ответа и расход памяти при разных размерах пакета на одном сервере.",
+      "expected": [
+        "ml-systems"
+      ]
+    },
+    {
+      "id": "ru-rehearsal",
+      "stage": "verification",
+      "title": "По двум печатным расписаниям проверь, что на время генеральной репетиции большой зал свободен. Выпиши пересечения по времени с другими мероприятиями.",
+      "expected": []
+    },
+    {
+      "id": "en-room-keys",
+      "stage": "repair",
+      "title": "Correct the room numbers in the printed key register using the front desk list. Leave the guest names and arrival dates unchanged.",
+      "expected": []
+    },
+    {
+      "id": "en-fares",
+      "stage": "repair",
+      "title": "Fix the fare picker on the rail website. When I switch dates quickly, a late reply replaces the prices for the current date with yesterday’s. The server returns the right prices for each date.",
+      "expected": [
+        "frontend-engineering"
+      ]
+    },
+    {
+      "id": "ru-rollout",
+      "stage": "repair",
+      "title": "После выкладки новой версии билетной кассы часть серверов всё ещё запускает старую сборку. Найди причину в процессе развёртывания и исправь его, чтобы на всех узлах запускалась одна версия.",
+      "expected": [
+        "platform-engineering"
+      ]
+    },
+    {
+      "id": "ru-refunds",
+      "stage": "repair",
+      "title": "Исправь обработчик возврата залога за номер. При повторной доставке одного и того же сообщения от банка он дважды записывает возврат в базу.",
+      "expected": [
+        "backend-engineering"
+      ]
+    }
+  ]
+}

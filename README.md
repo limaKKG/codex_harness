@@ -26,7 +26,7 @@ The coordinator spawns real children using the host’s delegation tools, so the
 
 For web work, try “$product-team Build a Next.js landing page and test it in the browser.” The planner selects design, frontend and verification methods. Check [web UI delivery](docs/WEB-QUALITY.md) for component selection, React performance diagnosis and browser evidence. Playwright MCP is optional. The shipped state helper works with an existing Node Playwright driver.
 
-The library now contains 19 skills, including workflows for interface design, frontend/mobile/backend engineering, DevOps, security, NLP, computer vision, ML systems, market research, product discovery, go-to-market, management accounting, finance and quantitative/HFT research. The planner selects methods per task for the existing nine roles. A named method such as `$project-verification` in acceptance can supplement a title match. The dashboard shows the assignments. Workers load detailed references as needed.
+The library contains 19 skills, including workflows for interface design, frontend/mobile/backend engineering, DevOps, security, NLP, computer vision, ML systems, market research, product discovery, go-to-market, management accounting, finance and quantitative/HFT research. The planner selects methods per task for the existing nine roles. A named method such as `$project-verification` in acceptance can supplement a title match. Workers load detailed references as needed. [Check routing offline](docs/CAPABILITIES.md#check-routing-offline) with `./team capabilities --evaluate docs/experiments/skills.json` in this checkout.
 
 ```bash
 ./.codex-team/bin/team capabilities
@@ -44,9 +44,11 @@ A focused change needs a builder and an independent reviewer. Keep a small, tigh
 
 The native workflow uses `team_researcher`, `team_architect`, `team_builder`, `team_reviewer`, `team_verifier`, `team_product`, `team_designer`, `team_analyst` and `team_scientist` in Codex. Claude uses the corresponding `team-researcher` names. The project roster supplies narrower specialist remits. Native concurrency follows both the project’s configured limit and the actual host’s capacity.
 
-For a run with two free worker slots, use `./.codex-team/bin/team work show RUN --compact --host-slots 2`. The same option works on `work plan`. Read `dispatch.integrate` for approved tasks, `dispatch.review` for submissions awaiting a verdict and `dispatch.recommend` for eligible new assignments. The board favors longer dependency chains and preserves the full `ready` list in plan order. Refresh after each change. Only a claim assigns work. The host starts the agents.
+For a run with two free host slots, use `./.codex-team/bin/team work show RUN --compact --host-slots 2`. The same option works on `work plan`. Read `dispatch.integrate` for approved tasks, `dispatch.review` for submissions without a recorded reviewer and `dispatch.recommend` for eligible new assignments. The board favors longer dependency chains and preserves the full `ready` list in plan order. Refresh after each change. Only a claim assigns work. The host starts the agents.
 
-The local default is four author slots. To trial six for new native runs, set `parallel = 6` in the existing `[run]` table in `.codex-team/team.toml`. Check the actual host limit and allow room for review. This run setting also applies to the unattended controller. In Codex, the installer adds `max_threads = 4` under `[agents]` only when neither that legacy key nor `max_concurrent_threads_per_session` is present in `.codex/config.toml`. Adjust the existing setting if needed. [Host concurrency](https://learn.chatgpt.com/docs/agent-configuration/subagents) and the [local experiment, LangGraph comparison and roadmap](docs/ORCHESTRATION.md) explain the tradeoffs.
+Use `--host-slots 2 --reserve-review 1` to leave room for one reviewer when a submission needs one. Record `work review-start` when assigning the reviewer. Two authors can still start if no submission is waiting. For tasks sharing a device, port or test account, add the same `"resources":["phone-lab"]` to both plan entries. Only one can hold that resource in the run until integration or retry. This leaves unrelated tasks eligible.
+
+The local default is four author slots. To trial six for new native runs, set `parallel = 6` in the existing `[run]` table in `.codex-team/team.toml`. Check the actual host limit and allow room for review. This run setting also applies to the unattended controller. In Codex, the installer adds `max_threads = 4` under `[agents]` only when neither that legacy key nor `max_concurrent_threads_per_session` is present in `.codex/config.toml`. Adjust the existing setting if needed. [Host concurrency](https://learn.chatgpt.com/docs/agent-configuration/subagents) and the [scheduling experiments and LangGraph comparison](docs/ORCHESTRATION.md) explain the tradeoffs.
 
 Ask Codex directly to use a role, for example “Use `team_designer` for the mobile checkout and `team_builder` for implementation.” Claude also supports `@agent-team-designer`. Role mentions and skill invocation differ by host; the [specialist guide](docs/SPECIALISTS.md) gives verified syntax and shows how to add project roles. Reuse existing roles with narrow task packets before introducing a new persona.
 
@@ -61,6 +63,9 @@ Below, `team` means `./.codex-team/bin/team` in the original project. The skill 
 | Start a native ledger | `team work start --provider codex --brief 'The agreed outcome and constraints'` |
 | Continue in Claude Code | Use `--provider claude` when starting from that host |
 | Inspect tasks, ready work, notes and inputs | `team work show RUN` |
+| Reserve available review capacity in the next recommendation | `team work show RUN --compact --host-slots 2 --reserve-review 1` |
+| Record a reviewer starting work | `team work review-start RUN TASK --agent REVIEWER_ID --submission TOKEN` |
+| Inspect timing, review queues and shared resources | `team work metrics RUN` |
 | Append tasks discovered during research | `team work plan RUN --file NEW_TASKS.json --extend` |
 | Inspect a saved run after reopening the chat | `team resume RUN` |
 | Save a handoff or decision | `team work note RUN --agent HOST_ID --text 'Evidence and next action'` |
@@ -80,6 +85,8 @@ Research can uncover implementation work after the original plan has started. Us
 The full [native workflow](codex_team/resources/product-team/references/native.md) describes planning, claiming with the host’s actual agent ID, task packets, submission tokens, review, repair and final audit. Writers own specific paths. Submission seals a candidate commit and creates a clean review checkout. Independent review approves that submission, integration produces a delivery revision, and configured checks run in a fresh retained audit snapshot. Give the independent final auditor the returned `audit_cwd` and preserve its tested files, including build outputs. If inspection changes them, rerun checks before finishing. Completion checks the exact SHA, current acceptance commands, runtime tree and unresolved questions.
 
 The original checkout stays at its starting revision while work proceeds on the delivery branch. `team apply RUN` fast-forwards a clean checkout at the recorded base. Native IDs and model names are supplied host identities recorded in the ledger. The host supplies live execution status and any usage measurements it exposes.
+
+To pass a reviewed schema to a downstream task, add `--artifact api/schema.json` to `work submit`. The next dependent claim returns `dependency_handoffs` with the candidate, integrated revision, file digest and any changes at its base. To require a separate observation per acceptance item, set `"evidence_mode":"criteria"` on the task. The reviewer supplies `--criterion 1 'Observed HTTP 200 on valid input'` and repeats it for each item. See the [worked example](docs/ORCHESTRATION.md#one-contract-two-consumers).
 
 Native acceptance commands become required when configured at run start or first executed later. Additional checks can be added while preserving the existing commands and their order. Replacing a valid failing check with a weaker command is rejected. This pins command arguments, not the semantics of project test code; reviewers still need to inspect changes to that code.
 
@@ -234,7 +241,7 @@ effort = "medium"
 ./.codex-team/bin/team run --quality max --parallel 8 --streams backend,ml --file /path/to/brief.md
 ```
 
-This mode owns its inference loop, model catalog routing, scheduling and retries. Its `--quality max` preset adds independent executable QA, calibrated regression probes, scoped repairs and an audit of the integrated commit. It defaults to eight concurrent turns, 28 tasks, 100 turns, 3.5 million reported tokens and four repair rounds. Project settings and explicit CLI flags take precedence. The token limit gates new turns using reported usage, so active turns can exceed it.
+This mode owns its inference loop, model catalog routing, scheduling and retries. Its `--quality max` preset adds independent executable QA, calibrated regression probes, scoped repairs and an audit of the integrated commit. Each writer acceptance item must map to an executable check. An independent auditor checks whether those assertions actually cover the requirements. The preset defaults to eight concurrent turns, 28 tasks, 100 turns, 3.5 million reported tokens and four repair rounds. Project settings and explicit CLI flags take precedence. The token limit gates new turns using reported usage, so active turns can exceed it.
 
 Unattended tasks refill slots as dependencies integrate. Repairs retain dependency order, update the evidence that downstream tasks receive and recheck affected reads on the final revision. An intermediate read may run twice when a dependent repair advances the revision. Existing budgets still apply.
 
@@ -253,7 +260,7 @@ An interactive controller run can wait for an answer in the same terminal. In no
 The local dashboard at `127.0.0.1:8765` shows the recorded task board, phases, agents, reviews, check receipts and timeline. The host’s subagent UI shows native live activity. `team status RUN` identifies the durable SQLite state, worktrees, report and artifacts. State defaults to `~/.local/state/codex-team`, with `XDG_STATE_HOME` and `CODEX_TEAM_STATE` overrides. Detailed controller tool excerpts require `run --trace-content` and `trace --details` or `dashboard --details` when reading them.
 
 ```bash
-./team package --output dist/codex-team-0.9.0.tar.gz
+./team package --output dist/codex-team-0.10.0.tar.gz
 python3 -m unittest discover -s tests -v
 ```
 

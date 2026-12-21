@@ -1,5 +1,40 @@
 # Verification and evaluation
 
+## Version 0.10.0, 21 December 2026
+
+### What the checks caught
+
+The [worked example](ORCHESTRATION.md#one-contract-two-consumers) ran in a disposable repository using the documented native plan. Both consumers received the same reviewed schema. The server deliberately accepted an order with no ID. The integration check failed and blocked delivery. A scoped repair changed the server, the configured check passed, and the previous revision could no longer be accepted. This fixture uses scripted participants, Git worktrees and executable Python checks.
+
+The [unattended fixture](../tests/test_criterion_coverage.py) gave a writer two criteria. The initial QA lanes covered the first. The controller requested an additional probe for the second and caught a candidate that passed only the first. Resume and repair used the new revision. This test simulates model responses. [Other cases](../tests/test_repair_handoffs.py) replay interrupted integration, task ordering and read dependencies.
+
+The event replay reproduced the [historical capacity estimates](ORCHESTRATION.md#where-time-went-in-seven-completed-runs) for 48 tasks in seven runs. Older records cannot separate review assignment from review duration. Raw runs stay local. The simulation and optional LangGraph experiment in the study measure scheduling behavior. Live model speed, cost and artifact quality require separate measurements.
+
+### Bilingual routing pilot
+
+Three agents used catalog descriptions to label synthetic requests. Each set has 12 English and 12 Russian examples, four per stage. The first two sets share some themes, including appointment reminders, invoice diagrams and image masks. Treat them as diagnostics. Their prompts were withheld from the initial routing implementer. After scoring, we used the failures to refine the rules. Those final scores measure regression coverage on known examples.
+
+The [travel and events set](experiments/skills-transfer.json) was frozen separately. Its text, expected methods and scores stayed hidden from the final implementer until the revised selection code was sealed. On this set the new selector matched **15 of 24** requests, up from 12. It found 9 of 18 expected methods and correctly left all six unrelated cases empty. It still missed nine methods. The final refinements made no difference on that set. All three sets are now public examples. Use fresh private cases for further tuning.
+
+| Cases | Earlier selector | Contextual rules | Final rules | Final missing / extra methods |
+| --- | ---: | ---: | ---: | ---: |
+| [Challenge](experiments/skills-challenge.json) | 8/24 | 15/24 | 20/24 | 3 / 1 |
+| [Validation](experiments/skills-validation.json) | 14/24 | 17/24 | 24/24 | 0 / 0 |
+| [Travel and events](experiments/skills-transfer.json) | 12/24 | 15/24 | 15/24 | 9 / 0 |
+
+An exact match requires the entire expected set, regardless of order. The final column counts individual skill names. To reproduce the earlier columns, use the same JSON files with the evaluators at `98a152a` and `b0698d8` respectively. The separate [development set](experiments/skills.json) stayed at 28/28, including two explicit overrides.
+
+The first sample still exposed missed domain terms and one incidental administrative match. For example, a backend title can hide a security requirement expressed only through acceptance keywords. Name `$security-engineering` in that criterion, or choose explicit `skills` when planning. The labels reflect individual judgment. These small samples measure assignments only. Actual agent behavior and downstream product quality remain unmeasured.
+
+From the checkout, replay each file separately. A mismatch produces a report and exit code 1. Treat that as a diagnostic when running the challenge files.
+
+```bash
+./team capabilities --evaluate docs/experiments/skills.json
+./team capabilities --evaluate docs/experiments/skills-challenge.json
+./team capabilities --evaluate docs/experiments/skills-validation.json
+./team capabilities --evaluate docs/experiments/skills-transfer.json
+```
+
 ## Version 0.7.0, 16 December 2026
 
 The [product research comparison](PRODUCT-RESEARCH.md) records the baseline, masked grading, timing and selection limits. This release adds two skills to the earlier 17 and extends three business workflows. The historical results below apply to their named versions.

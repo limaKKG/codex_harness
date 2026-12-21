@@ -2,7 +2,7 @@
 
 implemented
 
-The native coordinator receives eligible tasks, capacity-aware recommendations and queues for review and integration. The host dispatches agents. The separate unattended controller runs tasks as dependencies succeed. Both select focused methods and keep scoped work, evidence and recovery in a local ledger.
+The native host runs the agents. The local ledger checks task dependencies and exclusive resources, transfers reviewed Git inputs and tracks observed wait times. The unattended controller coordinates independent probes for each writer acceptance item. Both paths preserve scoped work and exact revision evidence.
 
 ## Team, evidence and optional engines
 
@@ -12,6 +12,7 @@ The host selects domain guidance and spawns native roles. An optional model prof
 flowchart TB
   U[Operator in Codex or Claude] --> C[Native coordinator]
   C --> K[Discovered capability catalog]
+  K -.-> E[Offline routing cases]
   K --> S[Per-task skill selection and overrides]
   S --> L
   S --> J
@@ -19,8 +20,11 @@ flowchart TB
   C --> T
   M[Split or adaptive routing] --> C
   M --> J[Unattended controller]
+  J --> Q[Criterion checks on Git snapshots]
+  Q --> V
   J --> W
   C <--> L[(Local task and evidence ledger)]
+  L -.-> H[Local timing report]
   T --> W[Isolated implementation and review]
   W --> V[Runtime checks and fresh audit]
   V --> D[Reviewed local delivery]
@@ -30,7 +34,7 @@ flowchart TB
 
 ## A change from task to accepted delivery
 
-The coordinator can dispatch independent work as slots open. This sequence follows a single task. Submission makes its author slot available. Integration makes its results available to dependents.
+A claim acquires any named resources and receives direct inputs checked at its base. Submission frees an author slot. Integration releases resources and unlocks dependents. Following one task here, other owners and reviewers can keep working.
 
 ```mermaid
 sequenceDiagram
@@ -39,13 +43,16 @@ sequenceDiagram
   participant R as Independent reviewer
   participant L as Local ledger
   participant A as Fresh final auditor
-  C->>L: Plan owned paths and dependencies
-  L-->>C: Eligible tasks and dispatch advice
-  C->>B: Spawn and claim an isolated task
+  C->>L: Plan paths, dependencies and shared resources
+  L-->>C: Ready tasks and review headroom
+  C->>L: Claim task for a native worker
+  L-->>C: Isolated cwd and verified input metadata
+  C->>B: Send the scoped claim and inputs
   loop Until review passes or revision budget ends
-    B->>L: Seal candidate and evidence
+    B->>L: Seal candidate and named Git artifacts
     L-->>R: Exact commit and submission token
-    R->>L: Independent verdict for this token
+    R->>L: Optional review start for the token
+    R->>L: Independent verdict and criterion evidence
     opt Revision required
       L-->>C: Blocking findings
       C->>B: Scoped correction and acceptance
@@ -75,7 +82,7 @@ sequenceDiagram
 
 ## Unattended repair and recovery
 
-Independent owners can work concurrently. A repair preserves dependency order through unaffected writers. It refreshes intermediate evidence needed by the next owner and rechecks affected reads on the final revision. Git integration remains serialized.
+A failed check on the integrated revision names the affected owners and acceptance items. The controller orders repairs and refreshes affected reads. It recovers an interrupted merge only when Git confirms the expected candidate.
 
 ```mermaid
 flowchart TB
@@ -89,7 +96,7 @@ flowchart TB
   D --> H{More owners?}
   H -->|Yes| R
   H -->|No| T[Refresh affected reads on final revision]
-  T --> V[Run acceptance again]
+  T --> V[Replay frozen checks on new revision]
   S[Resume a pending integration] --> M{Matching Git marker?}
   M -->|Yes| D
   M -->|No| Q
@@ -133,12 +140,23 @@ Native children remain inspectable in the active conversation. Durable run state
 
 accepted
 
-Use one owner for coupled writes. Suggest eligible native tasks by remaining dependency depth and available author and host slots. The coordinator can choose any ready task. The unattended scheduler refills in plan order as prerequisites succeed.
+Keep one owner for coupled writes. Suggest tasks by downstream depth, free slots and declared resources. Leave optional headroom for pending reviews. The coordinator can override the ranking. The unattended scheduler refills in plan order as prerequisites succeed.
 
 Dependency depth is a proxy for urgency. Local simulations include regressions when long independent work starts late. The pilot on a small coding fixture gave both approaches 58/58 with higher elapsed time for the forced team. Retain four author slots by default and evaluate larger teams on wide workloads.
 
 - Waiting for every task in a batch would delay dependents of faster tasks. Dispatch them as soon as their own prerequisites integrate.
 - A direct LangGraph mapping can add step barriers. Keep optional workflow experiments outside the controller until they demonstrate a benefit on accepted tasks.
+
+## Reviewed inputs and observable outcomes
+
+accepted
+
+Fingerprint declared Git blobs on submission. Recheck them at each dependent claim base. Preserve explicit criterion observations in native reviews. Require executable coverage for every writer criterion in unattended maximum quality mode.
+
+A consumer can identify a stale contract while receiving only metadata. A probe that covers one behavior leaves other requirements open until tested. The independent audit checks the assertions themselves.
+
+- Copying complete workspaces into handoffs would expose unrelated data and bypass the checked base.
+- Task-level coverage alone could miss a second acceptance item.
 
 ## Recover reviewed repair results
 
@@ -243,3 +261,13 @@ An investigator can do routine log processing, implementation or research. Expli
 - codex_team/resources/product-team/references/native.md
 - codex_team/resources/dashboard.html
 - docs/ORCHESTRATION.md
+- codex_team/metrics.py
+- codex_team/handoffs.py
+- codex_team/quality.py
+- codex_team/verification.py
+- codex_team/probes.py
+- codex_team/resources/product-team/references/controller.md
+- docs/experiments/skills.json
+- docs/experiments/skills-challenge.json
+- docs/experiments/skills-validation.json
+- docs/experiments/skills-transfer.json

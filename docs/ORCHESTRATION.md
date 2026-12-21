@@ -18,7 +18,7 @@ I replayed the event streams for all seven completed native runs available in th
 
 These rows overlap. The denominator sums wall time from the first to the last ledger event of each run, including planning, checks and pauses. For each interval, reconstruct the plan in insertion order using the task count at each extension. Apply claims, submissions, verdicts, retries and integrations in event order. Count `claimed` and `revise` as occupied. A queued task becomes eligible when all its dependencies are integrated. Replaying this way reproduced every observed claim's eligibility. Raw event data stays local.
 
-A pending verdict includes useful reviewer work, host waits and coordinator delays. The ledger lacks review-start timestamps and host utilization. The largest run accounted for 726 of the 822 seconds with a queue at capacity. These observations motivate a test of earlier independent review on large graphs. They cannot establish recoverable time or a universal bottleneck.
+A pending verdict includes useful reviewer work, host waits and coordinator delays. These historical runs predate review-start markers. Host utilization was unavailable. The largest run accounted for 726 of the 822 seconds with a queue at capacity. These observations motivate a test of earlier independent review on large graphs. They cannot establish recoverable time or a universal bottleneck.
 
 There is also a reason to keep small changes small. In the [earlier incident-triage comparison](VERIFICATION.md), one agent and the forced four-builder workflow both passed 58/58 held-out checks. Generation took 153.72 s and 458.39 s respectively. The team run included environment recovery, four reviews and an audit. One generation per condition cannot separate those costs.
 
@@ -106,33 +106,77 @@ LANGSMITH_TRACING=false LANGCHAIN_TRACING_V2=false PYTHONPATH=. \
 | Code-controlled API workers | A project explicitly needs an API-backed service outside the native host | [Agents SDK patterns](https://openai.github.io/openai-agents-python/multi_agent/) support structured routing and evaluator loops. Establish separate execution and usage authorization before introducing another model client. |
 | Durable service such as Temporal | A real queue must outlive a machine and run across hosts | Require a cross-machine recovery test, versioned [workflow replay](https://docs.temporal.io/workflow-definition), [idempotent activities](https://docs.temporal.io/activity-definition) and a single authority for side effects. The local ledger already handles same-machine resume. |
 
-## What to build next
+## Operating the coordinator
 
-The sequence below is proposed work. Each stage can be evaluated independently.
+### Decide what to start next
 
-### 1. Measure the path to acceptance
+`team` here means `./.codex-team/bin/team` in the original project. Use `team work show RUN --compact --host-slots 3 --reserve-review 1` when three additional host workers can run. If a submission lacks a recorded reviewer, the board withholds one of those slots from its author recommendations. Once a reviewer starts, recompute free host slots. When there is no waiting submission the reservation falls to zero. Set `--host-slots 0` when full. Omit both flags if host availability is unknown.
 
-Start with read-only event analysis over [State](../codex_team/state.py). Add a review-start event and record queue time, active time and reason for waiting separately. Track time from the first eligible point to claim, submission to review start, review duration, integration and final checks. Connect retries and handoffs to task ID and revision. Report the longest chain **in measured time** and the ready count when capacity was exhausted. Distinguish missing host measurements from zero. Avoid storing new prompt bodies.
+The board returns all dependency-ready IDs in `ready`. The suggested order in `dispatch.recommend` also respects active resources and avoids recommending two tasks for the same resource. `resource_conflicts` maps each affected task to resources and their current or proposed owners. `review` lists unassigned reviews. `reviewing` lists submissions with explicit start markers when present. `integrate` lists approved tasks. Check the host for actual activity before resuming or reassigning an agent.
 
-Test on a synthetic event log with overlapping reviews, retries, extension and a pause. The reconstructed board must match the ledger at every transition. Include a run without host metrics and a run where a rejected revision returns after a slot was refilled. Use these measurements to decide where another slot could help.
+### One contract, two consumers
 
-### 2. Make handoffs precise enough to parallelize
+Plan a small API change as three tasks. The server and client can start together after the contract integrates. If both need the same exclusive fixture, declare the same resource on both tasks, or isolate their fixtures and use different names.
 
-Give a dependent native claim a bounded list of direct, approved inputs. For each, include the producer ID, reviewed candidate, integrated revision, concise conclusion, artifact path and digest where one exists. Let the consumer ask for details. The current native coordinator forwards these manually. Invalidate affected evidence on repair. A typed handoff should prevent a stale schema from reaching a client after the producer changes.
+```json
+{"tasks":[
+  {"id":"shape","role":"team_builder","title":"Publish the order schema","mode":"write","paths":["api/schema.json"],"depends_on":[],"acceptance":["Valid order parses","Missing id is rejected"],"evidence_mode":"criteria"},
+  {"id":"server","role":"team_builder","title":"Implement the API endpoint","mode":"write","paths":["server"],"depends_on":["shape"],"resources":["db-fixture"],"acceptance":["Reject a missing id through the HTTP endpoint"]},
+  {"id":"client","role":"team_builder","title":"Render the order in React","mode":"write","paths":["client"],"depends_on":["shape"],"resources":["phone-lab"],"acceptance":["Render the returned order and show validation errors"]}
+]}
+```
 
-Add a planning warning for overlapping unattended writers and shared resources such as ports, devices and database fixtures. Native plans already require dependencies for overlapping owned paths. Disjoint paths can still implement incompatible interfaces. Add a producer/consumer probe on the integrated revision and test it by deliberately changing the response shape. Preserve reconciliation as a recovery path. [AsynCodeBench](https://arxiv.org/abs/2609.32662) evaluates dependencies explicitly. [NP-Bench](https://arxiv.org/abs/2610.07261) illustrates why the merged result matters. The latter includes simulations and a small live study.
+Save the plan as `plan.json` outside the writer worktrees. Start the run, then use its ID, actual host identities and the token returned by submission. The observations below illustrate a reviewer who has exercised both fixtures.
 
-### 3. Improve skill use before expanding the catalog
+```bash
+team work plan RUN --file plan.json --compact
+team work claim RUN shape --agent AUTHOR
+# The author edits api/schema.json in the returned cwd.
+team work submit RUN shape --agent AUTHOR --summary 'Order contract and validation' --artifact api/schema.json
+team work review-start RUN shape --agent REVIEWER --submission TOKEN
+team work review RUN shape --agent REVIEWER --submission TOKEN --verdict pass \
+  --evidence 'Checked the two order fixtures in the sealed checkout' \
+  --criterion 1 'Valid order parsed with id 12' --criterion 2 'Missing id raised the expected validation error'
+team work integrate RUN shape
+team work show RUN --compact --host-slots 2 --reserve-review 1
+team work claim RUN server --agent SERVER_AUTHOR
+team work claim RUN client --agent CLIENT_AUTHOR
+```
+
+Each claim returns `dependency_handoffs` for direct integrated producers. The [artifact helper](../codex_team/handoffs.py) hashes up to eight named regular files from the sealed Git tree, each at most 1 MiB. It includes a short conclusion, candidate commit, integrated revision and metadata. No file bodies travel through this field. Paths are literal, repository-relative and at most 512 UTF-8 bytes. Changing the artifact list requires a fresh verdict. A consumer sees `current`, `changed` or `missing` against its own base. Stop relying on stale inputs and inspect the newer revision before continuing. A resumed claim keeps its original base.
+
+Resource names are lowercase slugs, such as `port-8080`. A claim takes all its resources under the run lock and retains them through review, correction and conflict until integration or retry. Names coordinate this run only. The ledger cannot keep a process in a different run from occupying the same port. Use `depends_on` for ordering and a real producer/consumer check for compatibility. [AsynCodeBench](https://arxiv.org/abs/2609.32662) evaluates dependencies explicitly. [NP-Bench](https://arxiv.org/abs/2610.07261) illustrates why the merged result matters. The latter includes simulations and a small live study.
+
+### Read the timing report
+
+Run `team work metrics RUN` on an active or completed ledger. [Event replay](../codex_team/metrics.py) spans the first through last recorded events. Wall intervals can include human pauses and model work. Times in different rows overlap.
+
+| Signal | How to use it |
+| --- | --- |
+| `seconds.dependency_ready_at_capacity` | Compare with `availability.eligible_at_capacity_seconds`. The latter excludes tasks waiting for resources. Try more authors only if useful independent work frequently waits. |
+| `availability.resource_blocked_seconds` | At least one otherwise ready task was blocked by a held resource. Prefer independent fixtures when safe. |
+| `availability.eligible_with_open_slots_seconds` | Look for a delayed dispatch or a tighter host limit. The ledger cannot observe free host threads. |
+| `tasks.<id>.submissions` | Separate time to first review assignment from elapsed time after it, including reassignment. Without a start marker, only the combined pending-verdict interval is known. |
+| `longest_integrated_chain` | The completed dependency path with the largest sum of first-claim to integration durations, including waiting, retries and review. Gaps between tasks are excluded. This is a retrospective measure. |
+| `gaps`, `usage`, `checks` | Inspect incomplete histories before comparing runs. Unknown usage stays null. Check durations require paired events. |
+
+A second start by the same reviewer on the same token is idempotent. A different independent reviewer can take over. Each marker counts for final-auditor independence. Old verdicts without start events remain valid. The local timing report omits prompts, evidence text and file contents.
+
+### Assign methods to stages
 
 Keep the nine roles and 19 portable skills. Give each stage an objective, inputs, a specific deliverable and one observable check. For a web checkout, `design-quality` can supply interaction states, `frontend-engineering` can implement them and `project-verification` can drive the failed-payment and retry journeys. One builder may use multiple methods. Keep the final reviewer independent.
 
-Build a small evaluation set with English and Russian positives, paraphrases, unrelated lookalikes, negative clauses, titles with method names only in acceptance and explicit overrides. Test [routing](../codex_team/selection.py) deterministically. Separately test whether workers loaded the assigned version and used it correctly on unseen tasks. Preserve a digest of the actual guidance at claim time, especially when projects customize the installed copy. Add an explanation of what matched before experimenting with semantic retrieval. [Agent Skills](https://agentskills.io/skill-creation/optimizing-descriptions) recommends near-miss cases. A deterministic matcher and a model choosing a skill need different tests.
+The [offline routing evaluation](CAPABILITIES.md#check-routing-offline) separates omissions from unwanted triggers. A claim pins hashes for the actual skill entrypoints, including project customizations. Later native handoffs flag changed entrypoints. Test artifact quality separately on unseen tasks. [Agent Skills](https://agentskills.io/skill-creation/optimizing-descriptions) recommends near-miss cases. A deterministic matcher and a model choosing a skill need different tests.
 
 The [SkillsBench study](https://arxiv.org/html/2602.12670v4) observed lower outcomes on 13 of 87 tasks with skills. [Cheng et al., table 7](https://arxiv.org/html/2610.08875v2) examined 41 multi-skill cases from the same benchmark. The GPT + Codex condition reached 52.03% with a flat list, 55.28% with stage objectives and 58.54% with artifact dependencies. The plans were manually authored. These preprints motivate a local comparison and share benchmark data. They cannot establish a benefit from adding workers.
 
-### 4. Close verification gaps and test more capacity
+### Verify each outcome
 
-[QualityGate](../codex_team/quality.py) checks for writer coverage. A passing check targeting one task can still miss a second acceptance criterion. Give every required outcome an ID and bind it to a behavioral check, independent inspection or a stated gap. Record the observed value, revision and evidence location. In the bundled reconciliation example, two equal ledger totals can conceal a duplicate and a missing ID. The calculator correctly exits zero and returns `unmatched`. A driver checking successful reconciliation must assert the status and record identities. [Anthropic's evaluation guide](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) explains the distinction between an agent's report and the resulting state.
+In native plans `evidence_mode` defaults to `summary` for compatibility. Choose `criteria` for a pass that requires an independent observation per numbered item. A rejection can describe a single blocker. `unmapped_criteria` shows items without separate observations. Review text is a human or agent attestation. Executable project checks and the fresh audit remain required for write delivery.
+
+For unattended `--quality max`, [QualityGate](../codex_team/quality.py) maps each writer acceptance item to a one-based ID such as `backend/orders#2`. Three independent lanes design checks against the baseline. Additional lanes cover missing items in groups of up to eight, subject to the existing budgets. Cached evidence must match the check and commit. Earlier target-only plans can be mapped automatically only when each target has one acceptance item. For an ambiguous legacy plan, obtain new mapped probes before accepting the work. Overlapping unordered writers produce an early warning and retain the existing reconciliation path.
+
+Inspect the commands and observations even with complete ID coverage. In the bundled reconciliation example, two equal ledger totals can conceal a duplicate and a missing ID. The calculator correctly exits zero and returns `unmatched`. A driver checking successful reconciliation must assert the status and record identities. [Anthropic's evaluation guide](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) explains the distinction between an agent's report and the resulting state.
 
 Trial six slots only on graphs with enough independent work. Reserve host headroom for review when submissions accumulate. Compare a fixed four-author policy, four authors with earlier review and six authors with earlier review. Hold the model profile, task graph, check commands and retry limits fixed. Vary one factor at a time. Stop increasing capacity when an extra worker increases review delay, conflict repairs or quota failures enough to erase the gain. Try parallelizing independent checks in isolated snapshots before overlapping any commands with shared outputs. Preserve the order of the project's configured commands.
 

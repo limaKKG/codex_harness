@@ -1,7 +1,7 @@
 {
   "name": "Codex Team architecture",
   "status": "implemented",
-  "summary": "The native coordinator receives eligible tasks, capacity-aware recommendations and queues for review and integration. The host dispatches agents. The separate unattended controller runs tasks as dependencies succeed. Both select focused methods and keep scoped work, evidence and recovery in a local ledger.",
+  "summary": "The native host runs the agents. The local ledger checks task dependencies and exclusive resources, transfers reviewed Git inputs and tracks observed wait times. The unattended controller coordinates independent probes for each writer acceptance item. Both paths preserve scoped work and exact revision evidence.",
   "source_paths": [
     "codex_team/cli.py",
     "codex_team/native.py",
@@ -44,26 +44,36 @@
     "codex_team/codex.py",
     "codex_team/resources/product-team/references/native.md",
     "codex_team/resources/dashboard.html",
-    "docs/ORCHESTRATION.md"
+    "docs/ORCHESTRATION.md",
+    "codex_team/metrics.py",
+    "codex_team/handoffs.py",
+    "codex_team/quality.py",
+    "codex_team/verification.py",
+    "codex_team/probes.py",
+    "codex_team/resources/product-team/references/controller.md",
+    "docs/experiments/skills.json",
+    "docs/experiments/skills-challenge.json",
+    "docs/experiments/skills-validation.json",
+    "docs/experiments/skills-transfer.json"
   ],
   "diagrams": [
     {
       "id": "system",
       "title": "Team, evidence and optional engines",
       "description": "The host selects domain guidance and spawns native roles. An optional model profile supplies role settings for Codex and task settings for the separate unattended controller. Each workflow isolates changes and verifies delivery.",
-      "mermaid": "flowchart TB\n  U[Operator in Codex or Claude] --> C[Native coordinator]\n  C --> K[Discovered capability catalog]\n  K --> S[Per-task skill selection and overrides]\n  S --> L\n  S --> J\n  S --> T[Scoped native specialists]\n  C --> T\n  M[Split or adaptive routing] --> C\n  M --> J[Unattended controller]\n  J --> W\n  C <--> L[(Local task and evidence ledger)]\n  T --> W[Isolated implementation and review]\n  W --> V[Runtime checks and fresh audit]\n  V --> D[Reviewed local delivery]\n  T -.-> O[OpenResearch: local experiments]\n  T -.-> P[Pele: architecture documents]"
+      "mermaid": "flowchart TB\n  U[Operator in Codex or Claude] --> C[Native coordinator]\n  C --> K[Discovered capability catalog]\n  K -.-> E[Offline routing cases]\n  K --> S[Per-task skill selection and overrides]\n  S --> L\n  S --> J\n  S --> T[Scoped native specialists]\n  C --> T\n  M[Split or adaptive routing] --> C\n  M --> J[Unattended controller]\n  J --> Q[Criterion checks on Git snapshots]\n  Q --> V\n  J --> W\n  C <--> L[(Local task and evidence ledger)]\n  L -.-> H[Local timing report]\n  T --> W[Isolated implementation and review]\n  W --> V[Runtime checks and fresh audit]\n  V --> D[Reviewed local delivery]\n  T -.-> O[OpenResearch: local experiments]\n  T -.-> P[Pele: architecture documents]"
     },
     {
       "id": "delivery",
       "title": "A change from task to accepted delivery",
-      "description": "The coordinator can dispatch independent work as slots open. This sequence follows a single task. Submission makes its author slot available. Integration makes its results available to dependents.",
-      "mermaid": "sequenceDiagram\n  participant C as Native coordinator\n  participant B as Builder\n  participant R as Independent reviewer\n  participant L as Local ledger\n  participant A as Fresh final auditor\n  C->>L: Plan owned paths and dependencies\n  L-->>C: Eligible tasks and dispatch advice\n  C->>B: Spawn and claim an isolated task\n  loop Until review passes or revision budget ends\n    B->>L: Seal candidate and evidence\n    L-->>R: Exact commit and submission token\n    R->>L: Independent verdict for this token\n    opt Revision required\n      L-->>C: Blocking findings\n      C->>B: Scoped correction and acceptance\n    end\n  end\n  C->>L: Integrate approved submission\n  loop Until acceptance or repair budget ends\n    C->>L: Run preserved required checks on fresh snapshot\n    L-->>C: Checked SHA, runtime digest and receipts\n    opt Required checks passed\n      C->>A: Spawn fresh audit of exact checked revision\n      A-->>C: Verdict and independent evidence\n    end\n    alt Check failure or audit defect\n      C->>L: Append scoped repair in same run\n      C->>B: Repair assignment and failure evidence\n      B->>L: Seal corrected candidate\n      L-->>R: New immutable revision and token\n      R->>L: Independent approval for new revision\n      C->>L: Integrate reviewed repair\n    else Required checks and fresh audit passed\n      C->>L: Finish with fresh auditor ID and checked SHA\n      L-->>C: Reviewed branch, report and evidence\n    end\n  end"
+      "description": "A claim acquires any named resources and receives direct inputs checked at its base. Submission frees an author slot. Integration releases resources and unlocks dependents. Following one task here, other owners and reviewers can keep working.",
+      "mermaid": "sequenceDiagram\n  participant C as Native coordinator\n  participant B as Builder\n  participant R as Independent reviewer\n  participant L as Local ledger\n  participant A as Fresh final auditor\n  C->>L: Plan paths, dependencies and shared resources\n  L-->>C: Ready tasks and review headroom\n  C->>L: Claim task for a native worker\n  L-->>C: Isolated cwd and verified input metadata\n  C->>B: Send the scoped claim and inputs\n  loop Until review passes or revision budget ends\n    B->>L: Seal candidate and named Git artifacts\n    L-->>R: Exact commit and submission token\n    R->>L: Optional review start for the token\n    R->>L: Independent verdict and criterion evidence\n    opt Revision required\n      L-->>C: Blocking findings\n      C->>B: Scoped correction and acceptance\n    end\n  end\n  C->>L: Integrate approved submission\n  loop Until acceptance or repair budget ends\n    C->>L: Run preserved required checks on fresh snapshot\n    L-->>C: Checked SHA, runtime digest and receipts\n    opt Required checks passed\n      C->>A: Spawn fresh audit of exact checked revision\n      A-->>C: Verdict and independent evidence\n    end\n    alt Check failure or audit defect\n      C->>L: Append scoped repair in same run\n      C->>B: Repair assignment and failure evidence\n      B->>L: Seal corrected candidate\n      L-->>R: New immutable revision and token\n      R->>L: Independent approval for new revision\n      C->>L: Integrate reviewed repair\n    else Required checks and fresh audit passed\n      C->>L: Finish with fresh auditor ID and checked SHA\n      L-->>C: Reviewed branch, report and evidence\n    end\n  end"
     },
     {
       "id": "repair",
       "title": "Unattended repair and recovery",
-      "description": "Independent owners can work concurrently. A repair preserves dependency order through unaffected writers. It refreshes intermediate evidence needed by the next owner and rechecks affected reads on the final revision. Git integration remains serialized.",
-      "mermaid": "flowchart TB\n  F[Rejected delivery] --> P[Select repair owners]\n  P --> Q[Preserve dependency order]\n  Q --> R[Refresh required read results]\n  R --> W[Build and review ready repairs in parallel]\n  W --> I[Record integration intent]\n  I --> G[Integrate under lock]\n  G --> D[Publish repair receipt and current handoff]\n  D --> H{More owners?}\n  H -->|Yes| R\n  H -->|No| T[Refresh affected reads on final revision]\n  T --> V[Run acceptance again]\n  S[Resume a pending integration] --> M{Matching Git marker?}\n  M -->|Yes| D\n  M -->|No| Q"
+      "description": "A failed check on the integrated revision names the affected owners and acceptance items. The controller orders repairs and refreshes affected reads. It recovers an interrupted merge only when Git confirms the expected candidate.",
+      "mermaid": "flowchart TB\n  F[Rejected delivery] --> P[Select repair owners]\n  P --> Q[Preserve dependency order]\n  Q --> R[Refresh required read results]\n  R --> W[Build and review ready repairs in parallel]\n  W --> I[Record integration intent]\n  I --> G[Integrate under lock]\n  G --> D[Publish repair receipt and current handoff]\n  D --> H{More owners?}\n  H -->|Yes| R\n  H -->|No| T[Refresh affected reads on final revision]\n  T --> V[Replay frozen checks on new revision]\n  S[Resume a pending integration] --> M{Matching Git marker?}\n  M -->|Yes| D\n  M -->|No| Q"
     },
     {
       "id": "research",
@@ -84,12 +94,22 @@
     },
     {
       "title": "Selective parallelism",
-      "decision": "Use one owner for coupled writes. Suggest eligible native tasks by remaining dependency depth and available author and host slots. The coordinator can choose any ready task. The unattended scheduler refills in plan order as prerequisites succeed.",
+      "decision": "Keep one owner for coupled writes. Suggest tasks by downstream depth, free slots and declared resources. Leave optional headroom for pending reviews. The coordinator can override the ranking. The unattended scheduler refills in plan order as prerequisites succeed.",
       "status": "accepted",
       "rationale": "Dependency depth is a proxy for urgency. Local simulations include regressions when long independent work starts late. The pilot on a small coding fixture gave both approaches 58/58 with higher elapsed time for the forced team. Retain four author slots by default and evaluate larger teams on wide workloads.",
       "alternatives": [
         "Waiting for every task in a batch would delay dependents of faster tasks. Dispatch them as soon as their own prerequisites integrate.",
         "A direct LangGraph mapping can add step barriers. Keep optional workflow experiments outside the controller until they demonstrate a benefit on accepted tasks."
+      ]
+    },
+    {
+      "title": "Reviewed inputs and observable outcomes",
+      "decision": "Fingerprint declared Git blobs on submission. Recheck them at each dependent claim base. Preserve explicit criterion observations in native reviews. Require executable coverage for every writer criterion in unattended maximum quality mode.",
+      "status": "accepted",
+      "rationale": "A consumer can identify a stale contract while receiving only metadata. A probe that covers one behavior leaves other requirements open until tested. The independent audit checks the assertions themselves.",
+      "alternatives": [
+        "Copying complete workspaces into handoffs would expose unrelated data and bypass the checked base.",
+        "Task-level coverage alone could miss a second acceptance item."
       ]
     },
     {
