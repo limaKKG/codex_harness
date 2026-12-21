@@ -131,6 +131,8 @@ DOMAIN_TERMS = {
         r"веб[- ]интерфейс\w*|(?:реализ\w*|сделай|добав\w*|почин\w*) (?:[\w&/.-]+ ){0,4}(?:экран\w*|дашборд\w*|интерфейс\w*)"
     ),
     "design-quality": (
+        r"(?:design|prototype) (?:a |the )?(?:screen|user interface|checkout flow)|"
+        r"(?:спроектиру\w*|нарису\w*|продумай) (?:\w+ ){0,2}(?:экран\w*|макет\w*|интерфейс\w* пользователя)|"
         r"wireframes?|wcag|screen reader\w*|(?:focus|tab) order|(?:colou?r|text) contrast|accessible (?:ui|forms?)|"
         r"(?:review|audit|assess|check|improve) (?:the )?(?:accessibility|usability|ux|visual design)|"
         r"контраст\w* (?:текст\w*|цвет\w*)|поряд\w* (?:фокус\w*|табуляци\w*)|экранн\w* диктор\w*|"
@@ -150,7 +152,7 @@ DOMAIN_TERMS = {
         r"flutter|universal links?|app lifecycle|push[- ]notifications?|deep[- ]linking|"
         r"пуш[- ]уведомлен\w*|диплинк\w*|мобильн\w* приложени\w*|"
         r"react[- ]native|native (?:mobile|ios|android) app|swiftui|jetpack compose|(?:ios|android) (?:app|lifecycle|deep links?)|"
-        r"нативн\w* (?:мобильн\w* )?приложен\w*|приложен\w* (?:для |под )(?:ios|android)"
+        r"нативн\w* (?:мобильн\w* )?приложен\w*|приложен\w* (?:для |под )?(?:ios|android)"
     ),
     "backend-engineering": (
         r"webhooks?|idempoten\w*|(?:rest(?:ful)?|graphql) api\w*|http (?:routes?|handlers?|endpoints?)|"
@@ -213,7 +215,8 @@ DOMAIN_TERMS = {
         r"verification profile|сквозн\w* (?:тест\w*|проверк\w*)|"
         r"(?:регрессионн\w*|при[её]мочн\w*|интеграционн\w*) тест\w*|профил\w* верификаци\w*|"
         r"executable acceptance|end[- ]to[- ]end acceptance|browser (?:verification|checks?|tests?|testing|qa)|"
-        r"(?:with|in|use|run|using|via|через|в|запусти) playwright|playwright(?:$| (?:mcp|tests?|suite|checks?|trace|e2e|для|тест\w*))|"
+        r"(?:with|in|use|run|using|via|через|в|запусти) playwright|"
+        r"playwright(?:$| (?:browser|journey|mcp|tests?|suite|checks?|trace|e2e|для|тест\w*))|"
         r"(?:check|verify|exercise|test|validate|run) (?:[\w-]+ ){0,8}in (?:the |a )?(?:real )?browser|"
         r"(?:проверь|провер\w*|протестиру\w*|тест\w*) (?:[\w-]+ ){0,7}в (?:реальном )?браузере|"
         r"сквозн\w* приёмк\w*|исполняем\w* приемочн\w* провер\w*"
@@ -266,6 +269,8 @@ CLERICAL = _terms(
     r"typos?|proofread\w*|misspell\w*|spelling|опечатк\w*|орфограф\w*|вычита\w*|"
     r"(?:translate|rename|move|archive|format) (?:[\w.-]+ ){0,5}(?:file|report|readme|notes|ticket|folder|document)|"
     r"(?:переведи|переимен\w*|перемест\w*|отформатир\w*) (?:[\w.-]+ ){0,4}(?:файл\w*|отч[её]т\w*|readme|текст\w*|документ\w*|папк\w*)|"
+    r"(?:add|set|create) (?:a )?(?:calendar reminder|meeting reminder) (?:for|about|at|on)|"
+    r"(?:добав\w*|постав\w*|созда\w*) (?:\w+ ){0,4}(?:напоминани\w* о встреч\w*|встреч\w* в календар\w*)|"
     r"(?:schedule|reschedule|book|move|organize|cancel|invite) (?:[\w.-]+ ){0,7}(?:meeting|call|workshop|sync|interview)|"
     r"(?:перенес\w*|запланир\w*|назнач\w*|организ\w*|приглас\w*|отмен\w*) (?:[\w.-]+ ){0,6}(?:встреч\w*|созвон\w*|обсужден\w*|интервью)"
 )
@@ -332,6 +337,16 @@ CONTEXT = {
     "nlp-engineering": (_terms(rf"{CHECK.pattern}|train|tune|improve|дообучи\w*|обучи\w*|улучш\w*"), _terms(
         r"llm|embeddings?|retrieval|language models?|tokenizer\w*|языков\w* модел\w*|токенизатор\w*"
     )),
+    "computer-vision": (_terms(r"segmentation|сегментаци\w*"), _terms(
+        r"masks?|pixels?|photographs?|images?|iou|маск\w*|пиксел\w*|снимк\w*|фотографи\w*"
+    )),
+    "research-lab": (_terms(r"reproduce|replicate|repeat|воспроизвед\w*|повтори\w*"), _terms(
+        r"benchmarks?|paper['’]s|ablations?|experiments?|бенчмарк\w*|результат\w* статьи|эксперимент\w*"
+    )),
+    "product-discovery": (_terms(r"interviews?|интервью"), _terms(
+        r"workflows?|pain points?|friction|user needs|what blocks|"
+        r"что мешает|проблем\w*|потребност\w*|гипотез\w*|продукт\w*|затруднени\w*"
+    )),
     "ml-systems": (_terms(
         r"training|inference|train|model|обучени\w*|инференс\w*|модел\w*"
     ), _terms(
@@ -339,11 +354,12 @@ CONTEXT = {
         r"видеопамят\w*|батч\w*|задержк\w*|квантизаци\w*|пропускн\w* способност\w*"
     )),
     "quant-trading": (_terms(r"backtest\w*|order[- ]book|б[еэ]ктест\w*|проскальзывани\w*"), _terms(
-        r"trad(?:e|ing)|strategy|market[- ]making|fees|slippage|fills|execution|"
+        r"trad(?:e|ing)|strategy|market[- ]making|fees|slippage|fills|execution|intraday|futures|equities|"
         r"торгов\w*|биржев\w*|стратег\w*|комисси\w*|сделк\w*"
     )),
     "market-research": (RESEARCH, _terms(
-        r"competitors?|market size|target market|конкурент(?:[аыу]|ов|ами|ам)?|игрок\w* рынка|рын(?:ок|к[аеу])"
+        r"competitors?|market size|target market|market for|"
+        r"конкурент(?:[аыу]|ов|ами|ам)?|(?:игрок\w*|динамик\w*|потенциал\w*|структур\w*) рынка|рынок (?:для|сбыта|услуг|товаров)"
     )),
     "financial-analysis": (RESEARCH, _terms(
         r"roi|npv|irr|ltv|cac|profitability|break[- ]?even|cash flow|runway|рентабельност\w*|маржинальност\w*"

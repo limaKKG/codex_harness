@@ -173,3 +173,22 @@ class ContextualRoutingTest(unittest.TestCase):
             with self.subTest(criterion=criterion):
                 self.assertEqual(select_skills("Fix React checkout", acceptance=[criterion]),
                                  ["frontend-engineering", "project-verification"])
+
+    def test_scoped_domain_pairs_keep_incidental_references_out(self):
+        self.check_examples({
+            "market-research": ["How big is the market for invoice tracking in Finland?"],
+            "product-discovery": ["По интервью с курьерами узнай, какие проблемы чаще возникают с выплатами."],
+            "design-quality": ["Продумай новый экран регистрации."],
+            "mobile-engineering": ["Потерян выбранный язык в приложении iOS."],
+            "computer-vision": ["Measure segmentation IoU across three lighting conditions."],
+            "research-lab": ["Repeat the original benchmark on a new dataset."],
+            "project-verification": ["Use a Playwright journey across the two states."],
+            "quant-trading": ["Backtest the stop policy on intraday data."],
+            "": [
+                "How big is the market square in the old city?",
+                "Найди расписание работы городского рынка.",
+                "Посмотри интервью с актёрами и выпиши названия фильмов.",
+                "Добавь в календарь напоминание о встрече с группой DevOps.",
+                "Describe customer segmentation by annual spend.",
+            ],
+        })
