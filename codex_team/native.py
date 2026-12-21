@@ -12,6 +12,7 @@ from . import TeamError
 from .contracts import assert_acyclic, validate_path
 from .git import Worktrees, dirty_paths, git_text, head, safe_scope
 from .guide import instructions, root_guide, scoped_guides
+from .metrics import native_metrics
 from .routing import COMPLEXITIES, PURPOSES, adaptive_tier, infer_purpose
 from .scheduler import native_dispatch, native_open_slots
 from .selection import select_skills, skill_guidance
@@ -29,17 +30,18 @@ def add_parser(subs):
     plan.add_argument("run_id")
     plan.add_argument("--file", required=True)
     plan.add_argument("--extend", action="store_true", help="Append discovered tasks without changing existing assignments")
-    for name in ("claim", "submit", "review", "retry", "repair"):
+    for name in ("claim", "submit", "review-start", "review", "retry", "repair"):
         action = modes.add_parser(name)
         action.add_argument("run_id")
         action.add_argument("task")
         action.add_argument("--agent", required=True)
         if name in {"claim", "review"}:
             add_reported_route_options(action)
+        if name in {"review-start", "review"}:
+            action.add_argument("--submission", required=True)
         if name == "submit":
             action.add_argument("--summary", required=True)
         elif name == "review":
-            action.add_argument("--submission", required=True)
             action.add_argument("--verdict", choices=("pass", "revise"), required=True)
             action.add_argument("--evidence", required=True)
         elif name == "repair":
@@ -62,6 +64,8 @@ def add_parser(subs):
     note.add_argument("--question", action="store_true")
     show = modes.add_parser("show")
     show.add_argument("run_id")
+    metrics = modes.add_parser("metrics", help="Summarize observed native task and review timings")
+    metrics.add_argument("run_id")
     for action in (plan, show):
         action.add_argument("--compact", action="store_true", help="Only show dispatch status, routes and steering")
         action.add_argument("--host-slots", type=nonnegative_int, metavar="N",
@@ -267,6 +271,8 @@ def dispatch_summary(result):
                                    "complexity", "model_plan", "claimed_route", "model", "effort", "attempt", "revision"))
         if task.get("review"):
             tasks[key]["review"] = select(task["review"], ("agent", "verdict", "planned", "model", "effort"))
+        if task.get("review_start"):
+            tasks[key]["review_start"] = select(task["review_start"], ("agent", "revision"))
     return {**summary, "compact": True, "board": tasks}
 
 
@@ -364,6 +370,7 @@ def submit(args, state, repo, trees, tasks):
                 submission={"token": token, "candidate_commit": candidate, "revision": revision,
                             "summary": summary, "author": args.agent, "review_cwd": str(review_cwd)})
     task.pop("review", None)
+    task.pop("review_start", None)
     save_tasks(state, tasks)
     state.event("native_submitted", args.agent, task=args.task, head=candidate, revision=revision)
     return {"task": args.task, **planned, "skill_guidance": task.get("skill_guidance", []),
@@ -379,6 +386,16 @@ def review(args, state, trees, tasks):
         raise TeamError("Review must identify the exact current submission token")
     if actor == supplied["author"]:
         raise TeamError("A different native agent must independently review this submission")
+    if args.work_command == "review-start":
+        if task["status"] != "submitted":
+            raise TeamError("Only a pending submission can start a review")
+        marker = {"agent": actor, "submission": supplied["token"], "revision": task["revision"]}
+        if task.get("review_start") != marker:
+            task["review_start"] = marker
+            state.set("native_reviewers", sorted(set(state.get("native_reviewers", [])) | {actor}))
+            save_tasks(state, tasks)
+            state.event("native_review_started", actor, task=args.task, revision=task["revision"])
+        return {"task": args.task, "status": task["status"], **marker}
     evidence = bounded(args.evidence, "Review evidence", 10000)
     reported = reported_route(args)
     snapshot = trees.snapshot(supplied["candidate_commit"], f"native-review-{args.task}-{task['revision']}")
@@ -386,6 +403,7 @@ def review(args, state, trees, tasks):
     planned = {"planned": task["model_plan"]["review"]} if "model_plan" in task else {}
     task["review"] = {"agent": actor, "verdict": args.verdict, "evidence": evidence,
                       "submission": supplied["token"], "head": candidate, **planned, **reported}
+    task.pop("review_start", None)
     task["status"] = "reviewed" if args.verdict == "pass" else "revise"
     if task["status"] == "revise" and "model_plan" in task:
         plan_models(state, task, task["model_plan"]["attempt"] + 1)
@@ -637,6 +655,8 @@ def command(args, repo):
                 raise TeamError("This run uses the app-server lifecycle. Choose a native work run.")
             if args.work_command == "show":
                 result = board(state, args.host_slots)
+            elif args.work_command == "metrics":
+                result = native_metrics(state)
             else:
                 with state.lock():
                     if state.get("status") == "complete":
@@ -679,7 +699,7 @@ def command(args, repo):
                         result = claim(args, state, repo, trees, tasks)
                     elif args.work_command == "submit":
                         result = submit(args, state, repo, trees, tasks)
-                    elif args.work_command == "review":
+                    elif args.work_command in {"review-start", "review"}:
                         result = review(args, state, trees, tasks)
                     elif args.work_command == "integrate":
                         result = integrate(args, state, trees, tasks)
