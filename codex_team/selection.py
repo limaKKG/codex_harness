@@ -33,8 +33,16 @@ WEB_SURFACE = re.compile(
     r"(?:лендинг\w*|сайт\w*|главн\w* страниц\w*|перв\w* экран\w* (?:сайт\w*|лендинг\w*)))(?!\w)"
 )
 
+WEB_FRAMEWORKS = (
+    r"angular (?:apps?|router|components?|forms?)|tailwind css|tailwindcss|web components?|"
+    r"front[- ]?end|react(?![- ]native\b)|next\.?js|vue|svelte|css|фронтенд\w*"
+)
+
 DOMAIN_TERMS = {
     "market-research": (
+        r"addressable market|market (?:potential|opportunity|share|demand)|"
+        r"competitive intelligence|competitor[s’']* (?:offers?|features?|products?|alternatives?)|"
+        r"дол[яию] рынк\w*|рыночн\w* (?:потенциал\w*|ниш\w*)|(?:цен\w*|тариф\w*|предложени\w*) конкурент\w*|"
         r"market (?:research|analysis|sizing|size|landscape)|competitive (?:analysis|landscape)|"
         r"competitors? (?:analysis|research|comparison|mapping|benchmarking|pricing|prices)|"
         r"(?:analy[sz]e|research|compare|map|benchmark|identify) (?:our |the )?(?:direct |local |major )?competitors|"
@@ -46,6 +54,11 @@ DOMAIN_TERMS = {
         r"конкурентн\w* анализ\w*|анализ\w* конкурентн\w* сред\w*|(?:анализ\w*|сравн\w*|изуч\w*|найти|найди|разбер\w*|карта) конкурент\w*"
     ),
     "product-discovery": (
+        r"jtbd|(?:user|customer|buyer) (?:problems?|pain[s]?|feedback|personas?|journey interviews?)|"
+        r"interviews? with (?:potential |existing )?(?:customers|users|buyers)|willingness to pay|"
+        r"(?:user|customer)s? (?:would|will|are willing to) pay|"
+        r"кастдев\w*|продуктов\w* гипотез\w*|(?:проблем\w*|боль|задач\w*) (?:клиент\w*|пользовател\w*)|"
+        r"готов\w* (?:ли )?(?:\w+ ){0,3}платить|есть ли спрос|кому нуж\w* (?:эт\w* )?(?:функци\w*|продукт\w*|сервис\w*)|"
         r"product discovery|customer (?:interviews?|discovery|research|needs|pain points?)|"
         r"user (?:interviews?|research|needs)|field (?:study|studies) (?:with|of) (?:customers|users)|"
         r"(?:identify|define|understand) (?:the |our )?target (?:users|customers)|"
@@ -63,6 +76,9 @@ DOMAIN_TERMS = {
         r"(?:интервью|кастдев) с (?:пользовател\w*|клиент\w*)|(?:боли|потребности) (?:клиент\w*|пользовател\w*)"
     ),
     "go-to-market": (
+        r"launch (?:plan|campaign)|pricing (?:tiers?|experiments?|plans?)|(?:customer|user) churn|churn rate|"
+        r"(?:отток\w*|привлечени\w*) (?:клиент\w*|пользовател\w*)|план\w* запуск\w* продукт\w*|"
+        r"тарифн\w* (?:сетк\w*|план\w*)|ценов\w* стратег\w*|"
         r"go[- ]to[- ]market|gtm (?:plan|strategy)|positioning (?:strategy|statement)|"
         r"product[- ]market fit|pmf|customer retention|retention cohorts?|cohort analysis|"
         r"когортн\w* анализ\w*|анализ\w* когорт\w*|удержани\w* (?:клиент\w*|пользовател\w*)|"
@@ -74,6 +90,9 @@ DOMAIN_TERMS = {
         r"(?:позиционирован\w*|канал\w* (?:продаж|привлечения))|выход\w* на рынок"
     ),
     "financial-analysis": (
+        r"payback period|burn rate|net present value|discounted cash flow|gross margin|contribution margin|"
+        r"(?:срок\w* )?окупаемост\w*|денежн\w* поток\w*|маржинальн\w* (?:прибыл\w*|доход\w*)|"
+        r"прогноз\w* (?:выручк\w*|прибыли|затрат\w*|продаж\w*)|финансов\w* (?:план\w*|сценари\w*)|"
         r"financial (?:analysis|models?|forecasts?|projections?|due diligence)|"
         r"(?:unit|product|business) economics|economics (?:of|for|and)|"
         r"(?:including|include|with|evaluate|assess|model) (?:the |its )?economics|"
@@ -89,6 +108,8 @@ DOMAIN_TERMS = {
         r"(?:точк\w*|цен\w*|объ[её]м\w*) безубыточност\w*|прогноз\w* денежн\w* поток\w*"
     ),
     "management-accounting": (
+        r"month[- ]end close|journal entries|general ledger|settlement reconciliation|"
+        r"(?:сверк\w*|сопостав\w*) (?:выплат\w*|платеж\w*|провод\w*|выписк\w*)|закрыти\w* период\w*|"
         r"management account(?:ing|s)|managerial accounting|management reporting|bookkeeping|"
         r"monthly close|close (?:out )?(?:the )?(?:books|month)|cost allocations?|"
         r"budget[- ]to[- ]actual|budget (?:vs\.?|versus) actuals?|"
@@ -102,12 +123,18 @@ DOMAIN_TERMS = {
         r"свер\w* (?:с банком|банковск\w* выпис\w*|поступлен\w*|выплат\w*|плат[её]ж\w*|выпис\w*|уч[её]т\w*)"
     ),
     "frontend-engineering": (
-        r"front[- ]?end|react(?![- ]native\b)|next\.?js|vue|svelte|css|web ui|browser state|"
+        rf"{WEB_FRAMEWORKS}|web ui|browser state|"
+        r"client[- ]side (?:rendering|routing|validation|state)|"
+        r"form validation|в[её]рстк\w* (?:страниц\w*|форм\w*)|состояни\w* интерфейс\w*|"
         r"(?:javascript|js|client) bundle|web vitals|hydration (?:mismatch|error)|(?:dashboard|form|checkout) (?:ui|screen)|"
         r"(?:build|implement|fix|add|refactor|update|improve|create) (?:the |a |an )?(?:[\w&/.-]+ ){0,4}(?:ui|dashboard|screen)|"
-        r"фронтенд\w*|веб[- ]интерфейс\w*|(?:реализ\w*|сделай|добав\w*|почин\w*) (?:[\w&/.-]+ ){0,4}(?:экран\w*|дашборд\w*|интерфейс\w*)"
+        r"веб[- ]интерфейс\w*|(?:реализ\w*|сделай|добав\w*|почин\w*) (?:[\w&/.-]+ ){0,4}(?:экран\w*|дашборд\w*|интерфейс\w*)"
     ),
     "design-quality": (
+        r"wireframes?|wcag|screen reader\w*|(?:focus|tab) order|(?:colou?r|text) contrast|accessible (?:ui|forms?)|"
+        r"(?:review|audit|assess|check|improve) (?:the )?(?:accessibility|usability|ux|visual design)|"
+        r"контраст\w* (?:текст\w*|цвет\w*)|поряд\w* (?:фокус\w*|табуляци\w*)|экранн\w* диктор\w*|"
+        r"(?:макет\w*|прототип\w*|редизайн\w*) (?:страниц\w*|экран\w*|сайт\w*|интерфейс\w*)|"
         r"web design guidelines|(?:ui|ux|accessibility|a11y|web design) (?:review|audit)|"
         r"(?:review|audit|redesign) (?:the |our |my )?(?:ui|website|landing page|homepage)|"
         r"(?:responsive|mobile) (?:layout|design)|touch targets?|visual hierarchy|"
@@ -120,70 +147,127 @@ DOMAIN_TERMS = {
         r"юзабилити[- ]тест\w*|клавиатурн\w* навигаци\w*"
     ),
     "mobile-engineering": (
+        r"flutter|universal links?|app lifecycle|push[- ]notifications?|deep[- ]linking|"
+        r"пуш[- ]уведомлен\w*|диплинк\w*|мобильн\w* приложени\w*|"
         r"react[- ]native|native (?:mobile|ios|android) app|swiftui|jetpack compose|(?:ios|android) (?:app|lifecycle|deep links?)|"
         r"нативн\w* (?:мобильн\w* )?приложен\w*|приложен\w* (?:для |под )(?:ios|android)"
     ),
     "backend-engineering": (
+        r"webhooks?|idempoten\w*|(?:rest(?:ful)?|graphql) api\w*|http (?:routes?|handlers?|endpoints?)|"
+        r"(?:database|schema|sql|postgres(?:ql)?) migrations?|background (?:jobs?|workers?)|"
+        r"веб[- ]?хук\w*|идемпотент\w*|фонов\w* (?:задач\w*|обработчик\w*)|миграци\w* (?:схем\w*|баз\w*)|"
         r"back[- ]?end|api (?:endpoint|contract|handler)|database (?:transactions?|migration)|"
         r"payment idempotency|б[эе]кенд\w*|api (?:контракт\w*|эндпоинт\w*)|миграци\w* бд|транзакц\w* (?:бд|базы данных)"
     ),
     "platform-engineering": (
+        r"github actions|gitlab ci|ci (?:pipeline|build|workflow)|docker(?:file| compose)?|k8s|helm charts?|"
+        r"prometheus|grafana|distributed tracing|(?:canary|blue[- ]green) (?:deployment|rollout)|"
+        r"мониторинг\w* сервис\w*|разв[её]ртывани\w*|распредел[её]нн\w* трассировк\w*|"
         r"kubernetes|opentelemetry|devops|ci/cd|terraform|opentofu|deployment (?:pipeline|rollback)|"
         r"observability|депло[йя]\w*|наблюдаемост\w*|откат\w* релиз\w*"
     ),
     "security-engineering": (
+        r"access control\w*|rbac|least privilege|permissions? checks?|(?:rotate|redact) (?:api keys|secrets)|"
+        r"(?:контрол\w*|прав\w*|разграничен\w*|проверк\w*) доступ\w*|модел\w* угроз\w*|"
+        r"провер\w* аутентификаци\w*|утечк\w* (?:секрет\w*|токен\w*)|"
         r"threat model(?:ing)?|security (?:audit|review|controls?)|authorization (?:audit|review)|"
         r"аудит\w* безопасност\w*|моделирован\w* угроз\w*|провер\w* авторизаци\w*"
     ),
     "nlp-engineering": (
-        r"nlp|rag (?:retrieval|pipeline|evaluation)|retrieval (?:evaluation|experiment)|"
+        r"rag[- ](?:retrieval|pipeline|eval\w*|system|chatbot|оцен\w*|поиск\w*|пайплайн\w*)|"
+        r"rerank(?:er|ers|ing)|semantic search|(?:text|sentence|query) embeddings?|"
+        r"(?:text|intent|sentiment) classification|named entity recognition|fine[- ]tune (?:an? |the )?(?:llm|bert)|"
+        r"эмбеддинг\w*|реранк\w*|семантическ\w* поиск\w*|классификаци\w* (?:текст\w*|сообщени\w*|запрос\w*)|"
+        r"nlp|retrieval (?:evaluation|experiment)|"
         r"(?:language model|llm) (?:fine[- ]tuning|adaptation)|"
-        r"дообучен\w* (?:llm|языков\w* модел\w*)|оцен\w* (?:retrieval|поисковой выдачи)|"
-        r"rag[- ](?:оцен\w*|поиск\w*|пайплайн\w*)"
+        r"дообучен\w* (?:llm|языков\w* модел\w*)|оцен\w* (?:retrieval|поисковой выдачи)"
     ),
     "computer-vision": (
+        r"ocr|yolov?\d+|bounding box(?:es)?|(?:image|video) (?:classification|annotations?|recognition)|"
+        r"распознавани\w* (?:текст\w*|изображени\w*|объект\w*)|разметк\w* (?:кадр\w*|изображени\w*)|"
+        r"(?:обнаружени\w*|отслеживани\w*) объект\w*|классификаци\w* изображени\w*|"
         r"computer vision|object detection|image segmentation|optical character recognition|"
         r"компьютерн\w* зрени\w*|детекци\w* объект\w*|сегментаци\w* изображен\w*"
     ),
     "ml-systems": (
+        r"(?:training|inference) (?:latency|throughput|speed|pipeline)|model (?:deployment|packaging)|"
+        r"cuda (?:oom|out of memory)|(?:задержк\w*|ускорени\w*|скорост\w*) (?:инференс\w*|обучени\w* модел\w*)|"
         r"mlops|model serving|training infrastructure|inference (?:service|serving|throughput)|vllm|"
         r"инфраструктур\w* обучени\w*|сервинг\w* модел\w*|пропускн\w* способност\w* инференс\w*"
     ),
     "quant-trading": (
-        r"hft|high[- ]frequency trading|market making|(?:trading|strategy) backtest|"
-        r"backtest(?:ing)? (?:the |our )?(?:trading|market[- ]making)|order[- ]book (?:replay|simulation)|"
-        r"алгоритмическ\w* торговл\w*|б[еэ]ктест\w* (?:торгов\w* )?стратег\w*|маркет[- ]мейкинг\w*"
+        r"order[- ]book (?:replay|simulation)|market microstructure|look[- ]ahead bias|"
+        r"биржев\w* (?:стакан\w*|заявк\w*)|торгов\w* стратег\w*|"
+        r"hft|high[- ]frequency trading|market making|"
+        r"алгоритмическ\w* торговл\w*|маркет[- ]мейкинг\w*"
     ),
-    "architecture-docs": r"architecture (?:diagram|documentation|decision record)|диаграмм\w* архитектур\w*|документаци\w* архитектур\w*",
+    "architecture-docs": (
+        r"architecture (?:diagrams?|documentation|decision records?|map)|service boundar(?:y|ies)|"
+        r"(?:sequence|component|deployment|system|data[- ]flow|c4) diagrams?|"
+        r"(?:диаграмм\w*|документаци\w*|схем\w*) архитектур\w*|границ\w* сервис\w*|"
+        r"диаграмм\w* (?:последовательност\w*|компонент\w*)|схем\w* взаимодействи\w* сервис\w*"
+    ),
     "project-verification": (
+        r"e2e|end[- ]to[- ]end (?:checks?|tests?|testing|verification)|"
+        r"(?:acceptance|smoke|integration|regression) (?:tests?|testing|checks?|suite)|"
+        r"verification profile|сквозн\w* (?:тест\w*|проверк\w*)|"
+        r"(?:регрессионн\w*|при[её]мочн\w*|интеграционн\w*) тест\w*|профил\w* верификаци\w*|"
         r"executable acceptance|end[- ]to[- ]end acceptance|browser (?:verification|checks?|tests?|testing|qa)|"
         r"(?:with|in|use|run|using|via|через|в|запусти) playwright|playwright(?:$| (?:mcp|tests?|suite|checks?|trace|e2e|для|тест\w*))|"
         r"(?:check|verify|exercise|test|validate|run) (?:[\w-]+ ){0,8}in (?:the |a )?(?:real )?browser|"
         r"(?:проверь|провер\w*|протестиру\w*|тест\w*) (?:[\w-]+ ){0,7}в (?:реальном )?браузере|"
         r"сквозн\w* приёмк\w*|исполняем\w* приемочн\w* провер\w*"
     ),
-    "research-lab": r"reproducible experiments?|experiment provenance|воспроизводим\w* эксперимент\w*",
+    "research-lab": (
+        r"(?:reproducible|controlled) experiments?|experiment provenance|ablation (?:stud(?:y|ies)|experiments?)|"
+        r"(?:replicate|reproduce) (?:the |a )?(?:paper|experiment|study|results)|"
+        r"(?:воспроизводим\w*|контролируем\w*|абляционн\w*|повтори\w*|воспроизвед\w*) эксперимент\w*"
+    ),
 }
 
-TERMS = {name: re.compile(rf"(?<!\w)(?:{terms})(?!\w)") for name, terms in DOMAIN_TERMS.items()}
+
+def _terms(terms):
+    return re.compile(rf"(?<!\w)(?:{terms})(?!\w)")
+
+
+TERMS = {name: _terms(terms) for name, terms in DOMAIN_TERMS.items()}
 BUSINESS_SKILLS = {
     "market-research", "product-discovery", "go-to-market",
     "financial-analysis", "management-accounting",
 }
 MENTION = re.compile(r"(?<![\w$])\$([a-z0-9]+(?:-[a-z0-9]+)*)(?![\w-])")
 CLAUSE = re.compile(
-    r"[;!?\n]+|[.](?=\s|$)|\b(?:but|however|а|но|instead(?! of `?\$)|вместо(?! `?\$))\b|"
-    r"(?:, ?|\b(?:and|и) )(?=(?:use|используй(?:те)?) `?\$)|"
+    r"[;!?\n]+|[.](?=\s|$)| [—–-] |\b(?:but|however|а|но|instead(?! of `?\$)|вместо(?! `?\$))\b|"
+    r"(?:, ?|\b(?:and|и) )(?=(?:use|apply|invoke|include|(?:используй|примени|подключи|возьми)(?:те)?) `?\$)|"
     r"(?:, ?|\b(?:and|и) )(?=(?:also |then |также |затем )?(?:create|make|develop|research|compare|calculate|"
     r"forecast|prepare|analy[sz]e|estimate|evaluate|assess|decide|need|want|audit|implement|build|"
+    r"fix|verify|run|schedule|translate|proofread|correct|проверь|запусти|исправь|поправь|переведи|назначь|"
     r"изучи\w*|посчита\w*|подготов\w*|сравн\w*|оцен\w*|реши\w*|нужно|реализ\w*|сверста\w*|созда\w*|сделай)\b)"
 )
 NEGATIVE = re.compile(
     r"\b(?:(?:not|instead of|не|вместо|не применя\w*)(?= `?\$)|"
     r"do not|don't|don’t|not doing|no need (?:to|for)|no|without|exclude|skip|omit|avoid|"
-    r"не нуж(?:но|ен|на|ны)|не требуется|"
+    r"не нуж(?:но|ен|на|ны)|не требу(?:ется|ются)|не надо|"
     r"не (?:провер\w*|тестиру\w*|дела\w*|проводи\w*|использ\w*|анализиру\w*|"
-    r"оцен\w*|добав\w*)|без|исключ\w*|пропусти\w*)\s+"
+    r"оцен\w*|добав\w*|применя\w*|подключа\w*|запуска\w*|бери)|без|исключ\w*|пропусти\w*)\s+"
+)
+# A trailing refusal can govern a noun phrase or a list of named methods.
+# Never consume a separate explicit request such as "Use $x if login is not required".
+NAMED_SKILL = rf"`?{MENTION.pattern}`?"
+SKILL_SUBJECT = (
+    rf"{NAMED_SKILL}(?:(?:, ?(?:(?:and|or|и|или) )?| (?:and|or|и|или) ){NAMED_SKILL})* "
+    r"(?:(?:is|are|сейчас|здесь|пока) )?"
+)
+TRAILING_NEGATIVE = re.compile(
+    rf"(?:^|,) *(?:[^,$]*|{SKILL_SUBJECT})\b(?:не (?:нуж(?:но|ен|на|ны)|требу(?:ется|ются)|надо|"
+    r"использ\w*|применя\w*|подключа\w*|запуска\w*)|not (?:required|needed|requested))(?= *(?:,|$))"
+)
+CLERICAL = _terms(
+    r"typos?|proofread\w*|misspell\w*|spelling|опечатк\w*|орфограф\w*|вычита\w*|"
+    r"(?:translate|rename|move|archive|format) (?:[\w.-]+ ){0,5}(?:file|report|readme|notes|ticket|folder|document)|"
+    r"(?:переведи|переимен\w*|перемест\w*|отформатир\w*) (?:[\w.-]+ ){0,4}(?:файл\w*|отч[её]т\w*|readme|текст\w*|документ\w*|папк\w*)|"
+    r"(?:schedule|reschedule|book|move|organize|cancel|invite) (?:[\w.-]+ ){0,7}(?:meeting|call|workshop|sync|interview)|"
+    r"(?:перенес\w*|запланир\w*|назнач\w*|организ\w*|приглас\w*|отмен\w*) (?:[\w.-]+ ){0,6}(?:встреч\w*|созвон\w*|обсужден\w*|интервью)"
 )
 ENGINEERING = re.compile(
     r"\b(?:implement|build|create|code|integrate|fix|add|refactor|render|update|improve|display|"
@@ -197,6 +281,78 @@ ANALYTICAL = re.compile(
     r"\b(?:assess|prepare|reconcile|compare|calculate|analy[sz]e|estimate|should we|whether to|worth building|"
     r"evaluate|audit|изучи\w*|посчита\w*|подготов\w*|свер\w*|сравн\w*|оцен\w*|проанализиру\w*|стоит ли)\b"
 )
+
+# Weaker vocabulary needs a second signal in the same clause. Keep these
+# separate from distinctive domain phrases so either word order works.
+CHANGE = _terms(
+    rf"{ENGINEERING.pattern}|change|optimi[sz]e|debug|diagnose|support|prevent|persist|restore|configure|"
+    r"repair|handle|protect|secure|migrate|deploy|reduce|speed up|enable|"
+    r"настро\w*|разработа\w*|измен\w*|восстанов\w*|оптимизир\w*|ускор\w*|устран\w*|внедр\w*|сохран\w*"
+)
+CHECK = _terms(
+    r"review|audit|inspect|verify|exercise|test|check|validate|run|reproduce|assess|evaluate|"
+    r"провер\w*|оцени\w*|тестир\w*|протестир\w*|воспроизвед\w*|прогони\w*|прогнать|запусти\w*|аудит\w*"
+)
+RESEARCH = _terms(
+    rf"{ANALYTICAL.pattern}|find|identify|size|map|rank|research|study|benchmark|how (?:big|large|many)|"
+    r"найди\w*|найти|исследу\w*|собер\w*|изуч\w*|выясн\w*|сопостав\w*|рассчита\w*|сколько"
+)
+CONTEXT = {
+    "backend-engineering": (CHANGE, _terms(
+        r"api|endpoints?|postgres(?:ql)?|mysql|sql|database|message queue|эндпоинт\w*|бд|баз\w* данных"
+    )),
+    "frontend-engineering": (CHANGE, _terms(
+        r"(?:web|login|signup|registration|checkout) forms?|dropdowns?|modals?|buttons?|page reload|browser history|url parameters?|"
+        r"модальн\w* окн\w*|кнопк\w*|форм\w* (?:входа|регистрации|оплаты)|пол[ея] ввод\w*|фильтр\w* на страниц\w*"
+    )),
+    "mobile-engineering": (CHANGE, _terms(r"ios|android|kotlin|swift|mobile app|айфон\w*|андроид\w*")),
+    "platform-engineering": (CHANGE, _terms(
+        r"ci|alerts?|rollback|deployments?|rollouts?|load balancer|production monitoring|"
+        r"алерт\w*|оповещени\w* о сбоях|откат\w*|мониторинг\w*|пайплайн\w* сборк\w*"
+    )),
+    "security-engineering": (_terms(rf"{CHECK.pattern}|harden|secure|protect|restrict|защит\w*|огранич\w*"), _terms(
+        r"authori[sz]ation|authentication|permissions?|secrets?|tenant isolation|access rights?|"
+        r"безопасност\w*|авторизаци\w*|аутентификаци\w*|доступ\w* к|секрет\w*"
+    )),
+    "architecture-docs": (_terms(
+        r"map|draw|diagram|document|describe|update|design|record|render|sketch|"
+        r"опиш\w*|зафиксир\w*|постро\w*|нарису\w*|обнов\w*|покаж\w*|состав\w*"
+    ), _terms(
+        r"architecture|data flows?|system components?|service dependencies|mermaid|c4|adr|"
+        r"архитектур\w*|поток\w* данных|связ\w* сервис\w*|карт\w* сервис\w*"
+    )),
+    "design-quality": (_terms(rf"{CHECK.pattern}|design|improve|redesign|улучш\w*|спроектиру\w*"), _terms(
+        r"ux|a11y|accessibility|usability|typography|responsive layout|visual hierarchy|"
+        r"типографик\w*|юзабилити|визуальн\w* иерархи\w*|удобств\w* интерфейс\w*"
+    )),
+    "project-verification": (CHECK, _terms(
+        r"browser|playwright|cypress|selenium|end[- ]to[- ]end|user (?:journeys?|flows?)|acceptance criteria|"
+        r"браузер\w*|пользовательск\w* (?:пут\w*|сценари\w*)|критери\w* при[её]мки|сквозн\w* сценари\w*"
+    )),
+    "nlp-engineering": (_terms(rf"{CHECK.pattern}|train|tune|improve|дообучи\w*|обучи\w*|улучш\w*"), _terms(
+        r"llm|embeddings?|retrieval|language models?|tokenizer\w*|языков\w* модел\w*|токенизатор\w*"
+    )),
+    "ml-systems": (_terms(
+        r"training|inference|train|model|обучени\w*|инференс\w*|модел\w*"
+    ), _terms(
+        r"gpu|cuda|vram|batching|latency|throughput|quantization|oom|"
+        r"видеопамят\w*|батч\w*|задержк\w*|квантизаци\w*|пропускн\w* способност\w*"
+    )),
+    "quant-trading": (_terms(r"backtest\w*|order[- ]book|б[еэ]ктест\w*|проскальзывани\w*"), _terms(
+        r"trad(?:e|ing)|strategy|market[- ]making|fees|slippage|fills|execution|"
+        r"торгов\w*|биржев\w*|стратег\w*|комисси\w*|сделк\w*"
+    )),
+    "market-research": (RESEARCH, _terms(
+        r"competitors?|market size|target market|конкурент(?:[аыу]|ов|ами|ам)?|игрок\w* рынка|рын(?:ок|к[аеу])"
+    )),
+    "financial-analysis": (RESEARCH, _terms(
+        r"roi|npv|irr|ltv|cac|profitability|break[- ]?even|cash flow|runway|рентабельност\w*|маржинальност\w*"
+    )),
+    "management-accounting": (_terms(r"reconcile|match|сопостав\w*|свер\w*"), _terms(
+        r"settlements?|bank records?|bank statements?|payouts?|ledger|проводк\w*|выписк\w*|выплат\w*"
+    )),
+}
+WEB_STACK = _terms(rf"{WEB_FRAMEWORKS}|web|browser|веб|браузер\w*")
 
 
 def select_skills(text, *, requested=None, acceptance=()):
@@ -231,13 +387,16 @@ def _match_skills(text, known, *, mentions_only=False):
     matches = set()
     normalized = re.sub(r"[^\S\n]+", " ", text.casefold())
     for clause in CLAUSE.split(normalized):
-        positive = NEGATIVE.split(clause, maxsplit=1)[0]
+        positive = NEGATIVE.split(TRAILING_NEGATIVE.sub(" ", clause), maxsplit=1)[0]
         for name in MENTION.findall(positive):
             if name in known and name not in explicit:
                 explicit.append(name)
-        if mentions_only:
+        if mentions_only or CLERICAL.search(positive):
             continue
         positive = MENTION.sub(" ", positive)
+        contextual = {name for name, (action, topic) in CONTEXT.items()
+                      if topic.search(positive) and action.search(positive)}
+        mobile = "mobile-engineering" in contextual or TERMS["mobile-engineering"].search(positive)
         engineering = ENGINEERING.search(positive)
         analytical = ANALYTICAL.search(positive)
         surface_work = engineering and SURFACE.search(positive) and (
@@ -252,7 +411,9 @@ def _match_skills(text, known, *, mentions_only=False):
         for name, pattern in TERMS.items():
             if name not in known or (name in BUSINESS_SKILLS and surface_work):
                 continue
-            if pattern.search(accounting if name == "management-accounting" else positive):
+            if name == "frontend-engineering" and mobile and not WEB_STACK.search(positive):
+                continue
+            if name in contextual or pattern.search(accounting if name == "management-accounting" else positive):
                 matches.add(name)
     return explicit + sorted(matches.difference(explicit))
 
