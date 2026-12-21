@@ -157,7 +157,7 @@ def plan_models(state, task, attempt=0):
     }
 
 
-def validated_plan(value, limit, *, adaptive=False):
+def validated_plan(value, limit, *, adaptive=False, repair_ids=()):
     if not isinstance(value, dict) or set(value) != {"tasks"} or not isinstance(value["tasks"], list):
         raise TeamError("Plan must contain a tasks array")
     if not 1 <= len(value["tasks"]) <= limit:
@@ -205,6 +205,15 @@ def validated_plan(value, limit, *, adaptive=False):
                        "status": "queued", "attempt": 0, "revision": 0}
     graph = {key: task["depends_on"] for key, task in tasks.items()}
     assert_acyclic(graph)
+    # A recorded final repair was appended only after every earlier task
+    # integrated. Include that ordering for ownership checks, without expanding
+    # the repair's direct inputs or letting a new plan declare its own barrier.
+    if repair_ids:
+        earlier = []
+        for key in graph:
+            if key in repair_ids:
+                graph[key] = earlier.copy()
+            earlier.append(key)
 
     lineage = {}
 
@@ -737,8 +746,11 @@ def command(args, repo):
                                 keys = ("id", "role", "title", "mode", "paths", "depends_on", "acceptance")
                                 existing = [{key: task[key] for key in keys} for task in tasks.values()]
                                 plan = {"tasks": existing + plan["tasks"]}
-                            updated = validated_plan(plan, state.get("settings")["run"]["max_tasks"],
-                                                     adaptive=state.get("audit_route") is not None)
+                            updated = validated_plan(
+                                plan, state.get("settings")["run"]["max_tasks"],
+                                adaptive=state.get("audit_route") is not None,
+                                repair_ids={item["task"] for item in state.get("native_repairs", [])},
+                            )
                             for name, task in updated.items():
                                 if args.extend and name in tasks:
                                     continue

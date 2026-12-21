@@ -168,3 +168,28 @@ class CoordinationTest(unittest.TestCase):
         self.assertEqual(self.submit("design")["skill_guidance"][0], updated)
         self.work("retry", "design", "--agent", "lead")
         self.assertNotIn("changed_since_claim", self.claim("design")["skill_guidance"][0])
+
+    def test_extensions_respect_the_original_order_of_repairs(self):
+        def writer(name, *deps):
+            return task(name, *deps, mode="write", paths=["server"])
+
+        def integrate(name):
+            packet = self.claim(name)
+            self.approve(name, self.submit(name)["submission"])
+            self.work("integrate", name)
+            return packet
+
+        self.work("plan", plan=[writer("first"), writer("second", "first")])
+        integrate("first")
+        integrate("second")
+        repair = self.work("repair", "first", "--agent", "lead", "--reason", "Missing case")["task"]["id"]
+        # The repair was appended only after both earlier writers had integrated.
+        self.work("plan", "--extend", plan=[task("unrelated")])
+        for unsafe in (writer("unordered"), writer("parallel", "second")):
+            self.work("plan", "--extend", plan=[unsafe], error="Overlapping writers")
+        extended = self.work("plan", "--extend", plan=[writer("followup", repair)])
+        self.assertEqual(extended["board"][repair]["depends_on"], ["first"])
+        self.assertNotIn("followup", extended["ready"])
+        self.assertEqual([x["producer"] for x in integrate(repair)["dependency_handoffs"]], ["first"])
+        self.assertIn("followup", self.work("show")["ready"])
+        self.work("plan", "--extend", plan=[writer("other", repair)], error="Overlapping writers")
