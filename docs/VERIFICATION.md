@@ -8,6 +8,10 @@ The [worked example](ORCHESTRATION.md#one-contract-two-consumers) ran in a dispo
 
 The [unattended fixture](../tests/test_criterion_coverage.py) gave a writer two criteria. The initial QA lanes covered the first. The controller requested an additional probe for the second and caught a candidate that passed only the first. Resume and repair used the new revision. This test simulates model responses. [Other cases](../tests/test_repair_handoffs.py) replay interrupted integration, task ordering and read dependencies.
 
+An upgrade test paused a v0.9.0 maximum-quality run after seven turns. In the first candidate, a new trigger for “webhook” changed the assigned skills and the identity of the frozen checks. The controller repeated QA planning and exhausted the nine-turn budget. The repaired controller keeps the saved skill list, including an empty one, when the task contract is unchanged. The same fixture then completed in nine turns using the three original QA lanes. A second replay changed the wording that a new probe would have received and confirmed the existing plan survived. Both replays used the v0.9.0 test agent. An upgraded matcher applies to fresh tasks.
+
+A native [extension test](../tests/test_coordination.py) also reproduced a failure after two ordered writers completed and the first needed a final repair. Adding an unrelated task used to flag the second writer as a conflict. The planner now recognizes the work that had already integrated before the repair. New overlapping writers still require ordered dependencies. Consumer handoffs still include only their declared inputs.
+
 The event replay reproduced the [historical capacity estimates](ORCHESTRATION.md#where-time-went-in-seven-completed-runs) for 48 tasks in seven runs. Older records cannot separate review assignment from review duration. Raw runs stay local. The simulation and optional LangGraph experiment in the study measure scheduling behavior. Live model speed, cost and artifact quality require separate measurements.
 
 ### Bilingual routing pilot

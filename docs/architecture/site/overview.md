@@ -140,7 +140,7 @@ Native children remain inspectable in the active conversation. Durable run state
 
 accepted
 
-Keep one owner for coupled writes. Suggest tasks by downstream depth, free slots and declared resources. Leave optional headroom for pending reviews. The coordinator can override the ranking. The unattended scheduler refills in plan order as prerequisites succeed.
+Keep one owner for coupled writes. Suggest tasks by downstream depth, free slots and declared resources. Leave optional headroom for pending reviews. The coordinator can override the ranking. The unattended scheduler refills in plan order as prerequisites succeed. A final repair follows all previously integrated writers when checking new path ownership. Its direct inputs stay scoped to the task it repairs.
 
 Dependency depth is a proxy for urgency. Local simulations include regressions when long independent work starts late. The pilot on a small coding fixture gave both approaches 58/58 with higher elapsed time for the forced team. Retain four author slots by default and evaluate larger teams on wide workloads.
 
@@ -151,7 +151,7 @@ Dependency depth is a proxy for urgency. Local simulations include regressions w
 
 accepted
 
-Fingerprint declared Git blobs on submission. Recheck them at each dependent claim base. Preserve explicit criterion observations in native reviews. Require executable coverage for every writer criterion in unattended maximum quality mode.
+Fingerprint declared Git blobs on submission. Recheck them at each dependent claim base. Preserve explicit criterion observations in native reviews. Require executable coverage for every writer criterion in unattended maximum quality mode. On resume, keep the skill assignment of an unchanged task so the unattended controller can recognize its frozen QA plan.
 
 A consumer can identify a stale contract while receiving only metadata. A probe that covers one behavior leaves other requirements open until tested. The independent audit checks the assertions themselves.
 
