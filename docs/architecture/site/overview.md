@@ -2,7 +2,7 @@
 
 implemented
 
-The planner matches methods to each task. The active Codex or Claude conversation confirms skills and schedules native specialists. A discovered capability catalog packages original methods and conditional references for both hosts. The local Python ledger preserves scoped assignments, immutable candidates, independent reviews, required checks and bounded repairs. Optional research and diagram engines support specialist work.
+The native coordinator receives eligible tasks, capacity-aware recommendations and queues for review and integration. The host dispatches agents. The separate unattended controller runs tasks as dependencies succeed. Both select focused methods and keep scoped work, evidence and recovery in a local ledger.
 
 ## Team, evidence and optional engines
 
@@ -30,7 +30,7 @@ flowchart TB
 
 ## A change from task to accepted delivery
 
-The host coordinates independent workers. The ledger seals each revision and accepts its review by token and commit. Failed reviews, required checks or final audit findings return to a scoped owner within the same run and configured budget.
+The coordinator can dispatch independent work as slots open. This sequence follows a single task. Submission makes its author slot available. Integration makes its results available to dependents.
 
 ```mermaid
 sequenceDiagram
@@ -40,7 +40,8 @@ sequenceDiagram
   participant L as Local ledger
   participant A as Fresh final auditor
   C->>L: Plan owned paths and dependencies
-  C->>B: Spawn task with isolated workspace
+  L-->>C: Eligible tasks and dispatch advice
+  C->>B: Spawn and claim an isolated task
   loop Until review passes or revision budget ends
     B->>L: Seal candidate and evidence
     L-->>R: Exact commit and submission token
@@ -70,6 +71,28 @@ sequenceDiagram
       L-->>C: Reviewed branch, report and evidence
     end
   end
+```
+
+## Unattended repair and recovery
+
+Independent owners can work concurrently. A repair preserves dependency order through unaffected writers. It refreshes intermediate evidence needed by the next owner and rechecks affected reads on the final revision. Git integration remains serialized.
+
+```mermaid
+flowchart TB
+  F[Rejected delivery] --> P[Select repair owners]
+  P --> Q[Preserve dependency order]
+  Q --> R[Refresh required read results]
+  R --> W[Build and review ready repairs in parallel]
+  W --> I[Record integration intent]
+  I --> G[Integrate under lock]
+  G --> D[Publish repair receipt and current handoff]
+  D --> H{More owners?}
+  H -->|Yes| R
+  H -->|No| T[Refresh affected reads on final revision]
+  T --> V[Run acceptance again]
+  S[Resume a pending integration] --> M{Matching Git marker?}
+  M -->|Yes| D
+  M -->|No| Q
 ```
 
 ## A bounded experiment with native review
@@ -110,9 +133,20 @@ Native children remain inspectable in the active conversation. Durable run state
 
 accepted
 
-Keep tightly coupled changes with one builder and split independent work or distinct verification hypotheses.
+Use one owner for coupled writes. Suggest eligible native tasks by remaining dependency depth and available author and host slots. The coordinator can choose any ready task. The unattended scheduler refills in plan order as prerequisites succeed.
 
-On one controlled small fixture, both the focused and forced four-worker approaches reached 58/58; the forced run took about three times longer. These completion and timing observations are bounded to that fixture. Broader quality conclusions require repeated comparisons on representative product tasks.
+Dependency depth is a proxy for urgency. Local simulations include regressions when long independent work starts late. The pilot on a small coding fixture gave both approaches 58/58 with higher elapsed time for the forced team. Retain four author slots by default and evaluate larger teams on wide workloads.
+
+- Waiting for every task in a batch would delay dependents of faster tasks. Dispatch them as soon as their own prerequisites integrate.
+- A direct LangGraph mapping can add step barriers. Keep optional workflow experiments outside the controller until they demonstrate a benefit on accepted tasks.
+
+## Recover reviewed repair results
+
+accepted
+
+Before a repair commit is integrated, save the exact reviewed packet. Publish its receipt and current dependency handoff together. On restart, look for the matching Git marker before refreshing inputs.
+
+An interruption between the Git change and the SQLite update can otherwise repeat an integrated repair after an intermediate read changes. A pending candidate with different input evidence must be reconsidered.
 
 
 ## Optional specialist engines
@@ -208,3 +242,4 @@ An investigator can do routine log processing, implementation or research. Expli
 - codex_team/codex.py
 - codex_team/resources/product-team/references/native.md
 - codex_team/resources/dashboard.html
+- docs/ORCHESTRATION.md

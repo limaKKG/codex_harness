@@ -4,7 +4,7 @@ Codex Team is a local, portable workflow for native Codex and Claude Code teams.
 
 ## Repository map
 
-- `team` and `codex_team/cli.py` expose the CLI. `native.py` owns the native task ledger and `native_install.py` installs host-specific roles and skills. `capabilities.py` discovers canonical skill files and exposes the domain catalog. `selection.py` matches task descriptions to skills and resolves host or bundled guidance. Keep native and unattended handoffs aligned.
+- `team` and `codex_team/cli.py` expose the CLI. `native.py` owns the native task ledger and `native_install.py` installs host-specific roles and skills. `capabilities.py` discovers canonical skill files and exposes the domain catalog. `selection.py` matches task descriptions to skills and resolves host or bundled guidance. Keep native and unattended handoffs aligned. `scheduler.py` supplies native dispatch advice and the unattended execution loop. See [parallel scheduling and evaluation](docs/ORCHESTRATION.md) for measurements and the proposed roadmap.
 - `project.py` records project context and research packets. `guide.py` handles pinned root and scoped component instructions. `state.py` stores resumable state.
 - `git.py` isolates and seals work. `verify.py` runs project journeys and preserves evidence. `evaluation.py` compares frozen commits with external acceptance cases.
 - `research.py` wraps the optional, pinned OpenResearch CLI and patched headless experiment engine. `architecture.py` and `resources/pele-render.mjs` maintain and render architecture documentation with Pele.

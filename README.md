@@ -26,7 +26,7 @@ The coordinator spawns real children using the host’s delegation tools, so the
 
 For web work, try “$product-team Build a Next.js landing page and test it in the browser.” The planner selects design, frontend and verification methods. Check [web UI delivery](docs/WEB-QUALITY.md) for component selection, React performance diagnosis and browser evidence. Playwright MCP is optional. The shipped state helper works with an existing Node Playwright driver.
 
-The library now contains 19 skills, including workflows for interface design, frontend/mobile/backend engineering, DevOps, security, NLP, computer vision, ML systems, market research, product discovery, go-to-market, management accounting, finance and quantitative/HFT research. The planner selects methods per task for the existing nine roles. The dashboard shows the assignments. Workers load detailed references as needed.
+The library now contains 19 skills, including workflows for interface design, frontend/mobile/backend engineering, DevOps, security, NLP, computer vision, ML systems, market research, product discovery, go-to-market, management accounting, finance and quantitative/HFT research. The planner selects methods per task for the existing nine roles. A named method such as `$project-verification` in acceptance can supplement a title match. The dashboard shows the assignments. Workers load detailed references as needed.
 
 ```bash
 ./.codex-team/bin/team capabilities
@@ -43,6 +43,10 @@ You can also request a domain directly. “Use quant-trading to review this HFT 
 A focused change needs a builder and an independent reviewer. Keep a small, tightly coupled component with one builder; parallel ownership needs a concrete benefit. Larger work can activate research, architecture, backend, web, mobile, ML, mathematics, design, product, growth, finance, security, platform or legal work according to the requested outcome. Stream leads return concrete contracts and tasks. Independent owners work in separate Git worktrees, and successful integration unlocks dependent work.
 
 The native workflow uses `team_researcher`, `team_architect`, `team_builder`, `team_reviewer`, `team_verifier`, `team_product`, `team_designer`, `team_analyst` and `team_scientist` in Codex. Claude uses the corresponding `team-researcher` names. The project roster supplies narrower specialist remits. Native concurrency follows both the project’s configured limit and the actual host’s capacity.
+
+For a run with two free worker slots, use `./.codex-team/bin/team work show RUN --compact --host-slots 2`. The same option works on `work plan`. Read `dispatch.integrate` for approved tasks, `dispatch.review` for submissions awaiting a verdict and `dispatch.recommend` for eligible new assignments. The board favors longer dependency chains and preserves the full `ready` list in plan order. Refresh after each change. Only a claim assigns work. The host starts the agents.
+
+The local default is four author slots. To trial six for new native runs, set `parallel = 6` in the existing `[run]` table in `.codex-team/team.toml`. Check the actual host limit and allow room for review. This run setting also applies to the unattended controller. In Codex, the installer adds `max_threads = 4` under `[agents]` only when neither that legacy key nor `max_concurrent_threads_per_session` is present in `.codex/config.toml`. Adjust the existing setting if needed. [Host concurrency](https://learn.chatgpt.com/docs/agent-configuration/subagents) and the [local experiment, LangGraph comparison and roadmap](docs/ORCHESTRATION.md) explain the tradeoffs.
 
 Ask Codex directly to use a role, for example “Use `team_designer` for the mobile checkout and `team_builder` for implementation.” Claude also supports `@agent-team-designer`. Role mentions and skill invocation differ by host; the [specialist guide](docs/SPECIALISTS.md) gives verified syntax and shows how to add project roles. Reuse existing roles with narrow task packets before introducing a new persona.
 
@@ -231,6 +235,8 @@ effort = "medium"
 ```
 
 This mode owns its inference loop, model catalog routing, scheduling and retries. Its `--quality max` preset adds independent executable QA, calibrated regression probes, scoped repairs and an audit of the integrated commit. It defaults to eight concurrent turns, 28 tasks, 100 turns, 3.5 million reported tokens and four repair rounds. Project settings and explicit CLI flags take precedence. The token limit gates new turns using reported usage, so active turns can exceed it.
+
+Unattended tasks refill slots as dependencies integrate. Repairs retain dependency order, update the evidence that downstream tasks receive and recheck affected reads on the final revision. An intermediate read may run twice when a dependent repair advances the revision. Existing budgets still apply.
 
 Configure the actual product checks for unattended acceptance. They rerun in a fresh retained snapshot and share generated outputs within the batch; include required dependency setup. The auditor inspects that tested snapshot. Standard controller mode without configured checks relies on model review and does not supply the executable evidence of the max-quality path.
 
