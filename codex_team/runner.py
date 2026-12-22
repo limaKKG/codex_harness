@@ -20,7 +20,7 @@ from .git import Worktrees, dirty_paths, git_text, head, safe_scope
 from .guide import scoped_guides
 from .quality import QualityGate, compact_evidence
 from .routing import adaptive_tier
-from .scheduler import run_graph
+from .scheduler import run_graph, task_pressure
 from .settings import ROLES, STREAMS, model_routes
 from .state import State, encode
 from .verification import QA_PLAN, upgrade_qa_plan
@@ -188,8 +188,41 @@ class Runner:
         self.decisions = {}
         self.client = None
         self.quality = self.options.get("quality", "standard")
+        self.auto_parallel = self.options.get("auto_parallel", False)
+        self.adaptive_models = self.settings.get("model_profile") in {"adaptive", "auto"}
         self.turn_slots = asyncio.Semaphore(self.options["parallel"])
+        self.turn_capacity = asyncio.Condition()
+        self.turn_pressure = 0
         self.integration_lock = asyncio.Lock()
+
+    def resolve_routes(self, catalog):
+        if self.settings.get("model_profile") == "auto":
+            saved = self.state.get("model_routes")
+            if saved is not None:
+                from .catalog import validate_saved_routes
+
+                return validate_saved_routes(saved, catalog)
+        routes = model_routes(self.settings, catalog)
+        self.state.set("model_routes", routes)
+        return routes
+
+    @contextlib.asynccontextmanager
+    async def turn_slot(self, task):
+        if not self.auto_parallel:
+            async with self.turn_slots:
+                yield
+            return
+        ceiling = self.options["parallel"]
+        pressure = task_pressure(task, ceiling)
+        async with self.turn_capacity:
+            await self.turn_capacity.wait_for(lambda: self.turn_pressure + pressure <= ceiling)
+            self.turn_pressure += pressure
+        try:
+            yield
+        finally:
+            async with self.turn_capacity:
+                self.turn_pressure -= pressure
+                self.turn_capacity.notify_all()
 
     def phase(self, name):
         if self.state.get("phase") != name:
@@ -209,8 +242,7 @@ class Runner:
                     self.trees.start()
                     async with Codex(self.state.get("binary"), self.repo, self.state, self.options) as client:
                         self.client = client
-                        client.routes = model_routes(self.settings, await client.catalog())
-                        self.state.set("model_routes", client.routes)
+                        client.routes = self.resolve_routes(await client.catalog())
                         await self.deliver()
                     break
                 except TransportError:
@@ -256,7 +288,7 @@ class Runner:
 
     def model_tier(self, phase, role, tier, task, *, attempt=0):
         profile = self.settings.get("model_profile")
-        if profile == "adaptive":
+        if self.adaptive_models:
             return adaptive_tier(phase, role, task, attempt=attempt, fallback=tier or ROLES[role]["tier"])
         if profile == "split":
             if phase in DEEP_PHASES:
@@ -274,7 +306,7 @@ class Runner:
 
     async def call(self, phase, step, actor, role, cwd, context, writable, tier, validator, *, attempt=0):
         profile = self.settings.get("model_profile")
-        adaptive = profile == "adaptive"
+        adaptive = self.adaptive_models
         schema = PHASE_SCHEMAS[phase]
         phase_instruction = PHASES[phase]
         if phase == "lead":
@@ -352,7 +384,10 @@ class Runner:
             )
             if error:
                 instruction += f"Correct the previous contract error: {error}\n"
-            async with self.turn_slots:
+            load = {**task, "mode": "write"} if writable else task
+            if phase in DEEP_PHASES or phase == "lead":
+                load = {**load, "complexity": "complex"}
+            async with self.turn_slot(load):
                 raw = await self.client.turn(
                     actor=actor, role=role, cwd=cwd,
                     tier=self.model_tier(phase, role, tier, task, attempt=attempt + rejections),
@@ -381,6 +416,15 @@ class Runner:
         raise TeamError(f"{actor} could not satisfy the {phase} contract: {error}")
 
     async def parallel(self, calls):
+        if self.auto_parallel:
+            tasks = {i: {"depends_on": (), "complexity": "complex", "call": call}
+                     for i, call in enumerate(calls)}
+
+            async def run_call(task):
+                return await task["call"]()
+
+            outcomes = await run_graph(tasks, (), self.options["parallel"], run_call, auto=True)
+            return list(outcomes.values())
         semaphore = asyncio.Semaphore(self.options["parallel"])
 
         async def bounded(call):
@@ -575,7 +619,7 @@ class Runner:
         accepted = self.state.get(accepted_key)
         feedback = []
         if not accepted or "sealed" not in accepted:
-            adaptive = self.settings.get("model_profile") == "adaptive"
+            adaptive = self.adaptive_models
             for revision in range(self.options["max_revisions"] + 1):
                 deep_retry = not adaptive and self.quality == "max" and revision >= 2
                 tier = "deep" if deep_retry else "standard" if revision and not adaptive else None
@@ -686,7 +730,7 @@ class Runner:
             finally:
                 self.state.set("task_status", statuses)
 
-        outcomes = await run_graph(self.tasks, completed, self.options["parallel"], run_task)
+        outcomes = await run_graph(self.tasks, completed, self.options["parallel"], run_task, auto=self.auto_parallel)
         require_ready(list(outcomes.values()))
         if any(not self.state.get(f"done/{task_id}") for task_id in self.tasks):
             raise TeamError("Task graph still has incomplete dependencies")
@@ -949,8 +993,9 @@ class Runner:
             return packet
 
         async def run(keys):
-            tasks = {key: {"id": key, "depends_on": ancestors[key] & keys} for key in self.tasks if key in keys}
-            outcomes = await run_graph(tasks, (), self.options["parallel"], repair)
+            tasks = {key: {**task, "depends_on": ancestors[key] & keys, "complexity": "complex"}
+                     for key, task in self.tasks.items() if key in keys}
+            outcomes = await run_graph(tasks, (), self.options["parallel"], repair, auto=self.auto_parallel)
             require_ready(list(outcomes.values()))
 
         prerequisites = set().union(*(ancestors[key] for key in pending))
