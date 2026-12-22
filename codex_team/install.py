@@ -14,6 +14,7 @@ from .settings import INSTALL_DIR, RESOURCES
 SOURCE = Path(__file__).resolve().parent.parent
 SKILL = RESOURCES / "product-team.SKILL.md"
 LEGACY_SKILL_SHAS = {
+    "4a6314eb3624f6e0208d184aa93a77a19640a09082694d265655d1d09061ca3a",
     "14bfd9be4fa0e631298f49e8b5bce767c50e9da9d5ceb964231784753fb95b1a",
     "47399f14c67b9277bc418656e3cbdf54a0e25115b2cdf34115129be9245d7d22",
     "ed4b0de22971a6fa35970809acdd7ad710c95070c0ffa4c72f1d7fd6b4f0a3b9",
