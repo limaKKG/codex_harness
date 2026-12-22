@@ -1,5 +1,25 @@
 # Verification and evaluation
 
+## Version 0.11.0, 22 December 2026
+
+### Parallel launches
+
+The [capacity examples](ORCHESTRATION.md#running-up-to-100-workers) use two different launch paths. The checks below used disposable Git repositories and scripted participants. No live model or provider capacity was measured.
+
+| Exercise | Observation |
+| --- | --- |
+| Direct read batch | A local app-server stand-in withheld all work results until it received requests from 100 distinct workers on separate threads. All 100 completed before the director's delivery turn. A copy capped at 99 timed out with zero work responses and no delivery. |
+| Direct write batch | Each of 100 concurrent scripted authors edited one distinct file in an isolated worktree. There were 100 separate review turns and 100 integrated commits. The aggregate check verified every file. Delivery used 201 turns in all and the original checkout changed only on apply. |
+| Refill and resume | Seven assignments ran through a limit of three. In a separate six-task run, a token stop left one task complete. Resuming at higher capacity launched only the other five. |
+| Native ledger | Six reported free slots yielded six recommendations. With enough capacity, 100 claims occupied separate worktrees. A further claim at capacity failed. A collector stayed blocked at 99 integrated tasks, then received 100 ordered handoffs with current Git artifacts. |
+| Interruptions | A second cancellation during a Git operation had allowed the lock to open early. With the fix, cancellation during a real cherry-pick waited for Git and resume kept one reviewed commit. |
+
+Review also caught a budget bypass. A paused two-task batch could complete after its task limit dropped to one. The controller now checks both the saved task count and the minimum total turns before connecting. A repeat rejected either undersized budget with zero starts, then completed in three turns after restoring both limits. The original manifest had been removed.
+
+A responsiveness check sent local replies during six concurrent edits with a deliberately short 75 ms deadline. Moving worktree setup and sealing off the response loop helped, but synchronous integration still delayed the last review. With serialized Git integration also moved off the loop, all 12 work and review requests met that deadline in the replay. A separate blocked-write check confirmed that the RPC deadline includes writing to the pipe. These observations concern local scheduling and transport only.
+
+After an interruption during conflict resolution, an early build applied the same edit twice. The controller now records the reviewed replacement and checks its exact Git marker on resume. The replay retained both authors’ changes once each.
+
 ## Version 0.10.0, 21 December 2026
 
 ### What the checks caught

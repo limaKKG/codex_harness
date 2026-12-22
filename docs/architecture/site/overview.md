@@ -2,11 +2,11 @@
 
 implemented
 
-The native host runs the agents. The local ledger checks task dependencies and exclusive resources, transfers reviewed Git inputs and tracks observed wait times. The unattended controller coordinates independent probes for each writer acceptance item. Both paths preserve scoped work and exact revision evidence.
+The active host spawns native children within its available slots. For unattended work a separate controller plans from a brief or validates a supplied task graph, then launches up to 100 concurrent turns. Both workflows preserve scoped Git changes and evidence for the reviewed revision.
 
 ## Team, evidence and optional engines
 
-The host selects domain guidance and spawns native roles. An optional model profile supplies role settings for Codex and task settings for the separate unattended controller. Each workflow isolates changes and verifies delivery.
+The native coordinator uses actual host slots. An explicit unattended job can use a supplied graph or ask agents to plan one. Its ready tasks share capacity with review and QA.
 
 ```mermaid
 flowchart TB
@@ -20,9 +20,12 @@ flowchart TB
   C --> T
   M[Split or adaptive routing] --> C
   M --> J[Unattended controller]
+  U --> B[Brief or validated batch]
+  B --> J
+  J --> F[Ready tasks within the turn limit]
+  F --> W
   J --> Q[Criterion checks on Git snapshots]
   Q --> V
-  J --> W
   C <--> L[(Local task and evidence ledger)]
   L -.-> H[Local timing report]
   T --> W[Isolated implementation and review]
@@ -147,6 +150,15 @@ Dependency depth is a proxy for urgency. Local simulations include regressions w
 - Waiting for every task in a batch would delay dependents of faster tasks. Dispatch them as soon as their own prerequisites integrate.
 - A direct LangGraph mapping can add step barriers. Keep optional workflow experiments outside the controller until they demonstrate a benefit on accepted tasks.
 
+## Explicit large batches
+
+accepted
+
+Allow 1–100 slots while keeping task and turn budgets independent. Pin a supplied graph and check its minimum budget again on resume. Run Git preparation, sealing and integration outside the protocol reader loop under a shared lock. The integration worker opens its own SQLite connection to the same merge journal. On restart, confirm the reviewed replacement commit in Git before reusing a conflict resolution.
+
+A known assignment list can launch without routing or lead turns. Serialized Git work preserves recovery and avoids delaying simultaneous model responses. Each host and provider still controls its actual capacity.
+
+
 ## Reviewed inputs and observable outcomes
 
 accepted
@@ -231,6 +243,7 @@ An investigator can do routine log processing, implementation or research. Expli
 - codex_team/resources/pele-render.mjs
 - codex_team/resources/native_roles.toml
 - codex_team/runner.py
+- codex_team/batch.py
 - codex_team/routing.py
 - docs/ADAPTIVE.md
 - codex_team/contracts.py

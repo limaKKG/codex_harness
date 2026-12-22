@@ -48,7 +48,11 @@ For a run with two free host slots, use `./.codex-team/bin/team work show RUN --
 
 Use `--host-slots 2 --reserve-review 1` to leave room for one reviewer when a submission needs one. Record `work review-start` when assigning the reviewer. Two authors can still start if no submission is waiting. For tasks sharing a device, port or test account, add the same `"resources":["phone-lab"]` to both plan entries. Only one can hold that resource in the run until integration or retry. This leaves unrelated tasks eligible.
 
-The local default is four author slots. To trial six for new native runs, set `parallel = 6` in the existing `[run]` table in `.codex-team/team.toml`. Check the actual host limit and allow room for review. This run setting also applies to the unattended controller. In Codex, the installer adds `max_threads = 4` under `[agents]` only when neither that legacy key nor `max_concurrent_threads_per_session` is present in `.codex/config.toml`. Adjust the existing setting if needed. [Host concurrency](https://learn.chatgpt.com/docs/agent-configuration/subagents) and the [scheduling experiments and LangGraph comparison](docs/ORCHESTRATION.md) explain the tradeoffs.
+**Request up to 100 workers** when the task has enough independent parts. Standard mode still defaults to four. In chat, try “$product-team Review these 100 modules in parallel, use up to 100 workers within host capacity, refill slots as workers finish and combine the reviewed findings.” The coordinator can set `--parallel 100 --max-tasks 110` on `team work start`. This leaves room for a collector and repairs. With six available host slots the same plan runs a few assignments at a time.
+
+For a separate Codex process that launches workers itself, use [direct batches and capacity limits](docs/ORCHESTRATION.md#running-up-to-100-workers). Run a read-only list with `team run --batch batch.json --plan 'Review each listed module'` or let the controller plan from a brief. Increasing parallelism leaves task, turn and token budgets unchanged.
+
+For a project default, edit `parallel` in the existing `[run]` table in `.codex-team/team.toml`. It applies to both modes. In Codex, the installer adds `max_threads = 4` under `[agents]` only when neither that legacy key nor `max_concurrent_threads_per_session` is present in `.codex/config.toml`. Adjust the existing setting if needed. [Host concurrency](https://learn.chatgpt.com/docs/agent-configuration/subagents) and the [scheduling experiments and LangGraph comparison](docs/ORCHESTRATION.md) explain the tradeoffs.
 
 Ask Codex directly to use a role, for example “Use `team_designer` for the mobile checkout and `team_builder` for implementation.” Claude also supports `@agent-team-designer`. Role mentions and skill invocation differ by host; the [specialist guide](docs/SPECIALISTS.md) gives verified syntax and shows how to add project roles. Reuse existing roles with narrow task packets before introducing a new persona.
 
@@ -243,6 +247,14 @@ effort = "medium"
 
 This mode owns its inference loop, model catalog routing, scheduling and retries. Its `--quality max` preset adds independent executable QA, calibrated regression probes, scoped repairs and an audit of the integrated commit. Each writer acceptance item must map to an executable check. An independent auditor checks whether those assertions actually cover the requirements. The preset defaults to eight concurrent turns, 28 tasks, 100 turns, 3.5 million reported tokens and four repair rounds. Project settings and explicit CLI flags take precedence. The token limit gates new turns using reported usage, so active turns can exceed it.
 
+For a large job where the controller should choose how to split the work, set the limits on the brief.
+
+```bash
+./.codex-team/bin/team run --parallel 100 --max-tasks 110 --max-turns 240 --file /path/to/brief.md
+```
+
+The planner sees the available capacity and can choose fewer workers. For a fixed assignment list, see the [batch format and example](docs/ORCHESTRATION.md#direct-controller-batch).
+
 Unattended tasks refill slots as dependencies integrate. Repairs retain dependency order, update the evidence that downstream tasks receive and recheck affected reads on the final revision. An intermediate read may run twice when a dependent repair advances the revision. Existing budgets still apply.
 
 Configure the actual product checks for unattended acceptance. They rerun in a fresh retained snapshot and share generated outputs within the batch; include required dependency setup. The auditor inspects that tested snapshot. Standard controller mode without configured checks relies on model review and does not supply the executable evidence of the max-quality path.
@@ -260,7 +272,7 @@ An interactive controller run can wait for an answer in the same terminal. In no
 The local dashboard at `127.0.0.1:8765` shows the recorded task board, phases, agents, reviews, check receipts and timeline. The host’s subagent UI shows native live activity. `team status RUN` identifies the durable SQLite state, worktrees, report and artifacts. State defaults to `~/.local/state/codex-team`, with `XDG_STATE_HOME` and `CODEX_TEAM_STATE` overrides. Detailed controller tool excerpts require `run --trace-content` and `trace --details` or `dashboard --details` when reading them.
 
 ```bash
-./team package --output dist/codex-team-0.10.0.tar.gz
+./team package --output dist/codex-team-0.11.0.tar.gz
 python3 -m unittest discover -s tests -v
 ```
 

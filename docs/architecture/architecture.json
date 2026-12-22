@@ -1,7 +1,7 @@
 {
   "name": "Codex Team architecture",
   "status": "implemented",
-  "summary": "The native host runs the agents. The local ledger checks task dependencies and exclusive resources, transfers reviewed Git inputs and tracks observed wait times. The unattended controller coordinates independent probes for each writer acceptance item. Both paths preserve scoped work and exact revision evidence.",
+  "summary": "The active host spawns native children within its available slots. For unattended work a separate controller plans from a brief or validates a supplied task graph, then launches up to 100 concurrent turns. Both workflows preserve scoped Git changes and evidence for the reviewed revision.",
   "source_paths": [
     "codex_team/cli.py",
     "codex_team/native.py",
@@ -15,6 +15,7 @@
     "codex_team/resources/pele-render.mjs",
     "codex_team/resources/native_roles.toml",
     "codex_team/runner.py",
+    "codex_team/batch.py",
     "codex_team/routing.py",
     "docs/ADAPTIVE.md",
     "codex_team/contracts.py",
@@ -60,8 +61,8 @@
     {
       "id": "system",
       "title": "Team, evidence and optional engines",
-      "description": "The host selects domain guidance and spawns native roles. An optional model profile supplies role settings for Codex and task settings for the separate unattended controller. Each workflow isolates changes and verifies delivery.",
-      "mermaid": "flowchart TB\n  U[Operator in Codex or Claude] --> C[Native coordinator]\n  C --> K[Discovered capability catalog]\n  K -.-> E[Offline routing cases]\n  K --> S[Per-task skill selection and overrides]\n  S --> L\n  S --> J\n  S --> T[Scoped native specialists]\n  C --> T\n  M[Split or adaptive routing] --> C\n  M --> J[Unattended controller]\n  J --> Q[Criterion checks on Git snapshots]\n  Q --> V\n  J --> W\n  C <--> L[(Local task and evidence ledger)]\n  L -.-> H[Local timing report]\n  T --> W[Isolated implementation and review]\n  W --> V[Runtime checks and fresh audit]\n  V --> D[Reviewed local delivery]\n  T -.-> O[OpenResearch: local experiments]\n  T -.-> P[Pele: architecture documents]"
+      "description": "The native coordinator uses actual host slots. An explicit unattended job can use a supplied graph or ask agents to plan one. Its ready tasks share capacity with review and QA.",
+      "mermaid": "flowchart TB\n  U[Operator in Codex or Claude] --> C[Native coordinator]\n  C --> K[Discovered capability catalog]\n  K -.-> E[Offline routing cases]\n  K --> S[Per-task skill selection and overrides]\n  S --> L\n  S --> J\n  S --> T[Scoped native specialists]\n  C --> T\n  M[Split or adaptive routing] --> C\n  M --> J[Unattended controller]\n  U --> B[Brief or validated batch]\n  B --> J\n  J --> F[Ready tasks within the turn limit]\n  F --> W\n  J --> Q[Criterion checks on Git snapshots]\n  Q --> V\n  C <--> L[(Local task and evidence ledger)]\n  L -.-> H[Local timing report]\n  T --> W[Isolated implementation and review]\n  W --> V[Runtime checks and fresh audit]\n  V --> D[Reviewed local delivery]\n  T -.-> O[OpenResearch: local experiments]\n  T -.-> P[Pele: architecture documents]"
     },
     {
       "id": "delivery",
@@ -101,6 +102,12 @@
         "Waiting for every task in a batch would delay dependents of faster tasks. Dispatch them as soon as their own prerequisites integrate.",
         "A direct LangGraph mapping can add step barriers. Keep optional workflow experiments outside the controller until they demonstrate a benefit on accepted tasks."
       ]
+    },
+    {
+      "title": "Explicit large batches",
+      "status": "accepted",
+      "decision": "Allow 1–100 slots while keeping task and turn budgets independent. Pin a supplied graph and check its minimum budget again on resume. Run Git preparation, sealing and integration outside the protocol reader loop under a shared lock. The integration worker opens its own SQLite connection to the same merge journal. On restart, confirm the reviewed replacement commit in Git before reusing a conflict resolution.",
+      "rationale": "A known assignment list can launch without routing or lead turns. Serialized Git work preserves recovery and avoids delaying simultaneous model responses. Each host and provider still controls its actual capacity."
     },
     {
       "title": "Reviewed inputs and observable outcomes",

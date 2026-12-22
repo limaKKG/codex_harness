@@ -10,6 +10,8 @@ Read `team list` first when continuing work. Use `team work show RUN` for the br
 
 For new work, run `team work start --provider codex --brief 'the accepted scope and outcome'`. Use `--provider claude` in Claude Code. A committed Git baseline is required. Current uncommitted project instructions are pinned, while implementation starts from committed HEAD. Incorporate pre-existing code edits only with a deliberate snapshot agreed with the user.
 
+When the user requests high parallelism, set the per-run author ceiling and total task budget at start. For 100 independent assignments plus a combined result and room for repairs, add `--parallel 100 --max-tasks 110`. The author ceiling accepts 1–100. The standard defaults are four authors and 18 total tasks. Both limits stay fixed for a native run. A single collector can depend directly on up to 100 tasks. Choose smaller limits for smaller jobs, and keep tightly coupled edits together.
+
 Write a plan in run scratch, then `team work plan RUN --file PLAN.json`. Use this schema.
 
 ```json
@@ -48,7 +50,9 @@ Use `--model` and `--effort` on `work claim`, `work review` and `work finish` on
 
 Claude uses the corresponding `team-builder` names from `.claude/agents/`. Ordinary subagents are sufficient. Do not require experimental Agent Teams or nested delegation. On hosts where delegation returns only after completion, let the worker claim using its exposed agent ID; otherwise use a unique task-scoped label and record that it is a label. The coordinator can reconcile its actual returned ID in a note. Report this limitation rather than inventing a live identity.
 
-Keep independent assignments moving. Refresh `team work show RUN --compact` after each claim, submission, review, retry or integration. When host availability is known, pass `--host-slots N` to `work show` or `work plan`. Use the number of **additional** workers the host can take now, after accounting for active agents including reviewers. When free host slots are known, add `--reserve-review 1` to withhold up to one of them for a submission that still needs a reviewer. Set a larger number when several independent reviewers are useful. Use zero when full. Omit the option for unknown availability. The value applies to this response only.
+Launch independent native children in parallel up to the currently available host capacity. Hand off each claimed task without waiting for earlier workers to finish. Serialize ledger mutations and refill slots as results arrive. When the host can take fewer workers than requested, keep the rest queued in this ledger. Report actual concurrency separately from the requested ceiling. Do not start a separate controller to work around a host limit.
+
+Refresh `team work show RUN --compact` after each claim, submission, review, retry or integration. When host availability is known, pass `--host-slots N` to `work show` or `work plan`. Use the number of **additional** workers the host can take now, after accounting for active agents including reviewers. When free host slots are known, add `--reserve-review 1` to withhold up to one of them for a submission that still needs a reviewer. Set a larger number when several independent reviewers are useful. Use zero when full. Omit the option for unknown availability. The value applies to this response only.
 
 1. Process `dispatch.integrate` one at a time and refresh the board as new dependencies clear. Route conflicts and revisions to their owners.
 2. Arrange an independent review for each item in `dispatch.review`. Check `dispatch.reviewing` when present and confirm activity in the host. A marker persists across pauses. A submission frees an author slot, but its dependents wait for integration.

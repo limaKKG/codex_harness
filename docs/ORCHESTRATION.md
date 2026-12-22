@@ -106,6 +106,61 @@ LANGSMITH_TRACING=false LANGCHAIN_TRACING_V2=false PYTHONPATH=. \
 | Code-controlled API workers | A project explicitly needs an API-backed service outside the native host | [Agents SDK patterns](https://openai.github.io/openai-agents-python/multi_agent/) support structured routing and evaluator loops. Establish separate execution and usage authorization before introducing another model client. |
 | Durable service such as Temporal | A real queue must outlive a machine and run across hosts | Require a cross-machine recovery test, versioned [workflow replay](https://docs.temporal.io/workflow-definition), [idempotent activities](https://docs.temporal.io/activity-definition) and a single authority for side effects. The local ledger already handles same-machine resume. |
 
+## Running up to 100 workers
+
+Use **native mode** for visible children of the current Codex or Claude Code chat. Use the **unattended controller** when you want a separate Codex process to launch and refill worker threads. A concurrency limit is a ceiling. Dependencies, available host slots, service quotas and budgets all affect the number that can actually run. Start small when capacity is unknown.
+
+### Native chat
+
+For example, ask the coordinator to “Review these 100 modules independently. Use up to 100 parallel workers within host capacity, keep one review slot free when needed, then combine the findings.” For this plan the coordinator could start with the following limits.
+
+```bash
+./.codex-team/bin/team work start --provider codex --parallel 100 --max-tasks 110 \
+  --brief 'Review 100 modules independently and combine the findings'
+```
+
+This starts a ledger. The coordinator submits a native plan and invokes the host's delegation tools. Give each module an owner. A final task can depend directly on all 100 module IDs and receives their reviewed handoffs in the declared order. Nine slots in the task budget remain for repairs and discoveries. The native limits stay fixed for this run.
+
+If the host has six free slots, use `team work show RUN --compact --host-slots 6 --reserve-review 1`. With a submission awaiting review the board recommends up to five new authors. Otherwise it can recommend six. Send independent assignments before waiting on any one worker. Refresh after each change and refill as soon as a slot and a task are available. An author sent back for revision can occupy a slot already refilled, so check actual host capacity again. A host with fewer slots can still work through the entire graph.
+
+### Direct controller batch
+
+For a known list, use `team run --batch batch.json --plan 'Review each listed module'`. Supply the overall brief as text or with `--file`. The batch file is a separate UTF-8 JSON document of up to 1 MiB. It replaces the director's initial routing and lead planning turns. The controller pins the validated assignments and keeps the normal skill selection, dependency ordering, writer isolation, independent writer reviews, configured checks and final director decision. The controller can also plan from an ordinary brief when you omit `--batch`.
+
+Here is a two-task example for a backend project. Save it as `batch.json` and use paths from the project’s committed snapshot. For a larger list, repeat the task records with unique IDs.
+
+```json
+{
+  "stream": "backend",
+  "acceptance": ["Report a specific finding or a supported all-clear for each module."],
+  "requires_regression": false,
+  "tasks": [
+    {"id": "orders", "role": "backend_engineer", "mode": "read",
+     "brief": "Check how orders handle missing IDs.", "paths": ["src/orders.py"],
+     "depends_on": [], "acceptance": ["Cite the input check and its failure behavior."]},
+    {"id": "invoices", "role": "backend_engineer", "mode": "read",
+     "brief": "Inspect duplicate invoice handling.", "paths": ["src/invoices.py"],
+     "depends_on": [], "acceptance": ["Trace a repeated request through the write path."]}
+  ]
+}
+```
+
+```bash
+./.codex-team/bin/team run --batch batch.json --plan --parallel 100 \
+  --max-tasks 100 --max-turns 120 --non-interactive 'Review each listed module'
+```
+
+This command starts Codex turns and can incur usage. The two-task example starts at most two workers. With 100 independent read tasks the controller can start 100 workers, then issue one delivery turn. `--plan` runs the read tasks, skips configured project checks and rejects writers. Omit it for writes. Use one eligible stream and its specialist names from `team roster`. Every writer needs owned paths. Order overlapping writers with `depends_on`. For behavior changes under `--quality max`, set `requires_regression` to true. A batch cannot request `--council always` or `--review-design`.
+
+| Control | What it covers |
+| --- | --- |
+| `--parallel` | 1–100 simultaneous controller turns shared by workers, reviews and QA. Standard mode defaults to four. |
+| `--max-tasks` | All planned tasks, including dependent tasks. Standard mode defaults to 18. |
+| `--max-turns` | Standard mode defaults to 45. A direct batch needs at least one turn per task, one extra per writer for review, and one for final delivery. Allow 201 or more for 100 writers. Budget separately for QA, retries and decisions. |
+| `--max-tokens` | Gates new turns on reported usage. Many simultaneous turns can overshoot the limit before usage arrives. |
+
+Raising concurrency leaves the other budgets unchanged. The controller rejects a batch before the first turn if there are too many tasks or too few turns for the plan. Use `team resume RUN --parallel 8 --max-turns 250` to adjust an interrupted controller run. Resume uses the saved graph even if the original JSON file changes or disappears. Check `team status RUN` and `team trace RUN --format chrome` to inspect progress and overlapping requests. Allow disk space for separate writer and review checkouts. See the [offline verification](VERIFICATION.md#parallel-launches) before sizing a live job.
+
 ## Operating the coordinator
 
 ### Decide what to start next
