@@ -10,6 +10,7 @@ from . import TeamError
 RESOURCES = Path(__file__).resolve().parent / "resources"
 INSTALL_DIR = ".codex-team"
 MODEL_PROFILES = ("split", "adaptive")
+MAX_PARALLEL = 100
 ROSTER = tomllib.loads((RESOURCES / "roster.toml").read_text(encoding="utf-8"))
 STREAMS = ROSTER["streams"]
 ROLES = ROSTER["roles"]
@@ -56,8 +57,8 @@ def load_settings(repo, overrides=None, *, project=None):
     for key in ("parallel", "max_tasks", "max_turns", "max_tokens", "turn_timeout", "check_timeout"):
         if type(run.get(key)) is not int or run[key] < 1:
             raise TeamError(f"run.{key} must be a positive integer")
-    if run["parallel"] > 16:
-        raise TeamError("run.parallel must be at most 16")
+    if run["parallel"] > MAX_PARALLEL:
+        raise TeamError(f"run.parallel must be at most {MAX_PARALLEL}")
     if type(run.get("max_revisions")) is not int or run["max_revisions"] < 0:
         raise TeamError("run.max_revisions must be a nonnegative integer")
     for key in ("web_search", "shell_network", "trace_content"):

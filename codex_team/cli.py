@@ -15,7 +15,9 @@ from . import architecture, capabilities, evaluation, native, research, verify
 from .native_install import codex_role_routes, install_native, native_project_settings
 from .project import add_sources, guide_health, project_context, refresh_context
 from .runner import Runner
-from .settings import MODEL_PROFILES, ROLES, STREAMS, allowed_streams, codex_binary, load_settings, model_routes
+from .settings import (
+    MAX_PARALLEL, MODEL_PROFILES, ROLES, STREAMS, allowed_streams, codex_binary, load_settings, model_routes,
+)
 from .state import RunBusy, State, list_runs, new_id, state_root
 from .viewer import serve, trace
 
@@ -170,8 +172,11 @@ def native_doctor(directory):
 
 
 def options(parser):
-    for option in ("parallel", "max-tasks", "max-turns", "max-tokens", "max-revisions"):
-        parser.add_argument("--" + option, type=int)
+    parser.add_argument("--parallel", type=int, help=f"Concurrent workers (1–{MAX_PARALLEL})")
+    parser.add_argument("--max-tasks", type=int, help="Total task budget, independent of concurrent workers")
+    parser.add_argument("--max-turns", type=int, help="Turn budget for the run")
+    parser.add_argument("--max-tokens", type=int, help="Token budget for the run")
+    parser.add_argument("--max-revisions", type=int)
     parser.add_argument("--non-interactive", action="store_true")
 
 
@@ -181,7 +186,9 @@ def limits(args):
         value = getattr(args, name)
         if value is not None:
             minimum = 0 if name == "max_revisions" else 1
-            if value < minimum or (name == "parallel" and value > 16):
+            if name == "parallel" and not 1 <= value <= MAX_PARALLEL:
+                raise TeamError(f"--parallel must be between 1 and {MAX_PARALLEL}")
+            if value < minimum:
                 raise TeamError(f"Invalid --{name.replace('_', '-')}: {value}")
             result[name] = value
     return result
@@ -210,6 +217,7 @@ def parser():
     start = subs.add_parser("run", help="Route, staff, execute, and verify a task")
     start.add_argument("brief", nargs="?")
     start.add_argument("--file", help="Read the brief from a UTF-8 file")
+    start.add_argument("--batch", type=Path, help="Run explicit assignments from a batch manifest")
     start.add_argument("--profile", help="Use a configured stream allowlist")
     start.add_argument("--quality", choices=("standard", "max"),
                        help="Add independent executable QA and an adversarial acceptance review")
@@ -295,6 +303,19 @@ def start_run(args, repo, root):
     profile = args.profile or settings["run"]["profile"]
     explicit = [name.strip() for name in args.streams.split(",")] if args.streams is not None else []
     allowed = allowed_streams(settings, profile, explicit)
+    request = {
+        "brief": brief, "profile": profile, "allowed": allowed, "explicit": explicit, "plan": args.plan,
+        "council": args.council, "design_review": args.review_design, "release": args.release,
+    }
+    if args.batch is not None:
+        if args.council == "always" or args.review_design:
+            raise TeamError("--batch cannot be combined with --council always or --review-design")
+        from .batch import load_batch
+
+        batch = load_batch(args.batch, brief=brief, allowed=allowed, planning=args.plan, options=settings["run"])
+        if explicit and set(explicit) != {stream["name"] for stream in batch["terms"]["streams"]}:
+            raise TeamError("--streams must match the stream in the batch manifest")
+        request["batch"] = batch
     if args.review_design and (args.plan or "design" not in allowed):
         raise TeamError("Design review needs an eligible design stream and writable delivery mode")
     if args.release and (args.plan or not settings["run"]["release"]):
@@ -311,10 +332,7 @@ def start_run(args, repo, root):
         state.set("binary", binary)
         state.set("settings", settings)
         state.set("project_guide", guide)
-        state.set("request", {
-            "brief": brief, "profile": profile, "allowed": allowed, "explicit": explicit, "plan": args.plan,
-            "council": args.council, "design_review": args.review_design, "release": args.release,
-        })
+        state.set("request", request)
         state.event("created", base=base, profile=profile, quality=settings["run"]["quality"])
         print(f"Run    {state.run_id}  from {base[:12]}", flush=True)
         dirty = [name for name in dirty_paths(repo) if not name.startswith((".codex-team/", ".agents/skills/product-team/"))]
@@ -419,6 +437,7 @@ def command(args):
             with State(root, run_id) as state:
                 print(f"{run_id}  {state.get('status') or 'queued':<9}  {', '.join(state.get('active_streams', []))}")
         return 0
+    limit_overrides = limits(args) if args.command == "resume" else None
     run_id = args.run_id
     if not run_id:
         runs = list_runs(root)
@@ -436,9 +455,11 @@ def command(args):
             trace(state, args.format, args.details)
         elif args.command == "resume":
             if state.get("kind") == "native":
+                if limit_overrides:
+                    raise TeamError("Native run limits are fixed at start. Use team work start to set them.")
                 print_json(native.board(state))
                 return 0
-            return run_loop(state, repo, args.non_interactive, limits(args),
+            return run_loop(state, repo, args.non_interactive, limit_overrides,
                             codex_binary(args.codex) if args.codex else None)
         elif args.command in {"answer", "steer"}:
             if state.get("status") == "complete":

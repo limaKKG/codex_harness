@@ -7,6 +7,7 @@ import re
 from . import TeamError
 from .contracts import validate_path
 from .git import git
+from .settings import MAX_PARALLEL
 
 MAX_ARTIFACTS = 8
 MAX_PATH_BYTES = 512
@@ -73,8 +74,8 @@ def _revalidate(repo, base, artifact):
 
 def dependency_handoffs(repo, base, tasks, dependencies):
     """Keep only direct, integrated submissions, in declared dependency order."""
-    if len(dependencies) > 64:  # Same limit as the native plan.
-        raise TeamError("A claim can have at most 64 direct dependencies")
+    if len(dependencies) > MAX_PARALLEL:
+        raise TeamError(f"A claim can have at most {MAX_PARALLEL} direct dependencies")
     result = []
     for producer in dependencies:
         task = tasks.get(producer)

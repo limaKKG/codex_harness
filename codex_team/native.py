@@ -17,7 +17,7 @@ from .metrics import native_metrics
 from .routing import COMPLEXITIES, PURPOSES, adaptive_tier, infer_purpose
 from .scheduler import held_resources, native_dispatch, native_open_slots
 from .selection import select_skills, skill_guidance
-from .settings import SLUG, load_settings
+from .settings import MAX_PARALLEL, SLUG, load_settings
 from .state import State, encode, new_id, state_root
 
 
@@ -27,6 +27,8 @@ def add_parser(subs):
     start = modes.add_parser("start")
     start.add_argument("--brief", required=True)
     start.add_argument("--provider", choices=("codex", "claude"), required=True)
+    start.add_argument("--parallel", type=int, help=f"Concurrent workers (1–{MAX_PARALLEL})")
+    start.add_argument("--max-tasks", type=int, help="Total task budget, independent of concurrent workers")
     plan = modes.add_parser("plan")
     plan.add_argument("run_id")
     plan.add_argument("--file", required=True)
@@ -188,8 +190,9 @@ def validated_plan(value, limit, *, adaptive=False, repair_ids=()):
             items = task.get(field, [])
             if not isinstance(items, list) or any(not isinstance(item, str) for item in items):
                 raise TeamError(f"Task {name} {field} must be a string array")
-            if len(items) > 64 or len(items) != len(set(items)):
-                raise TeamError(f"Task {name} {field} must have at most 64 distinct entries")
+            maximum = MAX_PARALLEL if field == "depends_on" else 64
+            if len(items) > maximum or len(items) != len(set(items)):
+                raise TeamError(f"Task {name} {field} must have at most {maximum} distinct entries")
         if not task["acceptance"] or (task["mode"] == "write" and not task["paths"]):
             raise TeamError(f"Task {name} needs acceptance criteria and owned paths for writes")
         if any(not SLUG.fullmatch(resource) for resource in task.get("resources", [])):
@@ -265,12 +268,13 @@ def context(state, repo, task, handoffs):
 
 def board(state, host_slots=None, reserve_review=0):
     tasks = state.get("native_tasks", {})
-    parallel = state.get("settings")["run"]["parallel"]
+    run = state.get("settings")["run"]
+    parallel = run["parallel"]
     ready = [key for key, task in tasks.items() if task["status"] == "queued"
              and all(tasks[dep]["status"] == "integrated" for dep in task["depends_on"])]
     return {**state.summary(), "kind": "native", "provider": state.get("provider"),
             "brief": state.get("request", {}).get("brief"), "ready": ready,
-            "parallel": parallel, "board": tasks,
+            "parallel": parallel, "max_tasks": run.get("max_tasks"), "board": tasks,
             "dispatch": native_dispatch(tasks, ready, parallel, host_slots, reserve_review),
             "checks": state.get("native_checks"), "project_guide": state.get("project_guide"),
             "suggested_skills": state.get("suggested_skills", []),
@@ -282,7 +286,8 @@ def dispatch_summary(result):
     def select(data, fields):
         return {key: data[key] for key in fields if key in data}
 
-    summary = select(result, ("id", "kind", "provider", "status", "phase", "head", "parallel", "ready", "dispatch",
+    summary = select(result, ("id", "kind", "provider", "status", "phase", "head", "parallel", "max_tasks",
+                              "ready", "dispatch",
                               "pending", "inputs", "notes", "audit_route", "native_audit"))
     if "audit_route" not in result and "codex_routes" in result:
         summary["codex_routes"] = result["codex_routes"]
@@ -303,7 +308,8 @@ def dispatch_summary(result):
 
 def start(args, repo):
     brief = bounded(args.brief, "Brief", 50000)
-    settings = load_settings(repo)
+    overrides = {name: value for name in ("parallel", "max_tasks") if (value := getattr(args, name)) is not None}
+    settings = load_settings(repo, overrides)
     base = head(repo)
     routes = None
     if args.provider == "codex" and settings.get("model_profile") in ("split", "adaptive"):
