@@ -486,7 +486,7 @@ def skill_guidance(names, *, repo=None, provider=None):
     if not names:
         return []
     bundled = {skill["name"]: Path(skill["path"]) for skill in catalog()}
-    host_directory = {"codex": ".agents", "claude": ".claude"}.get(provider)
+    host_directory = {"codex": ".agents", "claude": ".claude", "antigravity": ".agents"}.get(provider)
     repo = Path(repo).resolve() if repo is not None and host_directory else None
     guidance = []
     for name in names:

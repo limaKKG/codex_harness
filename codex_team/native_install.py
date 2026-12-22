@@ -222,7 +222,7 @@ def provider_settings(settings, provider, name, role):
     tier = role["tier"]
     if profile and name == "team_researcher":
         tier = "deep"
-    if profile == "adaptive":
+    if profile in {"adaptive", "auto"}:
         tier = {"team_reviewer": "review", "team_designer": "visual"}.get(name, tier)
     values = table_at(settings, ("native", provider, tier))
     if values is None:
@@ -231,13 +231,28 @@ def provider_settings(settings, provider, name, role):
         if field in values and (not isinstance(values[field], str) or not values[field].strip() or "\x00" in values[field]):
             raise TeamError(f"native.{provider}.{tier}.{field} must be a nonempty string")
     route = {}
-    if profile:
+    if profile and profile != "auto":
         spec = settings["models"][tier]
         route = {"model": spec["candidates"][0], "effort": spec["effort"]}
     route.update(values)
-    if profile and route["model"] == "@default":
+    if profile and route.get("model") == "@default":
         raise TeamError(f'native.{provider}.{tier}.model must pin a concrete model with model_profile = "{profile}"')
+    if provider == "codex" and route.get("model") == "@auto":
+        route.pop("model")
+    if provider == "antigravity":
+        subagent = route.get("subagent", "inherit")
+        if subagent not in ("inherit", "flash", "pro"):
+            raise TeamError(f"native.{provider}.{tier}.subagent must be inherit, flash or pro")
+        route["subagent"] = subagent
     return tier, route
+
+
+def antigravity_role_routes(settings):
+    routes = {}
+    for name, role in load_roles().items():
+        tier, route = provider_settings(settings, "antigravity", name, role)
+        routes[name] = {"tier": tier, "subagent": route["subagent"]}
+    return routes
 
 
 def agent_definition(provider, name, role, settings):
@@ -252,12 +267,17 @@ def agent_definition(provider, name, role, settings):
         parse_toml(text.encode("utf-8"), f"native role {name}")
         return f".codex/agents/{name}.toml", text.encode("utf-8")
     name = name.replace("_", "-")
-    values = {"name": name, "description": role["description"],
-              "model": settings.get("model", role["claude_model"]), "tools": role["tools"]}
-    if "effort" in settings:
-        values["effort"] = settings["effort"]
+    values = {"name": name, "description": role["description"]}
+    if provider == "antigravity":
+        prefix = ".agents"
+        values.update(subagent=True, mainAgent=False, model=settings["subagent"])
+    else:
+        prefix = ".claude"
+        values.update(model=settings.get("model", role["claude_model"]), tools=role["tools"])
+        if "effort" in settings:
+            values["effort"] = settings["effort"]
     text = "---\n" + "\n".join(f"{key}: {toml_value(value)}" for key, value in values.items())
-    return f".claude/agents/{name}.md", (text + "\n---\n\n" + role["instructions"].rstrip() + "\n").encode("utf-8")
+    return f"{prefix}/agents/{name}.md", (text + "\n---\n\n" + role["instructions"].rstrip() + "\n").encode("utf-8")
 
 
 def codex_role_routes(directory, *, settings=None):
@@ -403,8 +423,8 @@ def install_native(directory, providers=("codex", "claude"), upgrade=False, mode
         raise TeamError(f"Native project directory is a symlink: {directory}")
     directory = directory.resolve()
     providers = tuple(dict.fromkeys(providers))
-    if not providers or set(providers) - {"codex", "claude"}:
-        raise TeamError("Choose native providers from codex and claude")
+    if not providers or set(providers) - {"codex", "claude", "antigravity"}:
+        raise TeamError("Choose native providers from codex, claude and antigravity")
     directory.mkdir(parents=True, exist_ok=True)
     settings, previous_config, updated_config = native_project_settings(directory, model_profile)
     roles = load_roles()
@@ -433,7 +453,7 @@ def install_native(directory, providers=("codex", "claude"), upgrade=False, mode
             _, route = provider_settings(settings, provider, name, role)
             path, contents = agent_definition(provider, name, role, route)
             propose(path, contents, refresh=provider == "codex" and model_profile is not None)
-        prefix = ".agents" if provider == "codex" else ".claude"
+    for prefix in dict.fromkeys(".claude" if provider == "claude" else ".agents" for provider in providers):
         for source, relative in skills:
             propose(prefix + "/skills/" + relative.as_posix(), source.read_bytes(),
                     mode=stat.S_IMODE(source.stat().st_mode))
