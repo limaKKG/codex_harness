@@ -106,6 +106,22 @@ LANGSMITH_TRACING=false LANGCHAIN_TRACING_V2=false PYTHONPATH=. \
 | Code-controlled API workers | A project explicitly needs an API-backed service outside the native host | [Agents SDK patterns](https://openai.github.io/openai-agents-python/multi_agent/) support structured routing and evaluator loops. Establish separate execution and usage authorization before introducing another model client. |
 | Durable service such as Temporal | A real queue must outlive a machine and run across hosts | Require a cross-machine recovery test, versioned [workflow replay](https://docs.temporal.io/workflow-definition), [idempotent activities](https://docs.temporal.io/activity-definition) and a single authority for side effects. The local ledger already handles same-machine resume. |
 
+## Automatic parallelism
+
+Set `--parallel auto` on native `work start`, controller `run` or controller `resume`. The ceiling uses the current numeric setting, normally four or eight with controller max quality. `--max-parallel N` enables automatic scheduling and overrides that ceiling for this invocation. Set a project default in the existing `[run]` table.
+
+```toml
+[run]
+parallel = "auto"
+max_parallel = 12
+```
+
+A normal read uses one unit. A write uses two. Add one unit for research, diagnosis or elevated complexity, counted once even when several apply. A single assignment can always fit an otherwise empty ceiling. With a ceiling of twelve the scheduler can admit twelve simple reads, six ordinary writers or four complex writers. These weights are explicit scheduling heuristics. They estimate neither token spend nor inference speed.
+
+The native coordinator reads `dispatch.recommend` after every transition. `dispatch.capacity` shows active and held work, the weight already reserved, the projected total and how many assignments fit. `open_slots` alone omits task weight. Pending submissions and approvals retain their reservation through integration so a reviewer can request changes within the same ceiling. Review or integrate these first to unblock the queue. Resource names still exclude competing work and `--host-slots` still limits each recommendation. `work metrics` reports peak task weight separately from peak occupied author slots.
+
+The Codex controller applies the same weights to running graph tasks, repairs and turns, and treats concurrent planning calls as complex work. It refills as each completion unlocks more work. For a fixed limit use `--parallel N`. Both modes keep total tasks, turns, tokens and provider limits separate.
+
 ## Running up to 100 workers
 
 Use **native mode** for visible children of the current Codex or Claude Code chat. Use the **unattended controller** when you want a separate Codex process to launch and refill worker threads. A concurrency limit is a ceiling. Dependencies, available host slots, service quotas and budgets all affect the number that can actually run. Start small when capacity is unknown.
@@ -127,7 +143,7 @@ If the host has six free slots, use `team work show RUN --compact --host-slots 6
 
 For a known list, use `team run --batch batch.json --plan 'Review each listed module'`. Supply the overall brief as text or with `--file`. The batch file is a separate UTF-8 JSON document of up to 1 MiB. It replaces the director's initial routing and lead planning turns. The controller pins the validated assignments and keeps the normal skill selection, dependency ordering, writer isolation, independent writer reviews, configured checks and final director decision. The controller can also plan from an ordinary brief when you omit `--batch`.
 
-Here is a two-task example for a backend project. Save it as `batch.json` and use paths from the project’s committed snapshot. For a larger list, repeat the task records with unique IDs.
+Here is a two-task example for a backend project. Save it as `batch.json` and use paths from the project’s committed snapshot. For a larger list, repeat the task records with unique IDs. Each record can include an optional `purpose` or `complexity` from the [assignment rules](ADAPTIVE.md#plan-and-inspect). Automatic modes infer missing purpose using the brief and role.
 
 ```json
 {

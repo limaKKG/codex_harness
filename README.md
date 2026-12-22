@@ -1,10 +1,10 @@
 # Codex Team
 
-Codex Team coordinates a local product and engineering team inside Codex or Claude Code. Your current chat is the coordinator. It delegates scoped work through the host’s native subagent tools, while a local ledger preserves tasks, ownership, decisions, evidence and the reviewed delivery branch.
+Codex Team coordinates a local product and engineering team inside Codex, Claude Code or Antigravity. Your current chat is the coordinator. It delegates scoped work through the host’s native subagent tools, while a local ledger preserves tasks, ownership, decisions, evidence and the reviewed delivery branch.
 
 ## Install into a project
 
-Requires Python 3.11+, Git, and a signed-in Codex or Claude Code host for agent work. Clone or extract Codex Team into a directory outside the project you want to develop. Keep the project’s input files in a Git commit before starting implementation.
+Requires Python 3.11+, Git, and a signed-in Codex, Claude Code or Antigravity host for agent work. Clone or extract Codex Team into a directory outside the project you want to develop. Keep the project’s input files in a Git commit before starting implementation.
 
 ```bash
 git clone https://github.com/limaKKG/codex_harness.git /path/to/codex_harness
@@ -14,13 +14,26 @@ cd /path/to/project
 ./.codex-team/bin/team doctor --native
 ```
 
-Use `--host codex` or `--host claude` for one host. For a local update, run the same installer with `--upgrade`. Installation preserves project configuration, custom role files and manually edited skill content, and reports files that need attention. It adds missing native settings and registrations. Existing disabled-agent settings and model choices remain authoritative.
+Use `--host codex`, `--host claude` or `--host antigravity` for one host. The default `both` installs Codex and Claude Code. Choose `--host all` for all three. For a local update, run the same installer with `--upgrade`. Installation preserves project configuration, custom role files and manually edited skill content, and reports files that need attention. It adds missing native settings and registrations. Existing disabled-agent settings and model choices remain authoritative.
 
-Open the project in a fresh Codex or Claude Code session after installation. Restart the host when role or skill discovery is cached. In Codex invoke `$product-team`. In Claude Code invoke `/product-team`. Give the skill the outcome, constraints and relevant files, for example:
+Open the project in a fresh host session after installation. Restart the host when role or skill discovery is cached. In Codex invoke `$product-team`. In Claude Code invoke `/product-team`. Give the skill the outcome, constraints and relevant files, for example:
 
 > Use product-team to implement the API and ML scoring feature. Activate backend and ML work. Run independent acceptance checks and deliver a reviewed local branch.
 
 The coordinator spawns real children using the host’s delegation tools, so their activity appears in its subagent UI. When a custom role selector is available it selects the installed role. A host that exposes only named delegation receives the corresponding role instructions in the child’s prompt. Role definitions become active when the host invokes them.
+
+## Let the harness choose
+
+In a project with the launcher installed, ask the coordinator to “Use product-team with automatic models and parallelism. Split independent tasks, respect the available host slots and separately verify each result.” For an explicit run, pick the command for your current host. These commands start a ledger. The active host plans work and launches the children.
+
+```bash
+./.codex-team/bin/team work start --provider codex --model-profile auto --parallel auto --brief "Investigate the import errors, fix them and verify recovery"
+./.codex-team/bin/team work start --provider antigravity --parallel auto --brief "Review the modules and verify the findings"
+```
+
+[Automatic routing](docs/ADAPTIVE.md) reads the selected provider’s model list at the start of each new run. New compatible Astra versions can be selected without a code edit. Antigravity prefers a listed Harmony model for deeper sessions. Use `--model-profile host` to leave the choice to the native host. Each run stays with its provider.
+
+[Automatic scheduling](docs/ORCHESTRATION.md#automatic-parallelism) considers the work that is ready, task complexity, shared resources and the configured ceiling. Add `--max-parallel 100 --max-tasks 110` for a wide batch with room for a collector and repairs. Host and account limits still apply.
 
 ## Domain skills
 
@@ -42,7 +55,7 @@ You can also request a domain directly. “Use quant-trading to review this HFT 
 
 A focused change needs a builder and an independent reviewer. Keep a small, tightly coupled component with one builder; parallel ownership needs a concrete benefit. Larger work can activate research, architecture, backend, web, mobile, ML, mathematics, design, product, growth, finance, security, platform or legal work according to the requested outcome. Stream leads return concrete contracts and tasks. Independent owners work in separate Git worktrees, and successful integration unlocks dependent work.
 
-The native workflow uses `team_researcher`, `team_architect`, `team_builder`, `team_reviewer`, `team_verifier`, `team_product`, `team_designer`, `team_analyst` and `team_scientist` in Codex. Claude uses the corresponding `team-researcher` names. The project roster supplies narrower specialist remits. Native concurrency follows both the project’s configured limit and the actual host’s capacity.
+The native workflow uses `team_researcher`, `team_architect`, `team_builder`, `team_reviewer`, `team_verifier`, `team_product`, `team_designer`, `team_analyst` and `team_scientist` in Codex. Claude Code and Antigravity use the corresponding `team-researcher` names. The project roster supplies narrower specialist remits. Native concurrency follows both the project’s configured limit and the actual host’s capacity.
 
 For a run with two free host slots, use `./.codex-team/bin/team work show RUN --compact --host-slots 2`. The same option works on `work plan`. Read `dispatch.integrate` for approved tasks, `dispatch.review` for submissions without a recorded reviewer and `dispatch.recommend` for eligible new assignments. The board favors longer dependency chains and preserves the full `ready` list in plan order. Refresh after each change. Only a claim assigns work. The host starts the agents.
 
@@ -66,6 +79,7 @@ Below, `team` means `./.codex-team/bin/team` in the original project. The skill 
 | --- | --- |
 | Start a native ledger | `team work start --provider codex --brief 'The agreed outcome and constraints'` |
 | Continue in Claude Code | Use `--provider claude` when starting from that host |
+| Continue in Antigravity | Use `--provider antigravity`. Inspect an optional CLI session with `team work launch RUN --preview` |
 | Inspect tasks, ready work, notes and inputs | `team work show RUN` |
 | Reserve available review capacity in the next recommendation | `team work show RUN --compact --host-slots 2 --reserve-review 1` |
 | Record a reviewer starting work | `team work review-start RUN TASK --agent REVIEWER_ID --submission TOKEN` |
@@ -183,7 +197,15 @@ The harness's own [architecture overview](docs/architecture/site/overview.md) an
 
 ## Models and project settings
 
-For automatic per-task selection, enable [adaptive routing](docs/ADAPTIVE.md) in the target project.
+To discover compatible Codex models for every new run, save `model_profile = "auto"` at the top of `.codex-team/team.toml` or use the installer. To also let the scheduler pick the worker count, set `parallel = "auto"` and a numeric `max_parallel` in the existing `[run]` table.
+
+```bash
+./team -C /path/to/project install --host all --model-profile auto --upgrade
+./team -C /path/to/project doctor --native --provider codex --model-profile auto
+./team -C /path/to/project doctor --provider antigravity
+```
+
+For per-task selection with pinned versions, enable [adaptive routing](docs/ADAPTIVE.md#decision-table) in the target project.
 
 ```bash
 ./team -C /path/to/project install --host codex --model-profile adaptive --upgrade
@@ -193,7 +215,7 @@ For automatic per-task selection, enable [adaptive routing](docs/ADAPTIVE.md) in
 
 Open a fresh Codex chat and give `$product-team` the outcome. The coordinator classifies each assignment. Sol 6.2 handles routine work and implementation, Terra 6.1 handles visual inspection, and Astra 6.3 handles reviews, research and final audit. Risk and failed attempts raise the requested effort. Use `work show RUN --compact` for a short status update. The [measurements](docs/ADAPTIVE.md#measurements-and-limits) separate smaller context from actual model usage. Native execution depends on the host’s delegation controls.
 
-For the existing fixed split between Astra and Sol, use this command instead. Both profiles work for new projects and managed upgrades.
+For the existing fixed split between Astra and Sol, use this command instead. All three Codex profiles work for new projects and managed upgrades.
 
 ```bash
 ./team -C /path/to/project install --host codex --model-profile split --upgrade
@@ -272,7 +294,7 @@ An interactive controller run can wait for an answer in the same terminal. In no
 The local dashboard at `127.0.0.1:8765` shows the recorded task board, phases, agents, reviews, check receipts and timeline. The host’s subagent UI shows native live activity. `team status RUN` identifies the durable SQLite state, worktrees, report and artifacts. State defaults to `~/.local/state/codex-team`, with `XDG_STATE_HOME` and `CODEX_TEAM_STATE` overrides. Detailed controller tool excerpts require `run --trace-content` and `trace --details` or `dashboard --details` when reading them.
 
 ```bash
-./team package --output dist/codex-team-0.11.0.tar.gz
+./team package --output dist/codex-team-0.12.0.tar.gz
 python3 -m unittest discover -s tests -v
 ```
 

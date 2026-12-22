@@ -12,6 +12,12 @@ A workflow skill has its own invocation mechanism. In Codex CLI and the IDE, use
 
 These requests activate work through the native host. Role files and the ledger retain configuration and state. In this repository the source definitions live in `codex_team/resources/native_roles.toml`; `team install PROJECT` writes the host-specific files into the target project.
 
+## Antigravity roles
+
+Install with `--host antigravity` or `--host all`. The workspace roles live at `.agents/agents/team-*.md` and share `.agents/skills/` with Codex. Ask the Antigravity coordinator to use the product-team skill and delegate through `invoke_subagent`. These roles have `subagent: true` and `mainAgent: false`. Check availability in the active host. A main-agent picker can omit subagent-only definitions. See [custom subagents](https://antigravity.google/docs/subagents/) and [workspace skills](https://antigravity.google/docs/skills/).
+
+A role inherits the parent model by default. To set a documented subagent tier for a role group, set `subagent = "pro"` or `"flash"` under `[native.antigravity.deep]`, for example, and repeat the managed installation. Inspect the base tiers with `doctor --native`. Assign exact model IDs only at [session scope](ADAPTIVE.md#antigravity-sessions).
+
 ## Adaptive models by task
 
 Use [adaptive routing](ADAPTIVE.md) to choose models and reasoning from purpose, risk and prior attempts. Native Codex exposes worker, reviewer and audit targets in the ledger. A coordinator using named delegation requests these on fresh children. The unattended controller applies the same policy directly to its requests. In either mode, preserve independent review and require executable evidence. Use the fixed split below for stable role defaults.
