@@ -8,6 +8,7 @@ import signal
 import time
 
 from . import TeamError
+from .batch import validate_batch_budget
 from .capabilities import catalog
 from .selection import select_skills, skill_guidance
 from .codex import Codex, TransportError
@@ -53,7 +54,8 @@ PHASES = {
         "Set requires_regression=true when the request adds or changes observable behavior, including a bug fix. "
         "When requested changes make durable project guidance obsolete and the brief allows documentation edits, "
         "include a focused AGENTS.md update in the appropriate stream. "
-        "A narrow task should use one stream and skip council."
+        "A narrow task should use one stream and skip council. Use max_tasks as the total planning budget and "
+        "parallel as the concurrent turn limit. Use only as many slots as the work needs."
     ),
     "lead": (
         "Turn the assigned brief into concrete tasks for the listed specialists in your stream. Write each task's acceptance "
@@ -62,7 +64,9 @@ PHASES = {
         "IDs for precise dependencies. A stream-level after relationship already gates all tasks in that stream. "
         "Split independent interfaces, experiments or modules into tasks with one owner each. Keep a narrow task together. "
         "Assign explicit ownership for any in-scope AGENTS.md update. Preserve existing guidance that remains accurate. "
-        "When revising a plan, preserve valid IDs and follow the specified graph or council corrections."
+        "Keep all stream tasks within the shared max_tasks limit and use parallel to assess simultaneous work. "
+        "Use only as many slots as the work needs. When revising a plan, preserve valid IDs and follow the "
+        "specified graph or council corrections."
     ),
     "challenge": (
         "Inspect the peer proposals independently. Identify the strongest specific objection or untested assumption, the cost "
@@ -198,6 +202,8 @@ class Runner:
         self.state.set("status", "running")
         self.state.event("run_started", binary=self.state.get("binary").rsplit("/", 1)[-1])
         try:
+            if batch := self.request.get("batch"):
+                validate_batch_budget(batch["tasks"].values(), self.options)
             for attempt in range(2):
                 try:
                     self.trees.start()
@@ -384,12 +390,24 @@ class Runner:
         return await asyncio.gather(*(bounded(call) for call in calls), return_exceptions=True)
 
     async def plan(self):
+        if batch := self.request.get("batch"):
+            self.phase("batch plan")
+            self.route = batch["terms"]
+            self.tasks = {key: dict(task) for key, task in batch["tasks"].items()}
+            self.state.set("active_streams", [stream["name"] for stream in self.route["streams"]])
+            self.state.set("terms", self.route)
+        else:
+            await self.plan_from_brief()
+        self.assign_skills()
+
+    async def plan_from_brief(self):
         self.phase("routing")
         cwd = self.trees.integration
         allowed = self.request["allowed"]
         explicit = self.request["explicit"]
         design_review = self.request["design_review"]
         catalog = {name: STREAMS[name]["description"] for name in allowed}
+        capacity = {name: self.options[name] for name in ("max_tasks", "parallel")}
 
         def route_check(result):
             validate_route(result, allowed, explicit)
@@ -400,7 +418,7 @@ class Runner:
             "suggested_skills": select_skills(self.request["brief"]),
             "eligible_streams": catalog, "explicit_streams": explicit,
             "planning_only": self.request["plan"], "design_review": design_review,
-            "quality": self.quality, "configured_checks": self.options["checks"],
+            "quality": self.quality, "configured_checks": self.options["checks"], **capacity,
         }, tier="fast" if 0 < len(explicit) <= 2 or len(allowed) == 1 else "standard", validator=route_check)
         by_name = {entry["name"]: entry for entry in self.route["streams"]}
         names = list(by_name)
@@ -422,7 +440,7 @@ class Runner:
                 "specialists": {role: ROLES[role]["brief"] for role in STREAMS[name]["specialists"]},
                 "design_review": design_review and name == "design",
                 "council_decision": self.decisions if revised else {},
-                "graph_correction": correction,
+                "graph_correction": correction, **capacity,
             }, validator=lead_check, attempt=int(correction is not None))
 
         proposals = dict(zip(names, require_ready(await self.parallel(
@@ -462,6 +480,8 @@ class Runner:
                 lambda name=name: lead(name, revised=bool(self.decisions), correction=correction) for name in names
             ]))))
             self.tasks = join_plan(self.route, proposals, self.options["max_tasks"])
+
+    def assign_skills(self):
         previous = self.state.get("plan") or {}
         for key, task in self.tasks.items():
             # The frozen QA identity includes the original assignments. An upgrade
