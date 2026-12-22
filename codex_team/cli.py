@@ -7,7 +7,6 @@ import sys
 import shutil
 
 from . import TeamError, VERSION
-from .codex import Codex
 from .git import Worktrees, dirty_paths, head, repo_root
 from .guide import root_guide, sync_guide
 from .install import install, package
@@ -16,7 +15,8 @@ from .native_install import codex_role_routes, install_native, native_project_se
 from .project import add_sources, guide_health, project_context, refresh_context
 from .runner import Runner
 from .settings import (
-    MAX_PARALLEL, MODEL_PROFILES, ROLES, STREAMS, allowed_streams, codex_binary, load_settings, model_routes,
+    MODEL_PROFILES, ROLES, STREAMS, allowed_streams, apply_limits, codex_binary, load_settings, model_routes,
+    parallel_options,
 )
 from .state import RunBusy, State, list_runs, new_id, state_root
 from .viewer import serve, trace
@@ -114,7 +114,7 @@ def run_loop(state, repo, non_interactive, limit_overrides=None, binary=None):
     with state.lock():
         if limit_overrides:
             settings = state.get("settings")
-            settings["run"].update(limit_overrides)
+            apply_limits(settings["run"], limit_overrides)
             state.set("settings", settings)
         if binary:
             state.set("binary", binary)
@@ -143,36 +143,64 @@ def run_loop(state, repo, non_interactive, limit_overrides=None, binary=None):
             state.input(answer, answer=True)
 
 
-async def doctor(binary, directory):
-    settings = load_settings(directory)
-    async with Codex(binary, directory) as server:
-        models = await server.catalog()
-    version = subprocess.check_output([binary, "--version"], text=True, timeout=10).strip()
-    print_json({"binary": binary, "version": version, "routes": model_routes(settings, models),
-                "catalog": [item["model"] for item in models]})
+def doctor(args, directory):
+    from .antigravity import antigravity_binary
+    from .catalog import auto_routes
+
+    provider = args.provider or "codex"
+    profile = args.model_profile
+    if provider == "antigravity" or args.catalog:
+        if profile not in ("auto", None):
+            raise TeamError("Use the auto model profile with Antigravity or a model inventory")
+        profile = "auto"
+    settings = load_settings(directory, model_profile=profile)
+    models, source = native.inventory(directory, provider, args.codex, args.catalog)
+    if settings.get("model_profile") == "auto":
+        routes = auto_routes(settings, models, provider, native=args.native or provider == "antigravity")
+    else:
+        routes = model_routes(settings, models)
+    info = {}
+    if args.catalog is None:
+        binary = antigravity_binary() if provider == "antigravity" else codex_binary(args.codex)
+        try:
+            version = subprocess.check_output([binary, "--version"], text=True, timeout=10).strip()
+        except subprocess.SubprocessError as exc:
+            raise TeamError(f"Could not read {provider} version: {exc}") from exc
+        info.update(binary=binary, version=version)
+    print_json({**info, "provider": provider, "source": source, "model_profile": settings.get("model_profile"),
+                "routes": routes, "catalog": [item["model"] for item in models],
+                "models": [{key: item[key] for key in ("model", "displayName", "supportedReasoningEfforts",
+                            "defaultReasoningEffort", "inputModalities", "hidden", "isHidden", "isDefault") if key in item}
+                           for item in models]})
 
 
 def native_doctor(directory):
+    from .antigravity import antigravity_binary
+    from .native_install import antigravity_role_routes
+
     runtimes = {}
-    for name in ("codex", "claude"):
+    for name, resolve in (("codex", codex_binary), ("claude", lambda: shutil.which("claude")),
+                          ("antigravity", antigravity_binary)):
         try:
-            binary = codex_binary() if name == "codex" else shutil.which("claude")
+            binary = resolve()
             version = subprocess.check_output([binary, "--version"], text=True, timeout=15).strip() if binary else None
             runtimes[name] = {"binary": binary, "version": version}
         except (TeamError, OSError, subprocess.SubprocessError) as exc:
             runtimes[name] = {"error": str(exc)}
     roles = {provider: sorted(path.name for path in (directory / f".{provider}" / "agents").glob("team*"))
              for provider in ("codex", "claude")}
+    roles["antigravity"] = sorted(path.name for path in (directory / ".agents/agents").glob("team*.md"))
     settings, _, _ = native_project_settings(directory)
     print_json({"runtimes": runtimes, "definitions": roles,
                 "models": settings.get("native", {}), "model_profile": settings.get("model_profile"),
                 "codex_routes": codex_role_routes(directory, settings=settings),
+                "antigravity_routes": antigravity_role_routes(settings),
                 "visibility": "Native agents appear when the host spawns them in the current session.",
-                "next": "Start a fresh trusted project session after install. Check Codex /subagents or Claude /agents."})
+                "next": "Start a fresh trusted project session. Check Codex /subagents or Claude or Antigravity /agents."})
 
 
 def options(parser):
-    parser.add_argument("--parallel", type=int, help=f"Concurrent workers (1–{MAX_PARALLEL})")
+    parallel_options(parser)
     parser.add_argument("--max-tasks", type=int, help="Total task budget, independent of concurrent workers")
     parser.add_argument("--max-turns", type=int, help="Turn budget for the run")
     parser.add_argument("--max-tokens", type=int, help="Token budget for the run")
@@ -182,13 +210,11 @@ def options(parser):
 
 def limits(args):
     result = {}
-    for name in ("parallel", "max_tasks", "max_turns", "max_tokens", "max_revisions"):
+    for name in ("parallel", "max_parallel", "max_tasks", "max_turns", "max_tokens", "max_revisions"):
         value = getattr(args, name)
         if value is not None:
             minimum = 0 if name == "max_revisions" else 1
-            if name == "parallel" and not 1 <= value <= MAX_PARALLEL:
-                raise TeamError(f"--parallel must be between 1 and {MAX_PARALLEL}")
-            if value < minimum:
+            if value != "auto" and value < minimum:
                 raise TeamError(f"Invalid --{name.replace('_', '-')}: {value}")
             result[name] = value
     return result
@@ -219,6 +245,7 @@ def parser():
     start.add_argument("--file", help="Read the brief from a UTF-8 file")
     start.add_argument("--batch", type=Path, help="Run explicit assignments from a batch manifest")
     start.add_argument("--profile", help="Use a configured stream allowlist")
+    start.add_argument("--model-profile", choices=MODEL_PROFILES, help="Override the project model strategy for this run")
     start.add_argument("--quality", choices=("standard", "max"),
                        help="Add independent executable QA and an adversarial acceptance review")
     start.add_argument("--streams", help="Use exactly these comma-separated streams")
@@ -246,7 +273,10 @@ def parser():
     status.add_argument("--json", action="store_true")
     subs.add_parser("list", help="List runs for this Git working tree")
     health = subs.add_parser("doctor", help="Discover runtime and model availability")
-    health.add_argument("--native", action="store_true", help="Inspect both native runtimes without inference")
+    health.add_argument("--native", action="store_true", help="Inspect native runtimes or include native auto overrides")
+    health.add_argument("--provider", choices=("codex", "antigravity"))
+    health.add_argument("--model-profile", choices=MODEL_PROFILES)
+    health.add_argument("--catalog", type=Path, help="Preview automatic routing from a provider-tagged inventory")
     native.add_parser(subs)
     evaluation.add_parser(subs)
     verify.add_parser(subs)
@@ -280,10 +310,11 @@ def parser():
     viewer = subs.add_parser("dashboard", help="Serve the live local run dashboard")
     viewer.add_argument("--port", type=int, default=8765)
     viewer.add_argument("--details", action="store_true", help="Show captured tool content")
-    installer = subs.add_parser("install", help="Install the launcher, native Codex and Claude roles and workflow")
+    installer = subs.add_parser("install", help="Install the launcher, native roles and workflow")
     installer.add_argument("directory", type=Path, nargs="?")
     installer.add_argument("--upgrade", action="store_true", help="Replace the managed local launcher and preserve project settings")
-    installer.add_argument("--host", choices=("both", "codex", "claude"), default="both")
+    installer.add_argument("--host", choices=("both", "all", "codex", "claude", "antigravity"), default="both",
+                           help="both installs Codex and Claude, all includes Antigravity")
     installer.add_argument("--model-profile", choices=MODEL_PROFILES,
                            help="Save a project model profile for native Codex and the controller")
     installer.add_argument("--json", action="store_true")
@@ -297,7 +328,7 @@ def start_run(args, repo, root):
     overrides = limits(args)
     if args.quality:
         overrides["quality"] = args.quality
-    settings = load_settings(repo, overrides)
+    settings = load_settings(repo, overrides, model_profile=args.model_profile)
     if args.trace_content:
         settings["run"]["trace_content"] = True
     profile = args.profile or settings["run"]["profile"]
@@ -312,7 +343,8 @@ def start_run(args, repo, root):
             raise TeamError("--batch cannot be combined with --council always or --review-design")
         from .batch import load_batch
 
-        batch = load_batch(args.batch, brief=brief, allowed=allowed, planning=args.plan, options=settings["run"])
+        batch = load_batch(args.batch, brief=brief, allowed=allowed, planning=args.plan, options=settings["run"],
+                           auto_models=settings.get("model_profile") == "auto")
         if explicit and set(explicit) != {stream["name"] for stream in batch["terms"]["streams"]}:
             raise TeamError("--streams must match the stream in the batch manifest")
         request["batch"] = batch
@@ -347,7 +379,7 @@ def command(args):
         destination = (args.directory or directory).expanduser().resolve()
         native_project_settings(destination, args.model_profile)
         launcher = install(destination, upgrade=args.upgrade, codex_skill=args.host != "claude")
-        hosts = ("codex", "claude") if args.host == "both" else (args.host,)
+        hosts = {"both": ("codex", "claude"), "all": ("codex", "claude", "antigravity")}.get(args.host, (args.host,))
         adapters = install_native(destination, providers=hosts, upgrade=args.upgrade,
                                   model_profile=args.model_profile)
         refresh_context(destination)
@@ -364,10 +396,10 @@ def command(args):
     if args.command == "capabilities":
         return capabilities.command(args)
     if args.command == "doctor":
-        if args.native:
+        if args.native and not (args.provider or args.model_profile or args.catalog):
             native_doctor(directory)
         else:
-            asyncio.run(doctor(codex_binary(args.codex), directory))
+            doctor(args, directory)
         return 0
     if args.command == "roster":
         if args.json:

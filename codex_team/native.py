@@ -1,8 +1,11 @@
 from argparse import ArgumentTypeError
+from contextlib import nullcontext
 from hashlib import sha256
 from pathlib import Path
+import asyncio
 import json
 import os
+import shlex
 import signal
 import subprocess
 import sys
@@ -15,9 +18,9 @@ from .guide import instructions, root_guide, scoped_guides
 from .handoffs import collect_artifacts, dependency_handoffs
 from .metrics import native_metrics
 from .routing import COMPLEXITIES, PURPOSES, adaptive_tier, infer_purpose
-from .scheduler import held_resources, native_dispatch, native_open_slots
+from .scheduler import held_resources, native_can_claim, native_dispatch
 from .selection import select_skills, skill_guidance
-from .settings import MAX_PARALLEL, SLUG, load_settings
+from .settings import MAX_PARALLEL, MODEL_PROFILES, SLUG, codex_binary, load_settings, parallel_options
 from .state import State, encode, new_id, state_root
 
 
@@ -26,9 +29,18 @@ def add_parser(subs):
     modes = parser.add_subparsers(dest="work_command", required=True)
     start = modes.add_parser("start")
     start.add_argument("--brief", required=True)
-    start.add_argument("--provider", choices=("codex", "claude"), required=True)
-    start.add_argument("--parallel", type=int, help=f"Concurrent workers (1–{MAX_PARALLEL})")
+    start.add_argument("--provider", choices=("codex", "claude", "antigravity"), required=True)
+    start.add_argument("--model-profile", choices=(*MODEL_PROFILES, "host"),
+                       help="Select from a catalog with auto, or leave all model selection to the host")
+    start.add_argument("--catalog", type=Path, help="Use a provider-tagged model inventory for native auto routing")
+    start.add_argument("--session-model", help="Choose a listed Antigravity coordinator model")
+    parallel_options(start)
     start.add_argument("--max-tasks", type=int, help="Total task budget, independent of concurrent workers")
+    launch = modes.add_parser("launch", help="Open an interactive Antigravity session for a native run or assignment")
+    launch.add_argument("run_id")
+    launch.add_argument("--task", help="Open an active author or reviewer assignment")
+    launch.add_argument("--agent", help="Current owner or active reviewer of that task")
+    launch.add_argument("--preview", action="store_true", help="Show the session command without launching it")
     plan = modes.add_parser("plan")
     plan.add_argument("run_id")
     plan.add_argument("--file", required=True)
@@ -131,7 +143,33 @@ def checked_tree(cwd):
     return fingerprint(entries)
 
 
-def native_model_route(settings, roles, phase, role, task, attempt=0):
+def inventory(repo, provider, binary=None, snapshot=None):
+    if snapshot is not None:
+        try:
+            with snapshot.open("rb") as stream:
+                data = stream.read(1_000_001)
+            if len(data) > 1_000_000:
+                raise TeamError("Model inventory exceeds 1 MB")
+            packet = json.loads(data)
+        except (ValueError, RecursionError, OSError) as exc:
+            raise TeamError(f"Could not read model inventory: {exc}") from exc
+        if not isinstance(packet, dict) or packet.get("provider") != provider or not isinstance(packet.get("models"), list):
+            raise TeamError(f"Expected a {provider} inventory with provider and models fields")
+        return packet["models"], "snapshot"
+    if provider == "antigravity":
+        from .antigravity import antigravity_catalog
+
+        return antigravity_catalog(repo), "agy models"
+    from .codex import Codex
+
+    async def discover():
+        async with Codex(codex_binary(binary), repo) as server:
+            return await server.catalog()
+
+    return asyncio.run(discover()), "model/list"
+
+
+def native_model_route(settings, roles, phase, role, task, attempt=0, *, targets=None):
     from .native_install import provider_settings
 
     definition = roles.get(role, {})
@@ -141,21 +179,35 @@ def native_model_route(settings, roles, phase, role, task, attempt=0):
         installed = definition.get("installed") or {}
         return {"tier": tier, "model": installed.get("model"), "effort": installed.get("effort"),
                 "source": definition["status"]}
+    if targets:
+        route = {"tier": tier, **targets[tier]}
+        if "subagent" in definition:
+            route.update(subagent=definition["subagent"], scope="session")
+        return route
     _, values = provider_settings(settings, "codex", "", {"tier": tier})
     return {"tier": tier, "model": values["model"], "effort": values["effort"], "source": "adaptive"}
 
 
 def plan_models(state, task, attempt=0):
     settings = state.get("settings")
-    if state.get("provider") != "codex" or settings.get("model_profile") != "adaptive":
+    routing = state.get("audit_route") is not None
+    if not routing and not settings["run"].get("auto_parallel"):
         return
-    roles = state.get("codex_routes")
-    task.setdefault("purpose", infer_purpose(task["role"], task))
+    role = task["role"]
+    if state.get("provider") in ("antigravity", "claude"):
+        role = role.replace("-", "_")
+    task.setdefault("purpose", infer_purpose(role, task))
     task.setdefault("complexity", "normal")
+    if not routing:
+        return
+    roles = state.get("codex_routes") or state.get("antigravity_routes", {})
+    if state.get("provider") == "antigravity" and role not in roles:
+        roles[role] = {"subagent": "inherit"}
+    targets = state.get("model_routes")
     task["model_plan"] = {
         "attempt": attempt,
-        "work": native_model_route(settings, roles, "work", task["role"], task, attempt),
-        "review": native_model_route(settings, roles, "review", "team_reviewer", task, attempt),
+        "work": native_model_route(settings, roles, "work", role, task, attempt, targets=targets),
+        "review": native_model_route(settings, roles, "review", "team_reviewer", task, attempt, targets=targets),
     }
 
 
@@ -275,7 +327,9 @@ def board(state, host_slots=None, reserve_review=0):
     return {**state.summary(), "kind": "native", "provider": state.get("provider"),
             "brief": state.get("request", {}).get("brief"), "ready": ready,
             "parallel": parallel, "max_tasks": run.get("max_tasks"), "board": tasks,
-            "dispatch": native_dispatch(tasks, ready, parallel, host_slots, reserve_review),
+            "dispatch": native_dispatch(tasks, ready, parallel, host_slots, reserve_review,
+                                        auto=run.get("auto_parallel", False)),
+            **({"model_routes": targets} if (targets := state.get("model_routes")) else {}),
             "checks": state.get("native_checks"), "project_guide": state.get("project_guide"),
             "suggested_skills": state.get("suggested_skills", []),
             "source_packets": state.get("source_packets", []),
@@ -287,7 +341,7 @@ def dispatch_summary(result):
         return {key: data[key] for key in fields if key in data}
 
     summary = select(result, ("id", "kind", "provider", "status", "phase", "head", "parallel", "max_tasks",
-                              "ready", "dispatch",
+                              "ready", "dispatch", "model_profile", "inventory", "session_route", "auto_parallel",
                               "pending", "inputs", "notes", "audit_route", "native_audit"))
     if "audit_route" not in result and "codex_routes" in result:
         summary["codex_routes"] = result["codex_routes"]
@@ -308,14 +362,50 @@ def dispatch_summary(result):
 
 def start(args, repo):
     brief = bounded(args.brief, "Brief", 50000)
-    overrides = {name: value for name in ("parallel", "max_tasks") if (value := getattr(args, name)) is not None}
-    settings = load_settings(repo, overrides)
+    overrides = {name: value for name in ("parallel", "max_parallel", "max_tasks")
+                 if (value := getattr(args, name)) is not None}
+    profile = args.model_profile
+    if args.catalog:
+        if profile not in (None, "auto"):
+            raise TeamError("--catalog requires automatic model selection")
+        profile = "auto"
+    if args.provider == "claude":
+        if profile not in (None, "host"):
+            raise TeamError("Claude Code uses host model selection")
+        profile = "host"
+    if args.provider == "antigravity":
+        profile = profile or "auto"
+        if profile not in ("auto", "host"):
+            raise TeamError("Antigravity supports auto and host model selection")
+    settings = load_settings(repo, overrides, model_profile=profile if profile != "host" else None)
+    profile = profile or settings.get("model_profile") or "host"
+    if args.session_model is not None and (args.provider != "antigravity" or profile != "auto"):
+        raise TeamError("--session-model requires Antigravity with automatic routing")
     base = head(repo)
-    routes = None
-    if args.provider == "codex" and settings.get("model_profile") in ("split", "adaptive"):
+    routes = targets = session = None
+    if args.provider == "codex" and profile != "host":
         from .native_install import codex_role_routes
 
         routes = codex_role_routes(repo, settings=settings)
+    elif args.provider == "antigravity":
+        from .native_install import antigravity_role_routes
+
+        routes = antigravity_role_routes(settings)
+    if profile == "auto":
+        from .catalog import auto_routes
+
+        models, source = inventory(repo, args.provider, args.codex, args.catalog)
+        targets = auto_routes(settings, models, args.provider, native=True)
+        if args.provider == "antigravity":
+            session = {"tier": "deep", **targets["deep"]}
+            if args.session_model is not None:
+                if not any(item["model"] == args.session_model and not item.get("hidden")
+                           and not item.get("isHidden") for item in models):
+                    raise TeamError("Requested Antigravity session model is absent from the inventory")
+                session = {"model": args.session_model, "source": "explicit"}
+    audit = None
+    if profile in ("adaptive", "auto"):
+        audit = native_model_route(settings, routes, "audit", "team_reviewer", {}, targets=targets)
     with State(state_root(repo), new_id(), create=True) as state:
         with state.lock():
             state.set("suggested_skills", select_skills(brief))
@@ -324,13 +414,75 @@ def start(args, repo):
                                "phase": "planning", "project_guide": root_guide(repo), "native_tasks": {},
                                "native_required_checks": settings["run"]["checks"]}.items():
                 state.set(key, value)
+            state.set("model_profile", profile)
             if routes is not None:
-                state.set("codex_routes", routes)
-                if settings.get("model_profile") == "adaptive":
-                    state.set("audit_route", native_model_route(settings, routes, "audit", "team_reviewer", {}))
+                state.set(f"{args.provider}_routes", routes)
+            if targets:
+                state.set("inventory", {"source": source, "count": len(models), "sha256": fingerprint(models)})
+                state.set("model_routes", targets)
+            if session:
+                state.set("session_route", session)
+            if audit:
+                state.set("audit_route", audit)
             Worktrees(repo, state).start()
             state.event("native_started", provider=args.provider, head=base)
             return board(state)
+
+
+def launch_session(args, state, repo):
+    from .antigravity import antigravity_binary, antigravity_catalog
+
+    if state.get("provider") != "antigravity" or state.get("status") == "complete":
+        raise TeamError("Launch requires an unfinished native Antigravity run")
+    if (args.task is None) != (args.agent is None):
+        raise TeamError("Supply both --task and --agent for an active assignment")
+    cwd = repo
+    route = state.get("session_route")
+    executable = Path(__file__).resolve().parents[1] / "team"
+    show = shlex.join([str(executable), "-C", str(repo), "work", "show", state.run_id])
+    prompt = (f"Use the product-team skill to coordinate the existing native Antigravity run. Read `{show}` "
+              "for the brief and current state. Use invoke_subagent for independent work within dispatch limits. "
+              "Keep this run ID and verify each handoff. Do not start another controller or publish changes.")
+    read_only = False
+    if args.task is not None:
+        task = task_for(state.get("native_tasks", {}), args.task)
+        if task["status"] in {"claimed", "revise"} and task["agent"] == args.agent:
+            phase, cwd, role = "work", Path(task["cwd"]), task["role"]
+            read_only = task["mode"] == "read"
+        elif task["status"] == "submitted" and task.get("review_start", {}).get("agent") == args.agent:
+            phase, cwd, role = "review", Path(task["submission"]["review_cwd"]), "team_reviewer"
+            read_only = True
+        else:
+            raise TeamError("Claim the task or start its independent review before launching that assignment")
+        route = task.get("model_plan", {}).get(phase)
+        expected = task["submission"]["candidate_commit"] if phase == "review" else task["base"]
+        if head(cwd) != expected or (read_only and dirty_paths(cwd)):
+            raise TeamError("Assignment workspace changed since handoff. Inspect it before launch.")
+        prompt = (f"Read `{show}` for task {args.task}, role {role}, phase {phase}. Check the pinned project guide, "
+                  "scoped AGENTS.md files at the task base, dependency artifacts, skills and acceptance criteria. "
+                  "Stay within the assigned paths in this directory. Return evidence to the coordinator. "
+                  "Do not change the ledger, commit, publish or delegate.")
+    command = ["agy" if args.preview else antigravity_binary()]
+    if route:
+        model = route["model"]
+        if not args.preview and model not in {entry["model"] for entry in antigravity_catalog(repo)}:
+            raise TeamError(f"Saved Antigravity model {model!r} is no longer listed. No session launched.")
+        command.extend(["--model", model])
+    if read_only:
+        command.extend(["--mode", "plan"])
+    command.extend(["--prompt-interactive", prompt])
+    if args.preview:
+        print(json.dumps({"cwd": str(cwd), "argv": command, "requested": route}, indent=2))
+        return 0
+    session = f"task {args.task}" if args.task else "coordinator"
+    with state.lock(session=session):
+        with state.lock():
+            if state.get("status") == "complete" or (args.task and task != state.get("native_tasks").get(args.task)):
+                raise TeamError("The assignment changed during model discovery. Check the current run before launch.")
+            state.event("session_requested", args.agent or "coordinator", assignment=args.task, requested=route)
+            process = subprocess.Popen(command, cwd=cwd)
+        with process:
+            return process.wait()
 
 
 def resolved_guidance(state, repo, task):
@@ -365,7 +517,8 @@ def claim(args, state, repo, trees, tasks):
     for name in task.get("resources", []):
         if name in owners:
             raise TeamError(f"Resource {name} is reserved by {owners[name]} until integration or retry")
-    if not native_open_slots(tasks, state.get("settings")["run"]["parallel"]):
+    run = state.get("settings")["run"]
+    if not native_can_claim(tasks, args.task, run["parallel"], auto=run.get("auto_parallel", False)):
         raise TeamError("The configured native task concurrency limit is occupied")
     reported = reported_route(args)
     base = clean_head(trees)
@@ -517,10 +670,11 @@ def retry(args, state, tasks):
         raise TeamError("The task retry allowance is exhausted")
     kept = {key: task[key] for key in ("id", "role", "title", "mode", "paths", "depends_on", "acceptance",
                                        "resources", "evidence_mode", "revision", "skills", "skill_source",
-                                       "skill_guidance") if key in task}
+                                       "skill_guidance", "purpose", "complexity") if key in task}
     kept.update(status="queued", attempt=task["attempt"] + 1)
     if "model_plan" in task:
-        kept.update({k: task[k] for k in ("purpose", "complexity", "repair_origin") if k in task})
+        if "repair_origin" in task:
+            kept["repair_origin"] = task["repair_origin"]
         plan_models(state, kept, task["model_plan"]["attempt"] + int(task["status"] != "revise"))
     tasks[args.task] = kept
     save_tasks(state, tasks)
@@ -551,7 +705,8 @@ def repair(args, state, trees, tasks):
     if name in tasks:
         raise TeamError(f"Repair task ID already exists: {name}")
     task = {key: source[key] for key in ("role", "mode", "paths", "acceptance", "skills", "skill_source",
-                                         "resources", "evidence_mode", "skill_guidance") if key in source}
+                                         "resources", "evidence_mode", "skill_guidance", "purpose", "complexity")
+            if key in source}
     task.update(id=name, title=f"Repair {source['id']}: {reason[:500]}", depends_on=[source["id"]],
                 status="queued", attempt=0, revision=0, repair_reason=reason)
     if "model_plan" in source:
@@ -728,12 +883,18 @@ def command(args, repo):
         with State(state_root(repo), args.run_id) as state:
             if state.get("kind") != "native":
                 raise TeamError("This run uses the app-server lifecycle. Choose a native work run.")
+            if args.work_command == "launch":
+                return launch_session(args, state, repo)
             if args.work_command == "show":
                 result = board(state, args.host_slots, args.reserve_review)
             elif args.work_command == "metrics":
                 result = native_metrics(state)
             else:
-                with state.lock():
+                protect = state.get("provider") == "antigravity" and args.work_command in {
+                    "submit", "review-start", "review", "integrate", "retry",
+                }
+                guard = state.lock(session=f"task {args.task}") if protect else nullcontext()
+                with guard, state.lock():
                     if state.get("status") == "complete":
                         raise TeamError("This run is complete. Start a new run for further work.")
                     trees = Worktrees(repo, state)
@@ -754,7 +915,7 @@ def command(args, repo):
                                 plan = {"tasks": existing + plan["tasks"]}
                             updated = validated_plan(
                                 plan, state.get("settings")["run"]["max_tasks"],
-                                adaptive=state.get("audit_route") is not None,
+                                adaptive=bool(state.get("audit_route") or state.get("settings")["run"].get("auto_parallel")),
                                 repair_ids={item["task"] for item in state.get("native_repairs", [])},
                             )
                             for name, task in updated.items():

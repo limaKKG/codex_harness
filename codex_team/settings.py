@@ -9,7 +9,7 @@ from . import TeamError
 
 RESOURCES = Path(__file__).resolve().parent / "resources"
 INSTALL_DIR = ".codex-team"
-MODEL_PROFILES = ("split", "adaptive")
+MODEL_PROFILES = ("split", "adaptive", "auto")
 MAX_PARALLEL = 100
 ROSTER = tomllib.loads((RESOURCES / "roster.toml").read_text(encoding="utf-8"))
 STREAMS = ROSTER["streams"]
@@ -26,7 +26,31 @@ def merge(base, overlay):
     return base
 
 
-def load_settings(repo, overrides=None, *, project=None):
+def parallel_options(parser):
+    parser.add_argument("--parallel", type=lambda value: value if value == "auto" else int(value),
+                        help=f"Concurrent workers (1–{MAX_PARALLEL}) or auto for task-aware scheduling")
+    parser.add_argument("--max-parallel", type=int, help="Ceiling for automatic scheduling")
+
+
+def apply_limits(run, overrides):
+    overrides = dict(overrides)
+    maximum = overrides.pop("max_parallel", None)
+    parallel = overrides.pop("parallel", None)
+    if maximum is not None and parallel not in (None, "auto"):
+        raise TeamError("Use --max-parallel with automatic parallelism or set a fixed --parallel")
+    if parallel == "auto" or maximum is not None:
+        run["auto_parallel"] = True
+        if maximum is not None:
+            run["parallel"] = maximum
+    elif parallel is not None:
+        run["auto_parallel"] = False
+        run["parallel"] = parallel
+    if type(run.get("parallel")) is not int or not 1 <= run["parallel"] <= MAX_PARALLEL:
+        raise TeamError(f"run.parallel must be between 1 and {MAX_PARALLEL}")
+    run.update(overrides)
+
+
+def load_settings(repo, overrides=None, *, project=None, model_profile=None):
     settings = tomllib.loads((RESOURCES / "defaults.toml").read_text(encoding="utf-8"))
     model_profiles = settings.pop("model_profiles")
     config = repo / INSTALL_DIR / "team.toml"
@@ -37,11 +61,19 @@ def load_settings(repo, overrides=None, *, project=None):
                 project = tomllib.loads(config.read_text(encoding="utf-8"))
             except (OSError, ValueError) as exc:
                 raise TeamError(f"Could not read {config}: {exc}") from exc
+    if model_profile is not None:
+        project = {**project, "model_profile": model_profile}
     profile = project.get("model_profile")
     if "model_profile" in project:
         if profile not in MODEL_PROFILES:
-            raise TeamError('model_profile must be "split" or "adaptive" when set')
-        merge(settings["models"], model_profiles[profile])
+            raise TeamError('model_profile must be "split", "adaptive" or "auto" when set')
+        if profile == "auto":
+            from .catalog import TIERS
+
+            settings["models"] = {tier: {"candidates": ["@auto"], "effort": effort}
+                                  for tier, (effort, _) in TIERS.items()}
+        else:
+            merge(settings["models"], model_profiles[profile])
     project_run = project.get("run", {})
     if not isinstance(project_run, dict):
         raise TeamError("Project configuration [run] must be a table")
@@ -50,15 +82,20 @@ def load_settings(repo, overrides=None, *, project=None):
         raise TeamError("run.quality must be standard or max")
     if mode == "max":
         merge(settings["run"], settings["quality"]["max"])
+    default_parallel = settings["run"]["parallel"]
     merge(settings, project)
-    if overrides:
-        merge(settings["run"], overrides)
     run = settings["run"]
+    if "auto_parallel" in project_run:
+        raise TeamError('Set run.parallel = "auto" to enable automatic scheduling')
+    if run["parallel"] == "auto" or "max_parallel" in run:
+        if project_run.get("parallel", "auto") != "auto":
+            raise TeamError('run.max_parallel needs run.parallel = "auto" or an omitted run.parallel')
+        run["parallel"] = run.pop("max_parallel", default_parallel)
+        run["auto_parallel"] = True
+    apply_limits(run, overrides or {})
     for key in ("parallel", "max_tasks", "max_turns", "max_tokens", "turn_timeout", "check_timeout"):
         if type(run.get(key)) is not int or run[key] < 1:
             raise TeamError(f"run.{key} must be a positive integer")
-    if run["parallel"] > MAX_PARALLEL:
-        raise TeamError(f"run.parallel must be at most {MAX_PARALLEL}")
     if type(run.get("max_revisions")) is not int or run["max_revisions"] < 0:
         raise TeamError("run.max_revisions must be a nonnegative integer")
     for key in ("web_search", "shell_network", "trace_content"):
@@ -76,7 +113,7 @@ def load_settings(repo, overrides=None, *, project=None):
     if not isinstance(models, dict):
         raise TeamError("Project configuration [models] must be a table")
     tiers = ("fast", "standard", "code", "deep")
-    if profile != "adaptive":
+    if profile not in ("adaptive", "auto"):
         for key in model_profiles["adaptive"].keys() - tiers:
             models.pop(key, None)
     for key in dict.fromkeys((*tiers, *models) if profile else tiers):
@@ -88,12 +125,20 @@ def load_settings(repo, overrides=None, *, project=None):
         effort = spec.get("effort")
         if not isinstance(effort, str):
             raise TeamError(f"models.{key}.effort must be a reasoning effort")
-        if profile:
+        if profile and profile != "auto":
             model = spec["candidates"][0]
-            if model == "@default" or not model.strip() or "\x00" in model:
+            if model.startswith("@") or not model.strip() or "\x00" in model:
                 raise TeamError(f'models.{key}.candidates must pin a concrete first model with model_profile = "{profile}"')
             if not effort.strip() or "\x00" in effort:
                 raise TeamError(f"models.{key}.effort must be a nonempty reasoning effort")
+    native = settings.get("native", {})
+    if not isinstance(native, dict) or not isinstance(native.get("codex", {}), dict):
+        raise TeamError("native and native.codex must be tables")
+    for key, values in native.get("codex", {}).items():
+        if isinstance(values, dict) and "model" in values:
+            model = values["model"]
+            if not isinstance(model, str) or not model.strip() or model.startswith("@") or "\x00" in model:
+                raise TeamError(f"native.codex.{key}.model must be a concrete model ID")
     return settings
 
 
@@ -134,6 +179,10 @@ def codex_binary(explicit=None):
 
 
 def model_routes(settings, catalog):
+    if settings.get("model_profile") == "auto":
+        from .catalog import auto_routes
+
+        return auto_routes(settings, catalog)
     available = {entry["model"]: entry for entry in catalog if entry.get("model")}
     default = next((entry for entry in available.values() if entry.get("isDefault")), None)
     profile = settings.get("model_profile")

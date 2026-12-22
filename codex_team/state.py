@@ -73,11 +73,14 @@ class State:
         self.db.close()
 
     @contextmanager
-    def lock(self):
-        with (self.path / "runner.lock").open("a") as lock:
+    def lock(self, *, session=None):
+        filename = "runner.lock" if session is None else f"session-{sha256(session.encode()).hexdigest()}.lock"
+        with (self.path / filename).open("a") as lock:
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError as exc:
+                if session is not None:
+                    raise RunBusy(f"An Antigravity session for {session} is already active") from exc
                 raise RunBusy(f"Run {self.run_id} already has an active runner") from exc
             yield
 
@@ -181,6 +184,9 @@ class State:
         kind = self.get("kind", "controller")
         audit = proof.get("audit") or {}
         routes = self.get("codex_routes")
+        settings = self.get("settings") or {}
+        run = settings.get("run", {})
+        profile = self.get("model_profile", settings.get("model_profile"))
         agents = []
         for key, task in self.get("native_tasks", {}).items():
             review = task.get("review") or {}
@@ -197,6 +203,11 @@ class State:
             "id": self.run_id,
             "kind": kind,
             "provider": self.get("provider", "codex"),
+            **({"model_profile": profile} if profile else {}),
+            **({"inventory": inventory} if (inventory := self.get("inventory")) else {}),
+            **({"session_route": session} if (session := self.get("session_route")) else {}),
+            **({"antigravity_routes": roles} if (roles := self.get("antigravity_routes")) else {}),
+            **({"parallel": run["parallel"], "auto_parallel": True} if run.get("auto_parallel") else {}),
             **({"codex_routes": routes} if routes is not None else {}),
             **({"audit_route": route} if (route := self.get("audit_route")) else {}),
             "agents": agents,
@@ -218,7 +229,7 @@ class State:
             "remaining": result.get("remaining", []),
             "artifacts": self.get("artifacts", []),
             "project_guide": guide_metadata(self.get("project_guide")),
-            "quality": (self.get("settings") or {}).get("run", {}).get("quality", "standard"),
+            "quality": run.get("quality", "standard"),
             "verification": {
                 "head": proof["head"],
                 "passed": sum(check["verdict"] == "pass" for check in probes),

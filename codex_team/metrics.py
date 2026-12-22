@@ -4,7 +4,7 @@ from collections import Counter
 from graphlib import TopologicalSorter
 from math import isfinite
 
-from .scheduler import held_resources
+from .scheduler import held_resources, task_pressure
 
 
 def native_metrics(state):
@@ -13,10 +13,11 @@ def native_metrics(state):
         state.db.execute("BEGIN")
         status = state.get("status")
         tasks = state.get("native_tasks", {})
-        parallel = state.get("settings")["run"]["parallel"]
+        run = state.get("settings")["run"]
         events = state.events()
         usage = state.totals() or None
-    return {"id": state.run_id, "status": status, "usage": usage, **replay(tasks, events, parallel)}
+    return {"id": state.run_id, "status": status, "usage": usage,
+            **replay(tasks, events, run["parallel"], auto=run.get("auto_parallel", False))}
 
 
 def _checks(events, timed):
@@ -42,7 +43,7 @@ def _add(row, field, elapsed):
     row[field] = round((row[field] or 0) + elapsed, 6)
 
 
-def _observe(rows, states, ready, full, seconds, elapsed):
+def _observe(rows, states, ready, full, seconds, elapsed, *, available):
     """Run totals count overlapping work once. Each task also keeps its own time."""
     if full:
         _add(seconds, "at_capacity", elapsed)
@@ -53,7 +54,7 @@ def _observe(rows, states, ready, full, seconds, elapsed):
         row = rows[key]
         if key in ready:
             _add(row, "dependency_ready_seconds", elapsed)
-            if not full:
+            if key in available:
                 _add(row, "dependency_ready_with_open_slots_seconds", elapsed)
         elif status in {"claimed", "revise"}:
             _add(row, "claimed_seconds", elapsed)
@@ -143,7 +144,7 @@ def _longest_chain(tasks, events):
     return {"tasks": path[::-1], "claim_to_integration_seconds": round(weights[end], 6)}
 
 
-def replay(tasks, events, parallel):
+def replay(tasks, events, parallel, *, auto=False):
     """Reconstruct dependency readiness using the append order of the saved plan."""
     gaps = set()
     times = [event.get("time") for event in events]
@@ -170,6 +171,8 @@ def replay(tasks, events, parallel):
                                   "eligible_with_open_slots_seconds"), 0.0 if timed else None)
     states = {}
     eligible = set()
+    weights = {key: task_pressure(task, parallel) for key, task in tasks.items()} if auto else {}
+    pressure = peak_pressure = 0
     occupied = peak = peak_ready = 0
     for i in range(begin, len(events)):
         event = events[i]
@@ -181,7 +184,9 @@ def replay(tasks, events, parallel):
             for key in list(tasks)[:count]:
                 states.setdefault(key, "queued")
         elif "task" in event["data"]:
-            if event["kind"] == "native_claimed" and (event["data"]["task"] not in eligible or occupied >= parallel):
+            key = event["data"]["task"]
+            if event["kind"] == "native_claimed" and (key not in eligible or occupied >= parallel
+                                                       or pressure + weights.get(key, 0) > parallel):
                 gaps.add("claim_without_availability")
             _transition(states, rows, event, gaps)
 
@@ -191,13 +196,21 @@ def replay(tasks, events, parallel):
         held = held_resources(tasks, states=states)
         eligible = {key for key in ready if held.keys().isdisjoint(tasks[key].get("resources", ()))}
         peak = max(peak, occupied)
-        if occupied >= parallel:
+        full = occupied >= parallel
+        available = set() if full else ready
+        if auto:
+            pressure = sum(weights[key] for key, status in states.items()
+                           if status in {"claimed", "revise", "submitted", "reviewed"})
+            peak_pressure = max(peak_pressure, pressure)
+            available = {key for key in ready if pressure + weights[key] <= parallel}
+            full = not (available & eligible) if eligible else pressure >= parallel
+        if full:
             peak_ready = max(peak_ready, len(ready))
         if timed and i + 1 < len(events):
             elapsed = times[i + 1] - times[i]
-            _observe(rows, states, ready, occupied >= parallel, seconds, elapsed)
+            _observe(rows, states, ready, full, seconds, elapsed, available=available)
             if eligible:
-                field = "eligible_at_capacity_seconds" if occupied >= parallel else "eligible_with_open_slots_seconds"
+                field = "eligible_at_capacity_seconds" if full else "eligible_with_open_slots_seconds"
                 _add(availability, field, elapsed)
             if ready - eligible:
                 _add(availability, "resource_blocked_seconds", elapsed)
@@ -207,6 +220,7 @@ def replay(tasks, events, parallel):
     return {
         "window": "first_to_last_event", "elapsed_seconds": round(times[-1] - times[0], 6) if timed else None,
         "parallel": parallel, "peak_occupied": peak, "peak_dependency_ready_at_capacity": peak_ready,
+        **({"auto_parallel": True, "peak_pressure": peak_pressure} if auto else {}),
         "seconds": seconds, "availability": availability,
         "longest_integrated_chain": _longest_chain(tasks, events) if not gaps else None,
         "counts": {"extensions": sum(e["kind"] == "native_planned" and e["data"].get("extended", False)
