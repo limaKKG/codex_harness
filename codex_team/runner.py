@@ -22,7 +22,7 @@ from .quality import QualityGate, compact_evidence
 from .routing import adaptive_tier
 from .scheduler import run_graph
 from .settings import ROLES, STREAMS, model_routes
-from .state import encode
+from .state import State, encode
 from .verification import QA_PLAN, upgrade_qa_plan
 
 PHASE_SCHEMAS = {**SCHEMAS, "qa_plan": QA_PLAN}
@@ -627,18 +627,29 @@ class Runner:
         if result["status"] == "blocked":
             raise TeamError(f"{task_id} is blocked: {result['summary'][:600]}")
 
+    def merge_candidate(self, commit):
+        if not commit:
+            return True, head(self.trees.integration)
+        with State(self.state.path.parent, self.state.run_id) as journal:
+            merged = self.trees.integrate(commit, journal=journal)
+        return merged, head(self.trees.integration)
+
     async def integrate(self, task, packet, suffix="reconcile", *, attempt=0, intent_key=None):
         prior = packet
+        reconciliation = f"reconciled/{task['id']}/{suffix}/{prior['commit']}"
+        if not intent_key and prior["commit"]:
+            saved = self.state.get(reconciliation)
+            if saved and await self.workspace_call(self.trees.has_integration, saved["commit"]):
+                self.state.event("integration_recovered", task["id"], commit=saved["commit"])
+                return saved
         for retry in range(3):
-            async with self.integration_lock:
-                commit = packet["commit"]
-                if intent_key and commit:
-                    self.state.set(intent_key, packet)
-                if not commit or self.trees.integrate(commit):
-                    self.state.event("task_integrated", task["id"], commit=commit,
-                                     head=head(self.trees.integration))
-                    return packet
-                current = head(self.trees.integration)
+            commit = packet["commit"]
+            if commit and (intent_key or retry):
+                self.state.set(intent_key or reconciliation, packet)
+            merged, current = await self.workspace_call(self.merge_candidate, commit)
+            if merged:
+                self.state.event("task_integrated", task["id"], commit=commit, head=current)
+                return packet
             self.state.event("merge_conflict", task["id"], commit=commit, head=current)
             if retry < 2:
                 packet = await self.candidate(task, current, f"{suffix}-{current[:12]}", {
@@ -904,8 +915,7 @@ class Runner:
                 continue
             # A crash can land after cherry-pick but before publication. Recover before refreshing reads.
             if intent := self.state.get(receipt + "/intent"):
-                marker = f"(cherry picked from commit {intent['commit']})"
-                if marker in git_text(self.trees.integration, "log", "--format=%B", f"{rejected}..HEAD").splitlines():
+                if self.trees.has_integration(intent["commit"], rejected):
                     publish(key, intent)
                     continue
             pending.add(key)
@@ -918,7 +928,7 @@ class Runner:
         async def repair(entry):
             key = entry["id"]
             task = self.tasks[key]
-            commit = head(self.trees.integration)
+            commit = await self.workspace_call(head, self.trees.integration)
             # A paused candidate may have been prepared with superseded dependency evidence.
             inputs = [(dep, self.state.get(f"done/{dep}")) for dep in sorted(ancestors[key])]
             suffix = "-" + sha256(encode(inputs).encode()).hexdigest()[:12] if inputs else ""

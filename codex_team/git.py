@@ -145,20 +145,25 @@ class Worktrees:
             raise TeamError(f"Inspect unexpected integration changes at {cwd}")
         self.state.set("merge", None)
 
-    def integrate(self, commit):
+    def has_integration(self, commit, since=None):
+        messages = git_text(self.integration, "log", "--format=%B", f"{since or self.base}..HEAD")
+        return f"(cherry picked from commit {commit})" in messages.splitlines()
+
+    def integrate(self, commit, *, journal=None):
+        journal = self.state if journal is None else journal
         cwd = self.integration
         if dirty_paths(cwd):
             raise TeamError(f"Integration worktree is dirty: {cwd}")
-        if f"(cherry picked from commit {commit})" in git_text(cwd, "log", "--format=%B", f"{self.base}..HEAD"):
+        if self.has_integration(commit):
             return True
-        self.state.set("merge", {"before": head(cwd), "commit": commit})
+        journal.set("merge", {"before": head(cwd), "commit": commit})
         result = git(cwd, "cherry-pick", "-x", "--keep-redundant-commits", commit, required=False)
         if result.returncode:
             conflict = git(cwd, "rev-parse", "--verify", "CHERRY_PICK_HEAD", required=False)
             if conflict.returncode != 0:
                 raise TeamError(f"Cherry-pick failed: {os.fsdecode(result.stderr).strip()}")
             git(cwd, "cherry-pick", "--abort")
-        self.state.set("merge", None)
+        journal.set("merge", None)
         return result.returncode == 0
 
     def apply(self):
