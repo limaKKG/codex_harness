@@ -1,5 +1,19 @@
 # Verification and evaluation
 
+## Version 0.12.0, 22 December 2026
+
+### Automatic scheduling and model choice
+
+An offline Codex app-server stand-in held work requests open until the target number had arrived. Two direct batches each used 100 independent reads, a ceiling of 100 and a separate delivery turn. The first reached 100 simultaneous lightweight requests. The second marked every task as critical research and reached 50. Both finished. The native ledger recommended 100, three and zero workers as reported free host capacity changed. Its collector stayed blocked on all 100 inputs. These are scheduling measurements. Actual provider throughput, rate limits and inference cost remain unmeasured.
+
+A separate two-writer controller exercise paused at the turn limit. Removing its saved Astra entry blocked resume. Restoring it alongside a numerically newer version kept all eight routes unchanged through a rejected change, revision, review and configured project check. A fresh preview selected the newer version. Synthetic tests covered hidden models, lost image support, unsupported efforts, missing pins and malformed inventories. A mixed-weight replay distinguished one second of room for a writer from 101 seconds of room for a lighter reader.
+
+Codex CLI 0.179.0 returned nine visible models. Antigravity CLI 1.5.31 returned 17 entries including two Orchestrator variants. Harmony was absent. Its deep-session preference was exercised with a synthetic inventory. A stand-in CLI recorded the requested model, directory and plan mode for author and review sessions. Concurrent launches for the same assignment and retries while the process was active were rejected. A separate ledger read succeeded during the session.
+
+In a temporary home, Antigravity listed all nine generated role files when a discovery manifest pointed to copies enabled as main agents. It omitted subagent-only definitions. This confirms parser compatibility for the documented tiers. Discovery in a trusted live project, child model execution and real parallel inference remain unverified. Project and user permission settings were left intact.
+
+An extracted 0.12.0 archive matched all 213 tracked files. A fresh installation and an upgrade from 0.11.0 in disposable Git projects provided all three host adapters. Both preserved the checkout revision. The upgrade also preserved a manually configured worker limit and custom Codex host settings.
+
 ## Version 0.11.0, 22 December 2026
 
 ### Parallel launches

@@ -2,15 +2,15 @@
 
 implemented
 
-The active host spawns native children within its available slots. For unattended work a separate controller plans from a brief or validates a supplied task graph, then launches up to 100 concurrent turns. Both workflows preserve scoped Git changes and evidence for the reviewed revision.
+The native host manages subagents. A separate Codex controller can execute an unattended plan or a supplied batch. Both workflows choose between fixed and task-weighted scheduling and keep model requests, reviewed Git changes and acceptance evidence in local state.
 
 ## Team, evidence and optional engines
 
-The native coordinator uses actual host slots. An explicit unattended job can use a supplied graph or ask agents to plan one. Its ready tasks share capacity with review and QA.
+A fresh run can resolve model tiers from the selected provider. Native agents use the active host’s delegation and slot limits. The unattended Codex controller schedules work and verification within its configured budgets.
 
 ```mermaid
 flowchart TB
-  U[Operator in Codex or Claude] --> C[Native coordinator]
+  U[Codex, Claude Code or Antigravity] --> C[Native coordinator]
   C --> K[Discovered capability catalog]
   K -.-> E[Offline routing cases]
   K --> S[Per-task skill selection and overrides]
@@ -18,11 +18,13 @@ flowchart TB
   S --> J
   S --> T[Scoped native specialists]
   C --> T
-  M[Split or adaptive routing] --> C
-  M --> J[Unattended controller]
+  A[Codex model list or Antigravity inventory] --> M[Model selection by assignment]
+  M --> C
+  M --> J[Unattended Codex controller]
   U --> B[Brief or validated batch]
   B --> J
-  J --> F[Ready tasks within the turn limit]
+  J --> F[Fixed or weighted scheduling]
+  C --> F
   F --> W
   J --> Q[Criterion checks on Git snapshots]
   Q --> V
@@ -37,7 +39,7 @@ flowchart TB
 
 ## A change from task to accepted delivery
 
-A claim acquires any named resources and receives direct inputs checked at its base. Submission frees an author slot. Integration releases resources and unlocks dependents. Following one task here, other owners and reviewers can keep working.
+A claim acquires any named resources and verified inputs. With a fixed ceiling the author slot opens at submission. Automatic scheduling holds the task weight through review. Integration releases reservations and unlocks dependents.
 
 ```mermaid
 sequenceDiagram
@@ -143,7 +145,7 @@ Native children remain inspectable in the active conversation. Durable run state
 
 accepted
 
-Keep one owner for coupled writes. Suggest tasks by downstream depth, free slots and declared resources. Leave optional headroom for pending reviews. The coordinator can override the ranking. The unattended scheduler refills in plan order as prerequisites succeed. A final repair follows all previously integrated writers when checking new path ownership. Its direct inputs stay scoped to the task it repairs.
+Keep one owner for coupled writes. Suggest tasks by downstream depth, free slots and declared resources. Automatic scheduling reserves more capacity for writers, investigation and complex work. The native ledger holds that reservation through integration to allow revisions. The unattended scheduler refills in plan order as prerequisites succeed.
 
 Dependency depth is a proxy for urgency. Local simulations include regressions when long independent work starts late. The pilot on a small coding fixture gave both approaches 58/58 with higher elapsed time for the forced team. Retain four author slots by default and evaluate larger teams on wide workloads.
 
@@ -224,9 +226,18 @@ Domain-specific data, runtime and evidence contracts differ across web/mobile/ba
 
 accepted
 
-The optional split profile sets fixed tiers. Adaptive routing uses task purpose, complexity and attempts for the worker and reviewer, reserving a separate deep audit. Native coordinators request assignments from the host. The unattended controller sends model and effort with each turn.
+Use the host, a pinned profile or live catalog selection. The automatic profile resolves compatible models once for the current provider. Purpose, complexity and prior attempts select worker and review tiers. The Codex controller validates saved routes before continuing. Native model reports stay separate from the requested settings.
 
 An investigator can do routine log processing, implementation or research. Explicit task purpose takes precedence over the controller&#x27;s default specialist tier. Native runs preserve configured routes separately from reported model use. Controller traces distinguish requested settings from service reroutes.
+
+
+## Antigravity session and subagent boundaries
+
+accepted
+
+The installed subagent roles use inherit, flash or pro. An explicitly launched interactive CLI session can request an exact listed ID for a coordinator, active owner or independent reviewer. Recheck availability before launch and lock the assignment while the process runs.
+
+The CLI accepts model IDs for a session. Antigravity manages model selection for its native children. A separate session lock keeps the ledger available for other work and prevents two launches in the same assignment directory.
 
 
 ## Source references
@@ -245,6 +256,8 @@ An investigator can do routine log processing, implementation or research. Expli
 - codex_team/runner.py
 - codex_team/batch.py
 - codex_team/routing.py
+- codex_team/catalog.py
+- codex_team/antigravity.py
 - docs/ADAPTIVE.md
 - codex_team/contracts.py
 - codex_team/scheduler.py
