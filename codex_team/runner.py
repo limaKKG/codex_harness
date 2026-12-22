@@ -525,6 +525,30 @@ class Runner:
         if not any(item.strip() for item in result[field]):
             raise TeamError(f"Independent review needs concrete {field} for its verdict")
 
+    async def workspace_call(self, operation, *args):
+        async with self.integration_lock:
+            job = asyncio.get_running_loop().run_in_executor(None, operation, *args)
+            try:
+                return await asyncio.shield(job)
+            except asyncio.CancelledError:
+                finished = asyncio.gather(job, return_exceptions=True)
+                while not finished.done():
+                    with contextlib.suppress(asyncio.CancelledError):
+                        await asyncio.shield(finished)
+                raise
+
+    def prepare_workspace(self, task, base, suffix):
+        guides = scoped_guides(self.repo, base, task["paths"])
+        if task["mode"] == "read":
+            return self.trees.snapshot(base), guides
+        cwd = self.trees.worker(task["id"], base, suffix)
+        safe_scope(cwd, task["paths"])
+        return cwd, guides
+
+    def prepare_review(self, base, sealed):
+        cwd = self.trees.snapshot(sealed)
+        return cwd, git_text(cwd, "diff", "--name-only", base, sealed).splitlines()
+
     async def candidate(self, task, integration_base, suffix="main", extra=None, *, attempt=0):
         task_id = task["id"]
         extra = extra or {}
@@ -536,9 +560,9 @@ class Runner:
         if not base:
             base = integration_base
             self.state.set(prefix + "/base", base)
-        context = {**self.work_context(task, extra), "scoped_guides": scoped_guides(self.repo, base, task["paths"])}
+        cwd, guides = await self.workspace_call(self.prepare_workspace, task, base, suffix)
+        context = {**self.work_context(task, extra), "scoped_guides": guides}
         if task["mode"] == "read":
-            cwd = self.trees.snapshot(base)
             result = await self.ask("work", f"{prefix}/work", actor, task["role"], cwd,
                                     context, validator=lambda data: self.verify_work(cwd, data), attempt=attempt)
             self.check_done(task_id, result)
@@ -546,9 +570,7 @@ class Runner:
             self.state.set(prefix, packet)
             return packet
 
-        cwd = self.trees.worker(task_id, base, suffix)
         self.addresses = list(dict.fromkeys([*self.addresses, actor]))
-        safe_scope(cwd, task["paths"])
         accepted_key = prefix + "/accepted"
         accepted = self.state.get(accepted_key)
         feedback = []
@@ -567,21 +589,20 @@ class Runner:
                 if not sealed:
                     try:
                         message = f"Team {self.state.run_id} {task_id} {suffix}"
-                        if accepted and "sealed" not in accepted and head(cwd) != base:
-                            sealed = self.trees.recover_legacy_commit(cwd, task["paths"], base, message)
-                        else:
-                            sealed = self.trees.seal(cwd, task["paths"], base, message)
+                        seal = self.trees.seal
+                        if accepted and "sealed" not in accepted and await self.workspace_call(head, cwd) != base:
+                            seal = self.trees.recover_legacy_commit
+                        sealed = await self.workspace_call(seal, cwd, task["paths"], base, message)
                     except TeamError as exc:
-                        if head(cwd) != base:
+                        if await self.workspace_call(head, cwd) != base:
                             raise
                         feedback = [str(exc)]
                         continue
                     self.state.set(sealed_key, sealed)
                     self.state.event("candidate_sealed", actor, head=sealed, base=base)
-                review_cwd = self.trees.snapshot(sealed)
+                review_cwd, changed = await self.workspace_call(self.prepare_review, base, sealed)
                 reviewer = f"review/{actor}/{sealed[:12]}"
                 self.addresses = list(dict.fromkeys([*self.addresses, reviewer]))
-                changed = git_text(review_cwd, "diff", "--name-only", base, sealed).splitlines()
                 review = await self.ask("review", f"{prefix}/review/{revision}/{sealed}", reviewer,
                                         STREAMS[task["stream"]]["lead"], review_cwd, {
                     **context, "changed_paths": changed, "baseline": base, "candidate_commit": sealed,
@@ -633,7 +654,7 @@ class Runner:
 
         async def run_task(task):
             task_id = task["id"]
-            base = head(self.trees.integration)
+            base = await self.workspace_call(head, self.trees.integration)
             statuses[task_id] = "running"
             self.state.event("task_start", task_id, role=task["role"], mode=task["mode"], base=base,
                              skills=task.get("skills", []))
