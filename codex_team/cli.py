@@ -152,8 +152,9 @@ def doctor(args, directory):
     if provider == "antigravity" or args.catalog:
         if profile not in ("auto", None):
             raise TeamError("Use the auto model profile with Antigravity or a model inventory")
-        profile = "auto"
-    settings = load_settings(directory, model_profile=profile)
+        if provider == "antigravity":
+            profile = "auto"
+    settings = load_settings(directory, model_profile=profile, catalog=bool(args.catalog))
     models, source = native.inventory(directory, provider, args.codex, args.catalog)
     if settings.get("model_profile") == "auto":
         routes = auto_routes(settings, models, provider, native=args.native or provider == "antigravity")
@@ -168,6 +169,7 @@ def doctor(args, directory):
             raise TeamError(f"Could not read {provider} version: {exc}") from exc
         info.update(binary=binary, version=version)
     print_json({**info, "provider": provider, "source": source, "model_profile": settings.get("model_profile"),
+                "parallel": settings["run"]["parallel"], "auto_parallel": settings["run"].get("auto_parallel", False),
                 "routes": routes, "catalog": [item["model"] for item in models],
                 "models": [{key: item[key] for key in ("model", "displayName", "supportedReasoningEfforts",
                             "defaultReasoningEffort", "inputModalities", "hidden", "isHidden", "isDefault") if key in item}
@@ -176,7 +178,7 @@ def doctor(args, directory):
 
 def native_doctor(directory):
     from .antigravity import antigravity_binary
-    from .native_install import antigravity_role_routes
+    from .native_install import antigravity_role_routes, default_provider
 
     runtimes = {}
     for name, resolve in (("codex", codex_binary), ("claude", lambda: shutil.which("claude")),
@@ -191,8 +193,9 @@ def native_doctor(directory):
              for provider in ("codex", "claude")}
     roles["antigravity"] = sorted(path.name for path in (directory / ".agents/agents").glob("team*.md"))
     settings, _, _ = native_project_settings(directory)
-    print_json({"runtimes": runtimes, "definitions": roles,
+    print_json({"runtimes": runtimes, "definitions": roles, "default_provider": default_provider(directory),
                 "models": settings.get("native", {}), "model_profile": settings.get("model_profile"),
+                "parallel": settings["run"]["parallel"], "auto_parallel": settings["run"].get("auto_parallel", False),
                 "codex_routes": codex_role_routes(directory, settings=settings),
                 "antigravity_routes": antigravity_role_routes(settings),
                 "visibility": "Native agents appear when the host spawns them in the current session.",

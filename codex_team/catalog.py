@@ -6,7 +6,7 @@ from . import TeamError
 TIERS = {
     "fast": ("low", ("luna", "sol", "terra", "astra")),
     "standard": ("medium", ("sol", "terra", "luna", "astra")),
-    "code": ("medium", ("sol", "terra", "astra", "luna")),
+    "code": ("medium", ("terra", "sol", "astra", "luna")),
     "hard_code": ("high", ("sol", "astra", "terra", "luna")),
     "visual": ("medium", ("terra", "sol", "astra", "luna")),
     "review": ("high", ("astra", "sol", "terra", "luna")),
@@ -95,7 +95,8 @@ def _codex_rank(entry, tier, effort):
     families = TIERS[tier][1]
     efforts, _ = _codex_efforts(entry)
     family = len(families) - families.index(match[2]) if match else 0
-    return (family, effort in efforts, _version(match[1]) if match else (), entry.get("isDefault") is True)
+    priority = len(families) if tier == "code" and match and match[2] in {"sol", "terra"} else family
+    return (priority, effort in efforts, _version(match[1]) if match else (), family, entry.get("isDefault") is True)
 
 
 def _effort_rank(actual, preferred):

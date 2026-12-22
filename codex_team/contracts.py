@@ -3,7 +3,7 @@ from itertools import combinations
 from pathlib import PurePosixPath
 
 from . import TeamError
-from .routing import COMPLEXITIES, PURPOSES
+from .routing import COMPLEXITIES, PURPOSES, infer_purpose
 from .settings import SLUG, STREAMS
 
 TEXT = {"type": "string"}
@@ -86,6 +86,17 @@ def validate(data, schema, path="$"):
     if expected == "array":
         for i, item in enumerate(data):
             validate(item, schema["items"], f"{path}[{i}]")
+
+
+def upgrade_lead(data):
+    tasks = data.get("tasks") if isinstance(data, dict) else None
+    if not isinstance(tasks, list) or not tasks or not isinstance(tasks[0], dict) or "complexity" in tasks[0]:
+        return data
+    validate(data, SPLIT_LEAD if "purpose" in tasks[0] else SCHEMAS["lead"])
+    return {**data, "tasks": [
+        {**task, "purpose": task.get("purpose") or infer_purpose(task["role"], {**task, "title": task["brief"]}),
+         "complexity": "normal"} for task in tasks
+    ]}
 
 
 def validate_route(data, allowed, required):

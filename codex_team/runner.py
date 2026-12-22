@@ -13,8 +13,8 @@ from .capabilities import catalog
 from .selection import select_skills, skill_guidance
 from .codex import Codex, TransportError
 from .contracts import (
-    ADAPTIVE_LEAD, SCHEMAS, SPLIT_LEAD, join_plan, task_ancestors, validate, validate_lead, validate_path,
-    validate_route, writer_overlaps,
+    ADAPTIVE_LEAD, SCHEMAS, SPLIT_LEAD, join_plan, task_ancestors, upgrade_lead, validate, validate_lead,
+    validate_path, validate_route, writer_overlaps,
 )
 from .git import Worktrees, dirty_paths, git_text, head, safe_scope
 from .guide import scoped_guides
@@ -197,12 +197,14 @@ class Runner:
 
     def resolve_routes(self, catalog):
         if self.settings.get("model_profile") == "auto":
+            from .catalog import auto_routes, validate_saved_routes
+
             saved = self.state.get("model_routes")
             if saved is not None:
-                from .catalog import validate_saved_routes
-
                 return validate_saved_routes(saved, catalog)
-        routes = model_routes(self.settings, catalog)
+            routes = auto_routes(self.settings, catalog)
+        else:
+            routes = model_routes(self.settings, catalog)
         self.state.set("model_routes", routes)
         return routes
 
@@ -331,16 +333,22 @@ class Runner:
                 "contract. Report any unavailable resource and never start a second agent loop."
             )
             context = {**context, "skill_guidance": skill_guidance(context["task"]["skills"])}
+
+        def checked_result(data):
+            if phase == "qa_plan":
+                data = upgrade_qa_plan(data, context["tasks"])
+            elif phase == "lead" and profile == "auto":
+                data = upgrade_lead(data)
+            validate(data, schema)
+            if validator and not data["questions"]:
+                validator(data)
+            return data
+
         checkpoint = self.state.step(step)
         rejections = checkpoint.get("adaptive_rejections", 0)
         if checkpoint.get("status") == "complete":
-            result = checkpoint["result"]
             try:
-                if phase == "qa_plan":
-                    result = upgrade_qa_plan(result, context["tasks"])
-                validate(result, schema)
-                if validator and not result["questions"]:
-                    validator(result)
+                result = checked_result(checkpoint["result"])
             except TeamError as exc:
                 checkpoint = {**checkpoint, "status": "invalid", "validation_error": str(exc)[:600]}
             else:
@@ -395,12 +403,7 @@ class Runner:
                     writable=writable, addresses=addresses, scoped_guides=context.get("scoped_guides", ()),
                 )
             try:
-                data = json.loads(raw)
-                if phase == "qa_plan":
-                    data = upgrade_qa_plan(data, context["tasks"])
-                validate(data, schema)
-                if validator and not data["questions"]:
-                    validator(data)
+                data = checked_result(json.loads(raw))
             except (ValueError, TeamError) as exc:
                 error = str(exc)[:600]
                 checkpoint = dict(self.state.step(step), status="invalid", validation_error=error)

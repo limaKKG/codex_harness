@@ -154,6 +154,13 @@ def load_manifest(directory):
     return data
 
 
+def default_provider(directory):
+    files = load_manifest(directory)["files"]
+    roots = {"codex": ".codex/agents/", "claude": ".claude/agents/", "antigravity": ".agents/agents/"}
+    installed = [name for name, root in roots.items() if any(path.startswith(root) for path in files)]
+    return installed[0] if len(installed) == 1 else "codex"
+
+
 def load_roles():
     path = RESOURCES / "native_roles.toml"
     roles = parse_toml(path.read_bytes(), str(path)).get("roles")
@@ -224,6 +231,7 @@ def provider_settings(settings, provider, name, role):
         tier = "deep"
     if profile in {"adaptive", "auto"}:
         tier = {"team_reviewer": "review", "team_designer": "visual"}.get(name, tier)
+        tier = settings.get("codex_role_pins", {}).get(name, tier)
     values = table_at(settings, ("native", provider, tier))
     if values is None:
         raise TeamError(f"[native.{provider}.{tier}] must be a TOML table")

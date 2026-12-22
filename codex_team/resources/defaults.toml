@@ -1,7 +1,10 @@
+model_profile = "auto"
+
 [run]
 profile = "auto"
 quality = "standard"
-parallel = 4
+parallel = "auto"
+max_parallel = 4
 max_tasks = 18
 max_turns = 45
 max_tokens = 1000000
@@ -16,27 +19,11 @@ checks = []
 release = []
 
 [quality.max]
-parallel = 8
+max_parallel = 8
 max_tasks = 28
 max_turns = 100
 max_tokens = 3500000
 max_revisions = 4
-
-[models.fast]
-candidates = ["gpt-6-luna", "gpt-5.6-luna", "gpt-6.1-sol", "gpt-5.6-sol", "@default"]
-effort = "low"
-
-[models.standard]
-candidates = ["gpt-6.1-sol", "gpt-6-sol", "gpt-5.6-sol", "@default"]
-effort = "medium"
-
-[models.code]
-candidates = ["gpt-6.1-terra", "gpt-6.1-sol", "gpt-5.6-terra", "gpt-5.6-sol", "@default"]
-effort = "medium"
-
-[models.deep]
-candidates = ["gpt-6.3-astra", "gpt-6.1-sol", "gpt-5.6-sol", "@default"]
-effort = "high"
 
 [model_profiles.split.fast]
 candidates = ["gpt-6.2-sol"]

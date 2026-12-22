@@ -20,7 +20,7 @@ from .metrics import native_metrics
 from .routing import COMPLEXITIES, PURPOSES, adaptive_tier, infer_purpose
 from .scheduler import held_resources, native_can_claim, native_dispatch
 from .selection import select_skills, skill_guidance
-from .settings import MAX_PARALLEL, MODEL_PROFILES, SLUG, codex_binary, load_settings, parallel_options
+from .settings import MAX_PARALLEL, MODEL_PROFILES, SLUG, codex_binary, load_settings, parallel_options, project_settings
 from .state import State, encode, new_id, state_root
 
 
@@ -28,8 +28,11 @@ def add_parser(subs):
     parser = subs.add_parser("work", help="Coordinate the host's native subagents through a durable local ledger")
     modes = parser.add_subparsers(dest="work_command", required=True)
     start = modes.add_parser("start")
-    start.add_argument("--brief", required=True)
-    start.add_argument("--provider", choices=("codex", "claude", "antigravity"), required=True)
+    brief = start.add_mutually_exclusive_group(required=True)
+    brief.add_argument("objective", nargs="?", help="Task for the native team")
+    brief.add_argument("--brief")
+    start.add_argument("--provider", choices=("codex", "claude", "antigravity"),
+                       help="Use the sole installed host, otherwise Codex")
     start.add_argument("--model-profile", choices=(*MODEL_PROFILES, "host"),
                        help="Select from a catalog with auto, or leave all model selection to the host")
     start.add_argument("--catalog", type=Path, help="Use a provider-tagged model inventory for native auto routing")
@@ -180,6 +183,8 @@ def native_model_route(settings, roles, phase, role, task, attempt=0, *, targets
         return {"tier": tier, "model": installed.get("model"), "effort": installed.get("effort"),
                 "source": definition["status"]}
     if targets:
+        if "subagent" not in definition:
+            tier = settings.get("codex_role_pins", {}).get(role, tier)
         route = {"tier": tier, **targets[tier]}
         if "subagent" in definition:
             route.update(subagent=definition["subagent"], scope="session")
@@ -361,42 +366,49 @@ def dispatch_summary(result):
 
 
 def start(args, repo):
-    brief = bounded(args.brief, "Brief", 50000)
+    from .native_install import default_provider
+
+    brief = bounded(args.brief if args.brief is not None else args.objective, "Brief", 50000)
+    provider = args.provider or default_provider(repo)
     overrides = {name: value for name in ("parallel", "max_parallel", "max_tasks")
                  if (value := getattr(args, name)) is not None}
     profile = args.model_profile
-    if args.catalog:
-        if profile not in (None, "auto"):
-            raise TeamError("--catalog requires automatic model selection")
-        profile = "auto"
-    if args.provider == "claude":
-        if profile not in (None, "host"):
+    if args.catalog and profile not in (None, "auto"):
+        raise TeamError("--catalog requires automatic model selection")
+    if provider == "claude":
+        if args.catalog or profile not in (None, "host"):
             raise TeamError("Claude Code uses host model selection")
         profile = "host"
-    if args.provider == "antigravity":
+    if provider == "antigravity":
         profile = profile or "auto"
         if profile not in ("auto", "host"):
             raise TeamError("Antigravity supports auto and host model selection")
-    settings = load_settings(repo, overrides, model_profile=profile if profile != "host" else None)
-    profile = profile or settings.get("model_profile") or "host"
-    if args.session_model is not None and (args.provider != "antigravity" or profile != "auto"):
+    project = project_settings(repo)
+    settings = load_settings(repo, overrides, project=project, model_profile=profile if profile != "host" else None,
+                             catalog=bool(args.catalog))
+    if (provider == "codex" and profile is None and not args.catalog and "model_profile" not in project and "models" not in project
+            and not settings.get("native", {}).get("codex") and not codex_binary(args.codex, required=False)):
+        print("Codex CLI unavailable. The native host will select models for this run.", file=sys.stderr)
+        profile = "host"
+    profile = profile or settings["model_profile"]
+    if args.session_model is not None and (provider != "antigravity" or profile != "auto"):
         raise TeamError("--session-model requires Antigravity with automatic routing")
     base = head(repo)
     routes = targets = session = None
-    if args.provider == "codex" and profile != "host":
+    if provider == "codex" and profile != "host":
         from .native_install import codex_role_routes
 
         routes = codex_role_routes(repo, settings=settings)
-    elif args.provider == "antigravity":
+    elif provider == "antigravity":
         from .native_install import antigravity_role_routes
 
         routes = antigravity_role_routes(settings)
     if profile == "auto":
         from .catalog import auto_routes
 
-        models, source = inventory(repo, args.provider, args.codex, args.catalog)
-        targets = auto_routes(settings, models, args.provider, native=True)
-        if args.provider == "antigravity":
+        models, source = inventory(repo, provider, args.codex, args.catalog)
+        targets = auto_routes(settings, models, provider, native=True)
+        if provider == "antigravity":
             session = {"tier": "deep", **targets["deep"]}
             if args.session_model is not None:
                 if not any(item["model"] == args.session_model and not item.get("hidden")
@@ -409,14 +421,14 @@ def start(args, repo):
     with State(state_root(repo), new_id(), create=True) as state:
         with state.lock():
             state.set("suggested_skills", select_skills(brief))
-            for key, value in {"kind": "native", "provider": args.provider, "request": {"brief": brief},
+            for key, value in {"kind": "native", "provider": provider, "request": {"brief": brief},
                                "settings": settings, "base": base, "head": base, "status": "running",
                                "phase": "planning", "project_guide": root_guide(repo), "native_tasks": {},
                                "native_required_checks": settings["run"]["checks"]}.items():
                 state.set(key, value)
             state.set("model_profile", profile)
             if routes is not None:
-                state.set(f"{args.provider}_routes", routes)
+                state.set(f"{provider}_routes", routes)
             if targets:
                 state.set("inventory", {"source": source, "count": len(models), "sha256": fingerprint(models)})
                 state.set("model_routes", targets)
@@ -425,7 +437,7 @@ def start(args, repo):
             if audit:
                 state.set("audit_route", audit)
             Worktrees(repo, state).start()
-            state.event("native_started", provider=args.provider, head=base)
+            state.event("native_started", provider=provider, head=base)
             return board(state)
 
 

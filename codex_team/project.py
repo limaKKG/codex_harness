@@ -62,7 +62,8 @@ def project_context(repo):
         "changed_since_refresh": sorted(name for name in set(files) | set(before) if files.get(name) != before.get(name))
         if before else [],
         "refreshed_at": old.get("refreshed_at") if isinstance(old, dict) else None,
-        "native_models": settings.get("native", {}),
+        "model_profile": settings["model_profile"], "native_models": settings.get("native", {}),
+        "parallel": settings["run"]["parallel"], "auto_parallel": settings["run"].get("auto_parallel", False),
         "feature_map": ".codex-team/feature-map.md" if ".codex-team/feature-map.md" in files else None,
         "architecture_model": "docs/architecture/architecture.json"
         if "docs/architecture/architecture.json" in files else None,

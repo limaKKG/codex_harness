@@ -28,7 +28,7 @@ def merge(base, overlay):
 
 def parallel_options(parser):
     parser.add_argument("--parallel", type=lambda value: value if value == "auto" else int(value),
-                        help=f"Concurrent workers (1–{MAX_PARALLEL}) or auto for task-aware scheduling")
+                        help=f"Concurrent workers (1–{MAX_PARALLEL}) or auto for task-aware scheduling (default)")
     parser.add_argument("--max-parallel", type=int, help="Ceiling for automatic scheduling")
 
 
@@ -50,30 +50,36 @@ def apply_limits(run, overrides):
     run.update(overrides)
 
 
-def load_settings(repo, overrides=None, *, project=None, model_profile=None):
+def project_settings(repo):
+    config = repo / INSTALL_DIR / "team.toml"
+    if not config.is_file():
+        return {}
+    try:
+        return tomllib.loads(config.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise TeamError(f"Could not read {config}: {exc}") from exc
+
+
+def load_settings(repo, overrides=None, *, project=None, model_profile=None, catalog=False):
     settings = tomllib.loads((RESOURCES / "defaults.toml").read_text(encoding="utf-8"))
     model_profiles = settings.pop("model_profiles")
-    config = repo / INSTALL_DIR / "team.toml"
     if project is None:
-        project = {}
-        if config.is_file():
-            try:
-                project = tomllib.loads(config.read_text(encoding="utf-8"))
-            except (OSError, ValueError) as exc:
-                raise TeamError(f"Could not read {config}: {exc}") from exc
+        project = project_settings(repo)
+    implicit_profile = model_profile is None and "model_profile" not in project
+    if catalog:
+        model_profile = "auto"
     if model_profile is not None:
         project = {**project, "model_profile": model_profile}
-    profile = project.get("model_profile")
-    if "model_profile" in project:
-        if profile not in MODEL_PROFILES:
-            raise TeamError('model_profile must be "split", "adaptive" or "auto" when set')
-        if profile == "auto":
-            from .catalog import TIERS
+    profile = project.get("model_profile", settings["model_profile"])
+    if profile not in MODEL_PROFILES:
+        raise TeamError('model_profile must be "split", "adaptive" or "auto" when set')
+    if profile == "auto":
+        from .catalog import TIERS
 
-            settings["models"] = {tier: {"candidates": ["@auto"], "effort": effort}
-                                  for tier, (effort, _) in TIERS.items()}
-        else:
-            merge(settings["models"], model_profiles[profile])
+        settings["models"] = {tier: {"candidates": ["@auto"], "effort": effort}
+                              for tier, (effort, _) in TIERS.items()}
+    else:
+        settings["models"] = deepcopy(model_profiles[profile])
     project_run = project.get("run", {})
     if not isinstance(project_run, dict):
         raise TeamError("Project configuration [run] must be a table")
@@ -82,16 +88,16 @@ def load_settings(repo, overrides=None, *, project=None, model_profile=None):
         raise TeamError("run.quality must be standard or max")
     if mode == "max":
         merge(settings["run"], settings["quality"]["max"])
-    default_parallel = settings["run"]["parallel"]
+    default_parallel = settings["run"].pop("max_parallel")
     merge(settings, project)
     run = settings["run"]
     if "auto_parallel" in project_run:
         raise TeamError('Set run.parallel = "auto" to enable automatic scheduling')
-    if run["parallel"] == "auto" or "max_parallel" in run:
-        if project_run.get("parallel", "auto") != "auto":
-            raise TeamError('run.max_parallel needs run.parallel = "auto" or an omitted run.parallel')
+    run["auto_parallel"] = run["parallel"] == "auto"
+    if run["auto_parallel"]:
         run["parallel"] = run.pop("max_parallel", default_parallel)
-        run["auto_parallel"] = True
+    elif "max_parallel" in run:
+        raise TeamError('run.max_parallel needs run.parallel = "auto" or an omitted run.parallel')
     apply_limits(run, overrides or {})
     for key in ("parallel", "max_tasks", "max_turns", "max_tokens", "turn_timeout", "check_timeout"):
         if type(run.get(key)) is not int or run[key] < 1:
@@ -112,11 +118,10 @@ def load_settings(repo, overrides=None, *, project=None, model_profile=None):
     models = settings["models"]
     if not isinstance(models, dict):
         raise TeamError("Project configuration [models] must be a table")
-    tiers = ("fast", "standard", "code", "deep")
-    if profile not in ("adaptive", "auto"):
-        for key in model_profiles["adaptive"].keys() - tiers:
+    if profile == "split":
+        for key in model_profiles["adaptive"].keys() - model_profiles["split"].keys():
             models.pop(key, None)
-    for key in dict.fromkeys((*tiers, *models) if profile else tiers):
+    for key in models:
         spec = models.get(key, {})
         if not isinstance(spec, dict) or not isinstance(spec.get("candidates"), list) or not spec["candidates"]:
             raise TeamError(f"models.{key}.candidates must contain model IDs")
@@ -125,7 +130,7 @@ def load_settings(repo, overrides=None, *, project=None, model_profile=None):
         effort = spec.get("effort")
         if not isinstance(effort, str):
             raise TeamError(f"models.{key}.effort must be a reasoning effort")
-        if profile and profile != "auto":
+        if profile != "auto":
             model = spec["candidates"][0]
             if model.startswith("@") or not model.strip() or "\x00" in model:
                 raise TeamError(f'models.{key}.candidates must pin a concrete first model with model_profile = "{profile}"')
@@ -134,7 +139,16 @@ def load_settings(repo, overrides=None, *, project=None, model_profile=None):
     native = settings.get("native", {})
     if not isinstance(native, dict) or not isinstance(native.get("codex", {}), dict):
         raise TeamError("native and native.codex must be tables")
-    for key, values in native.get("codex", {}).items():
+    codex = native.get("codex", {})
+    settings["codex_role_pins"] = {}
+    if implicit_profile:
+        for original, target in (("deep", "review"), ("standard", "visual")):
+            if original in codex and target not in codex:
+                codex[target] = deepcopy(codex[original])
+        standard = codex.get("standard")
+        if isinstance(standard, dict) and standard.keys() & {"model", "effort"}:
+            settings["codex_role_pins"]["team_researcher"] = "standard"
+    for key, values in codex.items():
         if isinstance(values, dict) and "model" in values:
             model = values["model"]
             if not isinstance(model, str) or not model.strip() or model.startswith("@") or "\x00" in model:
@@ -163,7 +177,7 @@ def allowed_streams(settings, profile, selected):
     return list(dict.fromkeys(names))
 
 
-def codex_binary(explicit=None):
+def codex_binary(explicit=None, *, required=True):
     override = explicit or os.environ.get("CODEX_TEAM_CODEX")
     if override:
         path = shutil.which(override)
@@ -174,6 +188,8 @@ def codex_binary(explicit=None):
     desktop = Path("/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex")
     path = desktop if os.access(desktop, os.X_OK) else shutil.which("codex")
     if not path:
+        if not required:
+            return None
         raise TeamError("Install Codex CLI or set CODEX_TEAM_CODEX to a compatible executable")
     return str(Path(path).resolve())
 
@@ -182,7 +198,8 @@ def model_routes(settings, catalog):
     if settings.get("model_profile") == "auto":
         from .catalog import auto_routes
 
-        return auto_routes(settings, catalog)
+        return {tier: {"model": route["model"], "effort": route["effort"]}
+                for tier, route in auto_routes(settings, catalog).items()}
     available = {entry["model"]: entry for entry in catalog if entry.get("model")}
     default = next((entry for entry in available.values() if entry.get("isDefault")), None)
     profile = settings.get("model_profile")
