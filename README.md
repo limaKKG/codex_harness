@@ -24,16 +24,17 @@ The coordinator spawns real children using the host’s delegation tools, so the
 
 ## Let the harness choose
 
-In a project with the launcher installed, ask the coordinator to “Use product-team with automatic models and parallelism. Split independent tasks, respect the available host slots and separately verify each result.” For an explicit run, pick the command for your current host. These commands start a ledger. The active host plans work and launches the children.
+Automatic model selection and task-weighted scheduling are on by default. In chat, give the product-team skill the outcome. It asks the active host to start independent assignments and refill free slots. The native CLI can also open the ledger with just a brief.
 
 ```bash
-./.codex-team/bin/team work start --provider codex --model-profile auto --parallel auto --brief "Investigate the import errors, fix them and verify recovery"
-./.codex-team/bin/team work start --provider antigravity --parallel auto --brief "Review the modules and verify the findings"
+./.codex-team/bin/team work start "Investigate the import errors, fix them and verify recovery"
 ```
 
-[Automatic routing](docs/ADAPTIVE.md) reads the selected provider’s model list at the start of each new run. New compatible Astra versions can be selected without a code edit. Antigravity prefers a listed Harmony model for deeper sessions. Use `--model-profile host` to leave the choice to the native host. Each run stays with its provider.
+Use `./team` in this repository. A single managed host is selected automatically. With multiple hosts or no installation the CLI defaults to Codex. Use `--provider antigravity` or `--provider claude` to select another host in a shared project. The ledger records the work. The active chat launches the agents.
 
-[Automatic scheduling](docs/ORCHESTRATION.md#automatic-parallelism) considers the work that is ready, task complexity, shared resources and the configured ceiling. Add `--max-parallel 100 --max-tasks 110` for a wide batch with room for a collector and repairs. Host and account limits still apply.
+[Model selection](docs/ADAPTIVE.md) reads the Codex or Antigravity catalog once per new run. New compatible Astra releases can be selected automatically. Antigravity prefers a listed Harmony model for deeper sessions. Claude Code uses its installed role settings. Use `--model-profile host` to leave all native model choices to the host.
+
+[Parallel scheduling](docs/ORCHESTRATION.md#automatic-parallelism) accounts for dependencies, shared resources and task complexity. Standard capacity fits up to four simple reads or two ordinary writers. Maximum quality doubles the ceiling. Host slots and account limits still apply. Explicit settings take precedence and saved runs keep their choices.
 
 ## Domain skills
 
@@ -61,7 +62,7 @@ For a run with two free host slots, use `./.codex-team/bin/team work show RUN --
 
 Use `--host-slots 2 --reserve-review 1` to leave room for one reviewer when a submission needs one. Record `work review-start` when assigning the reviewer. Two authors can still start if no submission is waiting. For tasks sharing a device, port or test account, add the same `"resources":["phone-lab"]` to both plan entries. Only one can hold that resource in the run until integration or retry. This leaves unrelated tasks eligible.
 
-**Request up to 100 workers** when the task has enough independent parts. Standard mode still defaults to four. In chat, try “$product-team Review these 100 modules in parallel, use up to 100 workers within host capacity, refill slots as workers finish and combine the reviewed findings.” The coordinator can set `--parallel 100 --max-tasks 110` on `team work start`. This leaves room for a collector and repairs. With six available host slots the same plan runs a few assignments at a time.
+**For up to 100 workers**, ask the coordinator to review independent modules in parallel and combine the findings. To make that capacity available every time, set `max_parallel = 100` and `max_tasks = 110` under `[run]` in `.codex-team/team.toml`. Leave `parallel` unset or set it to `"auto"`. The scheduler can then recommend 100 lightweight reads on a sufficiently large host. With six free host slots it recommends at most six. For a single run, use `--max-parallel 100 --max-tasks 110`.
 
 For a separate Codex process that launches workers itself, use [direct batches and capacity limits](docs/ORCHESTRATION.md#running-up-to-100-workers). Run a read-only list with `team run --batch batch.json --plan 'Review each listed module'` or let the controller plan from a brief. Increasing parallelism leaves task, turn and token budgets unchanged.
 
@@ -197,11 +198,11 @@ The harness's own [architecture overview](docs/architecture/site/overview.md) an
 
 ## Models and project settings
 
-To discover compatible Codex models for every new run, save `model_profile = "auto"` at the top of `.codex-team/team.toml` or use the installer. To also let the scheduler pick the worker count, set `parallel = "auto"` and a numeric `max_parallel` in the existing `[run]` table.
+The defaults are `model_profile = "auto"` at the top level and `parallel = "auto"` under `[run]`. The installer preserves explicit project settings. To return a pinned project to automatic routing, set `model_profile = "auto"` above the first table in `.codex-team/team.toml` and upgrade its managed roles. Remove a numeric `parallel` setting to restore automatic scheduling, or move its value to `max_parallel` to keep that ceiling. The separate `profile` setting under `[run]` selects work streams.
 
 ```bash
-./team -C /path/to/project install --host all --model-profile auto --upgrade
-./team -C /path/to/project doctor --native --provider codex --model-profile auto
+./team -C /path/to/project install --host all --upgrade
+./team -C /path/to/project doctor --native --provider codex
 ./team -C /path/to/project doctor --provider antigravity
 ```
 
@@ -232,7 +233,7 @@ Open a fresh project session. Ask `$product-team` to delegate the work and give 
 | Log normalization, extraction and summaries | `team_analyst` | `gpt-6.2-sol` · `low` |
 | Routine checks, product and design tasks | `team_verifier`, `team_product`, `team_designer` | `gpt-6.2-sol` · `medium` |
 
-The installer saves `model_profile = "split"` at the top level of `.codex-team/team.toml`. It applies to Codex subagents and the unattended Codex controller. The main conversation keeps its model. Projects without this setting keep their existing routing. Claude Code keeps its own models and overrides.
+The installer saves `model_profile = "split"` at the top level of `.codex-team/team.toml`. It applies to Codex subagents and the unattended Codex controller. The main conversation keeps its model. Omitting the setting selects automatic routing. Claude Code keeps its own models and overrides.
 
 To use Max on the deep tier, set `effort = "max"` under `[models.deep]` in the same project file, then repeat the install command. In split mode the first candidate is pinned. The controller checks each model and effort against its catalog and reports unsupported choices. A `[native.codex.TIER]` override takes precedence for native agents. Check the installed files after upgrades that preserve manual edits.
 
@@ -242,12 +243,12 @@ Edit `.codex-team/team.toml` for accepted commands and concurrency.
 
 ```toml
 [run]
-parallel = 4
+max_parallel = 4
 max_revisions = 2
 checks = [["python3", "-B", "-m", "unittest", "discover"]]
 ```
 
-Without a profile, Codex roles inherit host settings unless a native tier override supplies a model or effort. The four tiers are `fast`, `standard`, `code` and `deep`. Claude role defaults use Haiku for bounded analysis, Sonnet for implementation and research, and Opus for architecture and review. Apply native overrides when installing or upgrading.
+The automatic and adaptive profiles use [eight tiers](docs/ADAPTIVE.md#decision-table). The split profile uses `fast`, `standard`, `code` and `deep`. Claude role defaults use Haiku for bounded analysis, Sonnet for implementation and research, and Opus for architecture and review. Apply native overrides when installing or upgrading.
 
 ```toml
 [native.codex.code]
@@ -261,18 +262,19 @@ effort = "medium"
 
 ## Unattended controller
 
-`team run` starts the separate Codex app-server controller for a requested background job:
+For a requested background job, `team run` starts the separate Codex app-server controller with automatic models and parallelism. The second example adds intensive verification and limits the eligible streams.
 
 ```bash
-./.codex-team/bin/team run --quality max --parallel 8 --streams backend,ml --file /path/to/brief.md
+./.codex-team/bin/team run "Investigate the import errors, fix them and verify recovery"
+./.codex-team/bin/team run --quality max --streams backend,ml --file /path/to/brief.md
 ```
 
-This mode owns its inference loop, model catalog routing, scheduling and retries. Its `--quality max` preset adds independent executable QA, calibrated regression probes, scoped repairs and an audit of the integrated commit. Each writer acceptance item must map to an executable check. An independent auditor checks whether those assertions actually cover the requirements. The preset defaults to eight concurrent turns, 28 tasks, 100 turns, 3.5 million reported tokens and four repair rounds. Project settings and explicit CLI flags take precedence. The token limit gates new turns using reported usage, so active turns can exceed it.
+This mode owns its inference loop, model catalog routing, scheduling and retries. Its `--quality max` preset adds independent executable QA, calibrated regression probes, scoped repairs and an audit of the integrated commit. Each writer acceptance item must map to an executable check. An independent auditor checks whether those assertions actually cover the requirements. The preset defaults to eight units of capacity, 28 tasks, 100 turns, 3.5 million reported tokens and four repair rounds. Project settings and explicit CLI flags take precedence. The token limit gates new turns using reported usage, so active turns can exceed it.
 
 For a large job where the controller should choose how to split the work, set the limits on the brief.
 
 ```bash
-./.codex-team/bin/team run --parallel 100 --max-tasks 110 --max-turns 240 --file /path/to/brief.md
+./.codex-team/bin/team run --max-parallel 100 --max-tasks 110 --max-turns 240 --file /path/to/brief.md
 ```
 
 The planner sees the available capacity and can choose fewer workers. For a fixed assignment list, see the [batch format and example](docs/ORCHESTRATION.md#direct-controller-batch).
@@ -294,7 +296,7 @@ An interactive controller run can wait for an answer in the same terminal. In no
 The local dashboard at `127.0.0.1:8765` shows the recorded task board, phases, agents, reviews, check receipts and timeline. The host’s subagent UI shows native live activity. `team status RUN` identifies the durable SQLite state, worktrees, report and artifacts. State defaults to `~/.local/state/codex-team`, with `XDG_STATE_HOME` and `CODEX_TEAM_STATE` overrides. Detailed controller tool excerpts require `run --trace-content` and `trace --details` or `dashboard --details` when reading them.
 
 ```bash
-./team package --output dist/codex-team-0.12.0.tar.gz
+./team package --output dist/codex-team-0.13.0.tar.gz
 python3 -m unittest discover -s tests -v
 ```
 

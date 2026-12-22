@@ -20,7 +20,7 @@ A role inherits the parent model by default. To set a documented subagent tier f
 
 ## Adaptive models by task
 
-Use [adaptive routing](ADAPTIVE.md) to choose models and reasoning from purpose, risk and prior attempts. Native Codex exposes worker, reviewer and audit targets in the ledger. A coordinator using named delegation requests these on fresh children. The unattended controller applies the same policy directly to its requests. In either mode, preserve independent review and require executable evidence. Use the fixed split below for stable role defaults.
+New Codex runs use [automatic routing](ADAPTIVE.md) to choose models from the current catalog based on purpose, risk and prior attempts. Select the adaptive profile to pin model versions while keeping the same task rules. Native Codex exposes worker, reviewer and audit targets in the ledger. A coordinator using named delegation requests these on fresh children. The unattended controller applies the same policy directly to its requests. In either mode, preserve independent review and require executable evidence. Use the fixed split below for stable role defaults.
 
 ## Split models by assignment
 

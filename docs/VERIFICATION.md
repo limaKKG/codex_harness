@@ -1,5 +1,17 @@
 # Verification and evaluation
 
+## Version 0.13.0, 22 December 2026
+
+### Automatic defaults
+
+Disposable Git projects exercised `team work start "objective"` after installing each host separately and all three together. A single managed host selected its own provider. The combined installation selected Codex. Codex exposed nine models and Antigravity returned 23 entries. A launch preview used the selected Antigravity session ID. Harmony selection was checked with a synthetic catalog because the live list omitted it. Claude Code retained host selection. A simulated missing Codex CLI produced a warning and a host-managed ledger in an unconfigured project.
+
+An upgrade from 0.12.0 preserved an earlier ledger with its original scheduling and model policy. New runs inherited automatic defaults. A separate configuration check preserved a fixed worker limit, split profile, custom role and checks across an upgrade. A one-run override left those files unchanged. With a saved ceiling of 100 the native scheduler recommended 100 independent reads or 50 writers. Free host capacity of three or zero limited recommendations accordingly.
+
+A controller paused at a question on 0.12.0 resumed on 0.13.0 with the same four model routes, settings and director thread. On a separate managed upgrade, the three remapped roles kept their explicit model and effort settings. Replaying a saved provider inventory produced the same task and reviewer choices as discovery.
+
+The unattended command ran without flags against the existing offline Codex stand-in. It saved eight routes, accepted a validated legacy lead response without retries and applied the reviewed revision. Separate checks rejected invalid limits and malformed lead responses. These exercises measured scheduling and model selection. No live parallel inference, quota or cost was measured.
+
 ## Version 0.12.0, 22 December 2026
 
 ### Automatic scheduling and model choice

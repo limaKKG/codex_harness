@@ -1,6 +1,6 @@
 # Where parallel agents pay off
 
-**Keep the local scheduler and four author slots as the default.** Try six on wide workloads when the host can also accommodate independent review. First get a submission reviewed and integrated as soon as it unblocks other work. An available author cannot start a task whose contract is still awaiting review.
+**Start with the default capacity of four.** Under [automatic parallelism](#automatic-parallelism) that fits four lightweight readers or two ordinary writers. Try six on wide workloads when the host can also accommodate independent review. First get a submission reviewed and integrated as soon as it unblocks other work. An available author cannot start a task whose contract is still awaiting review.
 
 This study uses Codex Team 0.9.0 at `b2a75b9` as its baseline. It covers the native ledger and the separate unattended controller. The local measurements below come from three different experiments. The historical timings can include both human and model work. None measures a change in real inference cost or proves an end-to-end speedup.
 
@@ -108,7 +108,9 @@ LANGSMITH_TRACING=false LANGCHAIN_TRACING_V2=false PYTHONPATH=. \
 
 ## Automatic parallelism
 
-Set `--parallel auto` on native `work start`, controller `run` or controller `resume`. The ceiling uses the current numeric setting, normally four or eight with controller max quality. `--max-parallel N` enables automatic scheduling and overrides that ceiling for this invocation. Set a project default in the existing `[run]` table.
+New native and unattended runs use automatic scheduling. The default ceiling is four in standard quality and eight in maximum quality. Both modes also default to [automatic model selection](ADAPTIVE.md) where supported. `team work start "your objective"` creates a native ledger and `team run "your objective"` starts the separate controller.
+
+To set a different automatic ceiling for all new runs, change the existing `[run]` table. You can omit `parallel` if it is already unset. A numeric `parallel` selects fixed scheduling and cannot be combined with `max_parallel`. For one invocation use `--max-parallel N` to change the automatic ceiling or `--parallel auto` to use the current numeric limit as a weight budget. Resuming a controller run preserves its saved policy unless you explicitly change it.
 
 ```toml
 [run]
@@ -124,15 +126,15 @@ The Codex controller applies the same weights to running graph tasks, repairs an
 
 ## Running up to 100 workers
 
-Use **native mode** for visible children of the current Codex or Claude Code chat. Use the **unattended controller** when you want a separate Codex process to launch and refill worker threads. A concurrency limit is a ceiling. Dependencies, available host slots, service quotas and budgets all affect the number that can actually run. Start small when capacity is unknown.
+Use **native mode** for visible children of the current Codex, Claude Code or Antigravity chat. Use the **unattended controller** when you want a separate Codex process to launch and refill worker threads. A concurrency limit is a ceiling. Dependencies, available host slots, service quotas and budgets all affect the number that can actually run. Start small when capacity is unknown.
 
 ### Native chat
 
-For example, ask the coordinator to “Review these 100 modules independently. Use up to 100 parallel workers within host capacity, keep one review slot free when needed, then combine the findings.” For this plan the coordinator could start with the following limits.
+For example, ask the coordinator to “Review these 100 modules independently. Use up to 100 parallel workers within host capacity, keep one review slot free when needed, then combine the findings.” If this scale is routine, set `max_parallel = 100` and `max_tasks = 110` in the project’s `[run]` table and leave `parallel` unset. For one run the coordinator can supply those limits directly.
 
 ```bash
-./.codex-team/bin/team work start --provider codex --parallel 100 --max-tasks 110 \
-  --brief 'Review 100 modules independently and combine the findings'
+./.codex-team/bin/team work start --max-parallel 100 --max-tasks 110 \
+  'Review 100 modules independently and combine the findings'
 ```
 
 This starts a ledger. The coordinator submits a native plan and invokes the host's delegation tools. Give each module an owner. A final task can depend directly on all 100 module IDs and receives their reviewed handoffs in the declared order. Nine slots in the task budget remain for repairs and discoveries. The native limits stay fixed for this run.
@@ -162,7 +164,7 @@ Here is a two-task example for a backend project. Save it as `batch.json` and us
 ```
 
 ```bash
-./.codex-team/bin/team run --batch batch.json --plan --parallel 100 \
+./.codex-team/bin/team run --batch batch.json --plan --max-parallel 100 \
   --max-tasks 100 --max-turns 120 --non-interactive 'Review each listed module'
 ```
 
@@ -170,12 +172,13 @@ This command starts Codex turns and can incur usage. The two-task example starts
 
 | Control | What it covers |
 | --- | --- |
-| `--parallel` | 1–100 simultaneous controller turns shared by workers, reviews and QA. Standard mode defaults to four. |
+| `--max-parallel` | Automatic capacity from 1 to 100 shared by workers, reviews and QA. Standard mode defaults to four. |
+| `--parallel` | Use `auto` for weighted scheduling or an integer from 1 to 100 for a fixed turn limit. |
 | `--max-tasks` | All planned tasks, including dependent tasks. Standard mode defaults to 18. |
 | `--max-turns` | Standard mode defaults to 45. A direct batch needs at least one turn per task, one extra per writer for review, and one for final delivery. Allow 201 or more for 100 writers. Budget separately for QA, retries and decisions. |
 | `--max-tokens` | Gates new turns on reported usage. Many simultaneous turns can overshoot the limit before usage arrives. |
 
-Raising concurrency leaves the other budgets unchanged. The controller rejects a batch before the first turn if there are too many tasks or too few turns for the plan. Use `team resume RUN --parallel 8 --max-turns 250` to adjust an interrupted controller run. Resume uses the saved graph even if the original JSON file changes or disappears. Check `team status RUN` and `team trace RUN --format chrome` to inspect progress and overlapping requests. Allow disk space for separate writer and review checkouts. See the [offline verification](VERIFICATION.md#parallel-launches) before sizing a live job.
+Raising concurrency leaves the other budgets unchanged. The controller rejects a batch before the first turn if there are too many tasks or too few turns for the plan. Use `team resume RUN --max-parallel 8 --max-turns 250` to adjust an interrupted controller run. Resume uses the saved graph even if the original JSON file changes or disappears. Check `team status RUN` and `team trace RUN --format chrome` to inspect progress and overlapping requests. Allow disk space for separate writer and review checkouts. See the [offline verification](VERIFICATION.md#parallel-launches) before sizing a live job.
 
 ## Operating the coordinator
 

@@ -7,8 +7,8 @@ Use one plan to specify the work and its risk. The harness selects the model and
 Use `team` below for the launcher in the target project. The following commands inspect model lists without submitting a prompt.
 
 ```bash
-team doctor --model-profile auto
-team doctor --native --provider codex --model-profile auto
+team doctor
+team doctor --native --provider codex
 team doctor --provider antigravity
 ```
 
@@ -16,14 +16,16 @@ The first command previews controller choices, the second includes native Codex 
 
 | Choice | How models are selected |
 | --- | --- |
-| `auto` | Read a provider catalog and resolve the eight assignment tiers at run start. Available for native Codex, native Antigravity and unattended Codex. |
+| `auto` (default) | Read a provider catalog and resolve the eight assignment tiers at run start. Available for native Codex, native Antigravity and unattended Codex. |
 | `host` | Use the native host's model controls without a catalog lookup. This is the Claude Code policy. |
 | `adaptive` | Use the task rules below with specific Codex versions pinned. |
 | `split` | Use the [fixed Codex role mapping](SPECIALISTS.md#split-models-by-assignment). |
 
-To set the Codex policy for one run, pass `--model-profile auto` to `team work start --provider codex` or `team run`. For future runs use `team install --upgrade --host codex --model-profile auto`. Existing project settings remain in force unless overridden. [Worker count](ORCHESTRATION.md#automatic-parallelism) is controlled separately.
+Run `team work start "your objective"` for a native ledger or `team run "your objective"` for unattended Codex execution. Both use automatic routing and [automatic parallelism](ORCHESTRATION.md#automatic-parallelism) by default. Inspect `model_profile`, `auto_parallel` and `parallel` in the doctor output. Each run keeps its saved policy on resume.
 
-Codex discovery uses [app-server model/list](https://developers.openai.com/codex/app-server/#list-models-modellist). Selection prefers Luna for routine work, Sol for general work and implementation, Terra for visual work and Astra for reviews and deeper reasoning. Within each preferred family, support for the requested effort takes priority, followed by numeric version order. For example, 6.10 sorts after 6.9. Hidden models and models explicitly lacking image input for the visual tier are excluded. When the preferred family is unavailable the resolver tries alternatives from the catalog. An unsupported preferred effort falls back to the model's declared default when available.
+A project can pin a profile in `.codex-team/team.toml`. Override the project for one run with `--model-profile auto` or persist the change with `team install --upgrade --host codex --model-profile auto`. An unprofiled project keeps its native Codex role overrides on upgrade. The `deep` override carries over to `review`, and `standard` carries over to `visual` and the researcher role. An explicit `review` or `visual` setting wins. Supplying a catalog alone leaves these choices intact. An explicit model profile applies overrides only to their named tiers. If there is no Codex CLI and no explicit model configuration, native Codex reports a warning and records `host`. Requested catalogs, model pins and explicit executables still require valid inputs.
+
+Codex discovery uses [app-server model/list](https://developers.openai.com/codex/app-server/#list-models-modellist). Selection prefers Luna for routine work, Sol for general work and difficult implementation, Terra for visual work and Astra for reviews and deeper reasoning. Within the preferred family, support for the requested effort takes priority, followed by numeric version order. For ordinary implementation, Sol and Terra compete on effort support and version. Terra wins an exact tie to preserve the earlier coding preference. For example, 6.10 sorts after 6.9. Hidden models and models explicitly lacking image input for the visual tier are excluded. When the preferred family is unavailable the resolver tries alternatives from the catalog. An unsupported preferred effort falls back to the model's declared default when available.
 
 An explicit Codex `[models.TIER].candidates` list is tried in order. Use `"@auto"` for family selection or `"@default"` for the provider default. A list of concrete IDs alone fails if none match. A native `[native.codex.TIER]` override of `model` or `effort` takes precedence and must be available. Check custom role definitions in full status. An installed custom model can differ from the target in a managed role.
 
@@ -34,7 +36,7 @@ When the active host supplies a different catalog, pass `--catalog FILE` to nati
 Install the native roles with `--host antigravity` or `--host all`. Antigravity defaults to automatic routing. In an existing Antigravity chat, start a ledger and continue there. To choose models in Antigravity itself, pass `--model-profile host` and use the app's model selector.
 
 ```bash
-team work start --provider antigravity --parallel auto --max-parallel 12 --brief "Investigate the import failure, repair it and verify recovery"
+team work start --provider antigravity "Investigate the import failure, repair it and verify recovery"
 team work launch RUN --preview
 ```
 
@@ -76,7 +78,7 @@ Native plans accept `purpose` and `complexity` when `work start` exposes `audit_
 {"tasks":[{"id":"parser","role":"team_builder","mode":"write","title":"Fix import parsing","paths":["src/parser.py"],"depends_on":[],"acceptance":["Replay the failed import and confirm valid rows are unchanged"],"purpose":"implementation","complexity":"normal"}]}
 ```
 
-Use `routine`, `implementation`, `visual`, `review`, `research`, `diagnosis` or `specialist`. Missing purpose uses title cues in English or Russian and the role. Complexity defaults to `normal`. Specify purpose explicitly when titles are ambiguous. A research tool can require implementation. A designer writing code needs an implementation route. Mark multi-component work with hard-to-verify assumptions `complex` and high-impact changes with difficult recovery `critical`.
+Use `routine`, `implementation`, `visual`, `review`, `research`, `diagnosis` or `specialist`. Missing purpose uses title cues in English or Russian and the role. Complexity defaults to `normal`. For older controller responses, automatic routing validates the complete legacy or split plan before inferring any missing purpose from role and brief and using normal complexity. Mixed or malformed plans fail validation. Specify purpose explicitly when titles are ambiguous. A research tool can require implementation. A designer writing code needs an implementation route. Mark multi-component work with hard-to-verify assumptions `complex` and high-impact changes with difficult recovery `critical`.
 
 ```bash
 .codex-team/bin/team work plan RUN --file plan.json --compact

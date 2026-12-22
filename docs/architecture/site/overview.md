@@ -2,11 +2,11 @@
 
 implemented
 
-The native host manages subagents. A separate Codex controller can execute an unattended plan or a supplied batch. Both workflows choose between fixed and task-weighted scheduling and keep model requests, reviewed Git changes and acceptance evidence in local state.
+The native host manages subagents. A separate Codex controller can execute an unattended plan or a supplied batch. Both workflows use task-weighted scheduling by default and keep model requests, reviewed Git changes and acceptance evidence in local state.
 
 ## Team, evidence and optional engines
 
-A fresh run can resolve model tiers from the selected provider. Native agents use the active host’s delegation and slot limits. The unattended Codex controller schedules work and verification within its configured budgets.
+New Codex and Antigravity runs resolve model tiers from the selected provider by default. Claude Code uses its host settings. Native agents use the active host’s delegation and slot limits. The unattended Codex controller schedules work and verification within its configured budgets.
 
 ```mermaid
 flowchart TB
@@ -23,7 +23,7 @@ flowchart TB
   M --> J[Unattended Codex controller]
   U --> B[Brief or validated batch]
   B --> J
-  J --> F[Fixed or weighted scheduling]
+  J --> F[Weighted scheduling or fixed override]
   C --> F
   F --> W
   J --> Q[Criterion checks on Git snapshots]
@@ -145,9 +145,9 @@ Native children remain inspectable in the active conversation. Durable run state
 
 accepted
 
-Keep one owner for coupled writes. Suggest tasks by downstream depth, free slots and declared resources. Automatic scheduling reserves more capacity for writers, investigation and complex work. The native ledger holds that reservation through integration to allow revisions. The unattended scheduler refills in plan order as prerequisites succeed.
+Keep one owner for coupled writes. Suggest tasks by downstream depth, free slots and declared resources. Use automatic scheduling by default with a capacity of four in standard quality and eight in maximum quality. Writers, investigation and complex work use more capacity. The native ledger holds that reservation through integration to allow revisions. The unattended scheduler refills in plan order as prerequisites succeed.
 
-Dependency depth is a proxy for urgency. Local simulations include regressions when long independent work starts late. The pilot on a small coding fixture gave both approaches 58/58 with higher elapsed time for the forced team. Retain four author slots by default and evaluate larger teams on wide workloads.
+Dependency depth is a proxy for urgency. Local simulations include regressions when long independent work starts late. The pilot on a small coding fixture gave both approaches 58/58 with higher elapsed time for the forced team. Evaluate higher ceilings on workloads with enough independent tasks.
 
 - Waiting for every task in a batch would delay dependents of faster tasks. Dispatch them as soon as their own prerequisites integrate.
 - A direct LangGraph mapping can add step barriers. Keep optional workflow experiments outside the controller until they demonstrate a benefit on accepted tasks.
@@ -226,7 +226,7 @@ Domain-specific data, runtime and evidence contracts differ across web/mobile/ba
 
 accepted
 
-Use the host, a pinned profile or live catalog selection. The automatic profile resolves compatible models once for the current provider. Purpose, complexity and prior attempts select worker and review tiers. The Codex controller validates saved routes before continuing. Native model reports stay separate from the requested settings.
+Resolve the current Codex or Antigravity catalog once per new run by default. Preserve explicit project profiles, native host selection and saved runs. Purpose, complexity and prior attempts select worker and review tiers. The Codex controller validates saved routes before continuing. Native model reports stay separate from the requested settings.
 
 An investigator can do routine log processing, implementation or research. Explicit task purpose takes precedence over the controller&#x27;s default specialist tier. Native runs preserve configured routes separately from reported model use. Controller traces distinguish requested settings from service reroutes.
 
