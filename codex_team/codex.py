@@ -35,6 +35,7 @@ class Codex:
         self.routes = {}
         self.active = {}
         self.mcp_by_dir = {}
+        self.config_locks = {}
 
     async def __aenter__(self):
         args = [self.binary, "app-server", "--listen", "stdio://"]
@@ -93,8 +94,9 @@ class Codex:
         future = asyncio.get_running_loop().create_future()
         self.pending[request_id] = future
         try:
-            await self.write({"id": request_id, "method": method, "params": params or {}})
-            response = await asyncio.wait_for(future, timeout)
+            async with asyncio.timeout(timeout):
+                await self.write({"id": request_id, "method": method, "params": params or {}})
+                response = await future
         except TimeoutError as exc:
             raise TeamError(f"Codex did not answer {method} within {timeout}s") from exc
         finally:
@@ -189,10 +191,11 @@ class Codex:
             cursor = next_cursor
 
     async def config(self, cwd, role):
-        if cwd not in self.mcp_by_dir:
-            response = await self.rpc("config/read", {"cwd": str(cwd), "includeLayers": False})
-            inherited = response.get("config", {}).get("mcp_servers") or {}
-            self.mcp_by_dir[cwd] = {name: {"enabled": False} for name in inherited}
+        async with self.config_locks.setdefault(cwd, asyncio.Lock()):
+            if cwd not in self.mcp_by_dir:
+                response = await self.rpc("config/read", {"cwd": str(cwd), "includeLayers": False})
+                inherited = response.get("config", {}).get("mcp_servers") or {}
+                self.mcp_by_dir[cwd] = {name: {"enabled": False} for name in inherited}
         research = ROLES[role]["playbook"] in {"discovery", "verification", "coordination"}
         return {
             "mcp_servers": self.mcp_by_dir[cwd],
