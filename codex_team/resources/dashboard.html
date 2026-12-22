@@ -167,14 +167,15 @@ function modelAndEffort(model, effort, fallback) {
   return (model ?? "Model " + fallback) + " / " + (effort ?? "effort " + fallback);
 }
 function plannedRoute(plan) {
-  const label = plan.source === "adaptive" ? "Planned · " + plan.tier : "Role · " + plan.source;
+  if (plan.scope === "session") return "Session target · " + plan.model + " · Subagent · " + plan.subagent;
+  const label = ["custom", "invalid"].includes(plan.source) ? "Role · " + plan.source : "Planned · " + plan.tier;
   return label + " · " + modelAndEffort(plan.model, plan.effort, "unavailable");
 }
 function taskRoute(routes, role, plan, previous) {
   if (!plan) return configuredRoute(routes, role);
   const values = [plannedRoute(previous ?? plan)];
   if (previous && (previous.model !== plan.model || previous.effort !== plan.effort)) {
-    values.push("Next target · " + modelAndEffort(plan.model, plan.effort, "unavailable"));
+    values.push("Next target · " + (plan.scope === "session" ? plan.model : modelAndEffort(plan.model, plan.effort, "unavailable")));
   }
   const roleRoute = routes?.[role];
   if (roleRoute && (roleRoute.status !== "current" || roleRoute.installed?.model !== plan.model ||
@@ -185,15 +186,17 @@ function configuredRoute(routes, role) {
   if (!routes) return [];
   if (!Object.hasOwn(routes, role)) return ["Configured route unavailable"];
   const route = routes[role];
+  if (route.status === "current" && !route.installed?.model && !route.installed?.effort) return [];
   const installed = modelAndEffort(route.installed?.model, route.installed?.effort, "unavailable");
   if (route.status === "current") return ["Configured · " + installed];
-  const lines = ["Configured (" + route.status + ") · " + installed];
-  if (route.expected) {
+  const lines = [route.status === "missing" ? "Role file missing" : "Configured (" + route.status + ") · " + installed];
+  if (route.expected?.model || route.expected?.effort) {
     lines.push("Profile target · " + modelAndEffort(route.expected.model, route.expected.effort, "unavailable"));
   }
   return lines;
 }
 function reportedRoute(model, effort) {
+  if (!model && !effort) return "Host model unreported";
   return "Reported · " + modelAndEffort(model, effort, "unreported");
 }
 function renderAgents(agents, routes) {
@@ -240,8 +243,14 @@ function show(data) {
   list("tasks", Object.entries(data.tasks).map(([task, status]) => status + " · " + task));
   node("native-board").hidden = data.kind !== "native";
   const routes = data.codex_routes;
-  const meta = (data.provider ?? "") + " · " + (data.source_count ?? 0) + " recorded research sources";
-  display("native-meta", routes ? meta + " · Routes recorded at run start" : meta);
+  display("native-meta", [
+    data.provider,
+    data.model_profile && data.model_profile + " models",
+    data.auto_parallel && "auto scheduling (limit " + data.parallel + ")",
+    data.session_route && "Coordinator target · " + data.session_route.model,
+    data.inventory ? data.inventory.count + " models at run start" : routes && "Routes recorded at run start",
+    (data.source_count ?? 0) + " recorded research sources"
+  ].filter(Boolean).join(" · "));
   renderAgents(data.agents ?? [], routes);
   const proof = data.native_checks;
   display("native-proof", proof ? "Configured checks " + (proof.passed ? "passed" : "failed") + " · " + proof.head.slice(0, 12) : "Configured checks pending");
