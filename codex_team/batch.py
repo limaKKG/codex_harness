@@ -2,14 +2,16 @@ import json
 
 from . import TeamError
 from .contracts import (
-    BOOL, TASK, TEXT, TEXTS, array, join_plan, record, validate,
+    BOOL, TASK, TEXT, TEXTS, array, enum, join_plan, record, validate,
     validate_lead, validate_route, writer_overlaps,
 )
+from .routing import COMPLEXITIES, PURPOSES, infer_purpose
 from .verification import LANES, MAX_CHECKS, MAX_TARGETS
 
 
 MAX_BATCH_BYTES = 1024 * 1024
 BATCH = record(stream=TEXT, acceptance=TEXTS, requires_regression=BOOL, tasks=array(TASK))
+ROUTING_FIELDS = {"purpose": enum(*PURPOSES), "complexity": enum(*COMPLEXITIES)}
 
 
 def distinct_fields(pairs):
@@ -21,7 +23,17 @@ def distinct_fields(pairs):
     return result
 
 
-def load_batch(path, *, brief, allowed, planning, options):
+def validate_batch(batch):
+    if not isinstance(batch, dict) or not isinstance(batch.get("tasks"), list):
+        validate(batch, BATCH)
+        return
+    validate({**batch, "tasks": []}, BATCH)
+    for i, task in enumerate(batch["tasks"]):
+        fields = {key: rule for key, rule in ROUTING_FIELDS.items() if isinstance(task, dict) and key in task}
+        validate(task, record(**TASK["properties"], **fields), f"$.tasks[{i}]")
+
+
+def load_batch(path, *, brief, allowed, planning, options, auto_models=False):
     try:
         if not path.is_file():
             raise TeamError(f"Batch path must be a regular file: {path}")
@@ -34,7 +46,7 @@ def load_batch(path, *, brief, allowed, planning, options):
     except (OSError, ValueError, RecursionError) as exc:
         raise TeamError(f"Cannot read batch file {path}: {exc}") from exc
 
-    validate(batch, BATCH)
+    validate_batch(batch)
     stream = batch["stream"]
     terms = {
         "objective": brief, "acceptance": batch["acceptance"], "assumptions": [],
@@ -52,6 +64,10 @@ def load_batch(path, *, brief, allowed, planning, options):
             f"Overlapping writers {' and '.join(owners)} own {', '.join(paths)}. "
             "Use one owner or add a depends_on edge."
         )
+    if options.get("auto_parallel") or auto_models:
+        for task in tasks.values():
+            if "purpose" not in task:
+                task["purpose"] = infer_purpose(task["role"], {**task, "title": task["brief"]})
     return {"terms": terms, "tasks": tasks}
 
 
