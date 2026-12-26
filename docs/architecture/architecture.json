@@ -57,7 +57,11 @@
     "docs/experiments/skills.json",
     "docs/experiments/skills-challenge.json",
     "docs/experiments/skills-validation.json",
-    "docs/experiments/skills-transfer.json"
+    "docs/experiments/skills-transfer.json",
+    "codex_team/resources/product-team/references/verification.md",
+    "docs/experiments/routing_benchmark.py",
+    "docs/experiments/skills-instructions.json",
+    "docs/IMPROVEMENT.md"
   ],
   "diagrams": [
     {
@@ -83,6 +87,12 @@
       "title": "A bounded experiment with native review",
       "description": "The experiment engine receives a saved local command. The scientist and verifier remain visible native agents; the backend starts no nested coding-agent session.",
       "mermaid": "sequenceDiagram\n  participant S as Native scientist\n  participant A as Research adapter\n  participant O as Headless OpenResearch\n  participant V as Independent verifier\n  S->>A: Baseline, command and runtime limit\n  A->>O: Register isolated experiment\n  O-->>A: Experiment ID and branch\n  A-->>S: Owned branch and worktree\n  S->>S: Commit experiment changes\n  S->>A: Execute recorded experiment\n  A->>O: Start local run\n  A->>A: Supervise deadline with watchdog\n  O-->>A: Exact commit, logs, metrics and artifacts\n  A-->>S: Outcome and provenance\n  S->>V: Hypothesis, baseline and evidence\n  V-->>S: Reproduce or challenge the result"
+    },
+    {
+      "id": "improvement",
+      "title": "Selecting and evaluating a harness revision",
+      "description": "The coordinator selects changes on development cases. An independent reviewer holds the final cases until the selected revision is frozen. The benchmark reports results without updating branches.",
+      "mermaid": "flowchart TB\n  B[Initial commit] --> C[Current revision]\n  C --> T[Inspect development traces]\n  T --> P[Propose a scoped change]\n  P --> G[Benchmark current and proposed commits]\n  D[Fixed external development cases] --> G\n  G --> R{Gate passes and reviewer accepts?}\n  R -->|Yes| A[Adopt proposed revision]\n  R -->|No| K[Keep current revision]\n  A --> S{Stop?}\n  K --> S\n  S -->|Continue| C\n  S -->|Stop| F[Freeze finalist]\n  F --> V[Independent comparison]\n  B --> V\n  H[External held-out cases] --> V\n  V --> E[Paired results for delivery review]"
     }
   ],
   "decisions": [
@@ -120,6 +130,12 @@
         "Copying complete workspaces into handoffs would expose unrelated data and bypass the checked base.",
         "Task-level coverage alone could miss a second acceptance item."
       ]
+    },
+    {
+      "title": "Separate development from final evaluation",
+      "status": "accepted",
+      "decision": "Use the optional improvement gate to recommend a commit for the next round. Count distinct case gains, veto any per-case loss and keep inconclusive executions separate. Leave final evaluation and normal delivery checks with independent reviewers.",
+      "rationale": "A pass on familiar examples can hide new failures. The coordinator controls access to the withheld cases and the revision budget. A JSON comparison alone cannot guarantee either."
     },
     {
       "title": "Recover reviewed repair results",

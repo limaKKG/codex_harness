@@ -1,7 +1,7 @@
 {
   "files": {
-    "index.html": "ab756909eccac255ada5e33ca4e662010faf02f79684a3527406da83377c934b",
-    "overview.md": "48d6292b8fc7d20e7e16bee3c7192c6e49f7bffdb998daa93ebe58ab9134e42a"
+    "index.html": "a6261f4363fc62d14acb88b50ee9e6cc95a1564220bad34762618ffc82f14b21",
+    "overview.md": "135ca686226e43167a455d84d336c5f86ee602cfff1095f07ba0dec5468e154f"
   },
   "renderer": {
     "adapter_sha256": "74b3ec262c5ae595046b811709c0b4042f441594f7f5e40f8cc405b1b9746554",
@@ -38,7 +38,7 @@
       "codex_team/cli.py": "936e0bcf34e3ffbe71f468995469cac71b7928b7b94637baaba46bc1c21bdb94",
       "codex_team/codex.py": "7764e1520e5277465c8e5d71b05f312bc4838a82fe0577d2eedce56e9f16edaf",
       "codex_team/contracts.py": "212e33cf6cff284cee876dba6d22480958315ad5805ec72a1e9b8b811c953a79",
-      "codex_team/evaluation.py": "faad764e03b2923c768859c1fae3354ba22f4f9262e62b324e30b099b575c565",
+      "codex_team/evaluation.py": "00d61c8e59f204ee2205b33c95c0ae439b2457ab6ea183ad965f062d75f1457f",
       "codex_team/git.py": "9dbf72f173bca3b3ce3b1448409a65380b7ca5dbfdb3167fbfbdfd460a595ee7",
       "codex_team/handoffs.py": "2b16913be49bba5cfad430e652e78a31afc8537c15df694b590e6021ee9db02d",
       "codex_team/install.py": "6f3eb9d488ea7ee669b86ef882f5cd300c15b4f49c9d97eb12749dc65ac5608e",
@@ -65,23 +65,27 @@
       "codex_team/resources/product-team/references/consultation.md": "588786dd2c4acbae11083c8aa8c8528cb30734d67650a5f9b09d421329ce8a6a",
       "codex_team/resources/product-team/references/controller.md": "b775b25ca0ed070fe1e75c105670d969b401587250c509538877f9e458b1ad71",
       "codex_team/resources/product-team/references/native.md": "c8c5b402709237db7cc2c0cad9295f08a2f85e97e606a80ff1bc2c84fc62264f",
+      "codex_team/resources/product-team/references/verification.md": "2f766255b419fc94cf0132ca203bb4b4b7ecb51cb3019662999bbbfd59f13e0c",
       "codex_team/resources/project-verification.SKILL.md": "c59b968ea1b8cdbad2cd9beb08cd3b66e5a725e6ac5e2224ceda4153026a4670",
       "codex_team/resources/project-verification/references/browser-journey.md": "2721473cb3bb07465d14541b6cb209e8327263f3c2167cc8dc4c343155ab2ec8",
       "codex_team/resources/project-verification/scripts/web-state.mjs": "fc40255d2822203963f253b981398f4d2023d9135216da561adf751c7d59c387",
       "codex_team/routing.py": "4025ecdd97ff2025a04feaa99a6efdfbdc31088f62bfc652a27880018fcf5af1",
       "codex_team/runner.py": "e3916f99b0f06c23d5e44ae660a15086177a7f1ac92dcdb2f827b757851b0749",
       "codex_team/scheduler.py": "1b4eebe9a81a77e155d85d8fa7a4315a2ae3af169ddeb019072d8b442b1acd52",
-      "codex_team/selection.py": "851409359ece3c3138b557b12d19fac98de7fbebb3536308e9eff2eaec1913a0",
+      "codex_team/selection.py": "4776bb80d18bd772b744a8d06a93d8535db54d86e10f9d61e6249a9411fd007d",
       "codex_team/settings.py": "4280893fc175b1cb706a237eec10e9be6a5ca4f42931a7ac1c567b57f422b3c5",
       "codex_team/state.py": "232f08571142842d5960154123a016697079a576d1265081973b5417c6cfa434",
       "codex_team/verification.py": "c8d05d4942d58bc9fce8c13566353cb5a96179857932e30adb1a9afb2d57efa6",
       "codex_team/verify.py": "5b8544db7f88da6100b4c0598d49054a6118fe90b0ca750b1a550a7451431ee6",
       "docs/ADAPTIVE.md": "a2d75d30c86a5d8eed38bcda5de5c6f45921dd583bf384b721474411a6d905ed",
-      "docs/CAPABILITIES.md": "df126e945bb019db197fb885c011f890b8c54bc740b11f5f45f8c9661996ee22",
+      "docs/CAPABILITIES.md": "55daa049b5521d3f27837d40485d39fc553dfb5935f2d1c505be3a1cbfe54c12",
+      "docs/IMPROVEMENT.md": "2ecb222e4ce614f9171e53e8d299f895c277f7e5e5bbcafccad20a6166ed89e2",
       "docs/ORCHESTRATION.md": "074ddb4959c23386ba416676db7be648751ef66920d224c4cb40775e619a442f",
       "docs/SPECIALISTS.md": "4c054684abd2dd0e1d18f88f8152b99e0afa36e4d2bf09f48832a8ef98c0e63a",
       "docs/WEB-QUALITY.md": "42d56180807146484464072a2002365c1ace307a8b96598b42586ce4b7225276",
+      "docs/experiments/routing_benchmark.py": "730b6f1e0be40f1c4a6c1b28ddde34eefa03fa62e8690de3688a147f5a475ce8",
       "docs/experiments/skills-challenge.json": "c3eafa19635ab20ee048ec5e5a2888c315075fdaae9d7ee793472bb930425976",
+      "docs/experiments/skills-instructions.json": "c8b703dec81ed7bd4219f338b0dc63b8dfaeb0811eb0e0987d748d4fda4c183a",
       "docs/experiments/skills-transfer.json": "9cdc3f23b1f74a3a846b3d4776a93c48cd5f75323ae69973982fe442befd7a07",
       "docs/experiments/skills-validation.json": "a277ff69f256fbad77c062fd77837b0b3eb90fe72ffcf744a2e686712bc98e4a",
       "docs/experiments/skills.json": "a3b21573804d70fce954b6fe54827f19af51d7976c7f54f182b4c21ce8930e63"
@@ -141,13 +145,17 @@
       "docs/experiments/skills.json",
       "docs/experiments/skills-challenge.json",
       "docs/experiments/skills-validation.json",
-      "docs/experiments/skills-transfer.json"
+      "docs/experiments/skills-transfer.json",
+      "codex_team/resources/product-team/references/verification.md",
+      "docs/experiments/routing_benchmark.py",
+      "docs/experiments/skills-instructions.json",
+      "docs/IMPROVEMENT.md"
     ],
     "policy": "Git tracked and nonignored files under source_paths, excluding generated output, spec and caches"
   },
   "spec": {
     "path": "docs/architecture/architecture.json",
-    "sha256": "d2b6ef8066cc7c04e8035b6724c2bd34d318a148388f7089b9d1c153f237d6d0"
+    "sha256": "fec18b9c7594820c32250cd707d6e57f57daab31cbc067978ee3907dfff68788"
   },
   "theme": "light",
   "validation": "Source drift detection. Semantic architecture validation requires review.",

@@ -1,0 +1,299 @@
+{
+  "split": "development",
+  "cases": [
+    {
+      "id": "en-instead",
+      "title": "Use $architecture-docs rather than $backend-engineering to explain the data path.",
+      "stage": "review",
+      "expected": [
+        "architecture-docs"
+      ]
+    },
+    {
+      "id": "ru-instead",
+      "title": "Выбери $financial-analysis вместо $management-accounting для прогноза.",
+      "stage": "review",
+      "expected": [
+        "financial-analysis"
+      ]
+    },
+    {
+      "id": "en-prefer",
+      "title": "Prefer `$research-lab` over `$market-research` for the replication.",
+      "stage": "review",
+      "expected": [
+        "research-lab"
+      ]
+    },
+    {
+      "id": "ru-prefer",
+      "title": "Вместо $design-quality возьми $project-verification и проверь оплату.",
+      "stage": "review",
+      "expected": [
+        "project-verification"
+      ]
+    },
+    {
+      "id": "en-except",
+      "title": "Use $frontend-engineering, exclude $design-quality.",
+      "stage": "review",
+      "expected": [
+        "frontend-engineering"
+      ]
+    },
+    {
+      "id": "ru-except",
+      "title": "Для отчёта используй $management-accounting, кроме $market-research.",
+      "stage": "review",
+      "expected": [
+        "management-accounting"
+      ]
+    },
+    {
+      "id": "en-coordination",
+      "title": "Do not use $nlp-engineering or $ml-systems, just use $research-lab.",
+      "stage": "review",
+      "expected": [
+        "research-lab"
+      ]
+    },
+    {
+      "id": "ru-coordination",
+      "title": "Не бери $design-quality и $product-discovery, лучше используй $market-research.",
+      "stage": "review",
+      "expected": [
+        "market-research"
+      ]
+    },
+    {
+      "id": "en-inverse",
+      "title": "Not $market-research, only $financial-analysis for this task.",
+      "stage": "review",
+      "expected": [
+        "financial-analysis"
+      ]
+    },
+    {
+      "id": "ru-inverse",
+      "title": "Не $platform-engineering, только $backend-engineering для обработчика.",
+      "stage": "review",
+      "expected": [
+        "backend-engineering"
+      ]
+    },
+    {
+      "id": "en-neg-list",
+      "title": "Neither $research-lab nor $computer-vision is needed for this note.",
+      "stage": "review",
+      "expected": []
+    },
+    {
+      "id": "ru-neg-list",
+      "title": "Не нужны ни $market-research, ни $financial-analysis.",
+      "stage": "review",
+      "expected": []
+    },
+    {
+      "id": "en-exclusion",
+      "title": "Please leave out $security-engineering for this one.",
+      "stage": "review",
+      "expected": []
+    },
+    {
+      "id": "ru-exclusion",
+      "title": "Обойдись без $project-verification, используй $design-quality.",
+      "stage": "review",
+      "expected": [
+        "design-quality"
+      ]
+    },
+    {
+      "id": "en-trailing",
+      "title": "For this change $ml-systems is unnecessary.",
+      "stage": "review",
+      "expected": []
+    },
+    {
+      "id": "ru-trailing",
+      "title": "Для этой задачи $design-quality не нужен.",
+      "stage": "review",
+      "expected": []
+    },
+    {
+      "id": "en-trailing-two",
+      "title": "Use $security-engineering, but $frontend-engineering isn't necessary.",
+      "stage": "review",
+      "expected": [
+        "security-engineering"
+      ]
+    },
+    {
+      "id": "ru-trailing-two",
+      "title": "Возьми $platform-engineering, а $computer-vision не подключай.",
+      "stage": "review",
+      "expected": [
+        "platform-engineering"
+      ]
+    },
+    {
+      "id": "en-explicit",
+      "title": "Fix the React cart",
+      "stage": "verification",
+      "expected": [
+        "frontend-engineering",
+        "project-verification"
+      ],
+      "acceptance": [
+        "Run $project-verification rather than $design-quality on the result."
+      ]
+    },
+    {
+      "id": "ru-explicit",
+      "title": "Исправь REST API",
+      "stage": "verification",
+      "expected": [
+        "backend-engineering",
+        "security-engineering"
+      ],
+      "acceptance": [
+        "Не надо $architecture-docs, нужна только $security-engineering."
+      ]
+    },
+    {
+      "id": "en-order",
+      "title": "Verify the output",
+      "stage": "verification",
+      "expected": [
+        "backend-engineering"
+      ],
+      "acceptance": [
+        "Instead of $ml-systems please use $backend-engineering."
+      ]
+    },
+    {
+      "id": "ru-order",
+      "title": "Проверь отчёт",
+      "stage": "verification",
+      "expected": [
+        "management-accounting"
+      ],
+      "acceptance": [
+        "Вместо $financial-analysis нужно применить $management-accounting."
+      ]
+    },
+    {
+      "id": "en-named",
+      "title": "No changes to the database, please use $project-verification to check the flow.",
+      "stage": "review",
+      "expected": [
+        "project-verification"
+      ]
+    },
+    {
+      "id": "ru-named",
+      "title": "Без изменений в коде, пожалуйста, подключи $security-engineering.",
+      "stage": "review",
+      "expected": [
+        "security-engineering"
+      ]
+    },
+    {
+      "id": "en-contrast",
+      "title": "Skip the security audit and then run the integration tests.",
+      "stage": "review",
+      "expected": [
+        "project-verification"
+      ]
+    },
+    {
+      "id": "ru-contrast",
+      "title": "Не делай анализ рынка, затем проверь сценарий в браузере.",
+      "stage": "review",
+      "expected": [
+        "project-verification"
+      ]
+    },
+    {
+      "id": "en-ordinary",
+      "title": "Use $project-verification if no password is required.",
+      "stage": "review",
+      "expected": [
+        "project-verification"
+      ]
+    },
+    {
+      "id": "ru-ordinary",
+      "title": "Подключи $backend-engineering, даже если миграция не нужна.",
+      "stage": "review",
+      "expected": [
+        "backend-engineering"
+      ]
+    },
+    {
+      "id": "en-together",
+      "title": "Use both $market-research and $product-discovery, keep the summaries separate.",
+      "stage": "review",
+      "expected": [
+        "market-research",
+        "product-discovery"
+      ]
+    },
+    {
+      "id": "ru-together",
+      "title": "Примени $nlp-engineering и $ml-systems для отчёта.",
+      "stage": "review",
+      "expected": [
+        "nlp-engineering",
+        "ml-systems"
+      ]
+    },
+    {
+      "id": "en-nonnegative",
+      "title": "Use $platform-engineering for the migration and $security-engineering for review.",
+      "stage": "review",
+      "expected": [
+        "platform-engineering",
+        "security-engineering"
+      ]
+    },
+    {
+      "id": "ru-nonnegative",
+      "title": "Сначала $project-verification, потом $design-quality.",
+      "stage": "review",
+      "expected": [
+        "project-verification",
+        "design-quality"
+      ]
+    },
+    {
+      "id": "en-manual",
+      "title": "Use $research-lab instead of $market-research.",
+      "stage": "review",
+      "expected": [],
+      "skills": []
+    },
+    {
+      "id": "ru-manual",
+      "title": "Не надо $project-verification.",
+      "stage": "review",
+      "expected": [
+        "project-verification"
+      ],
+      "skills": [
+        "project-verification"
+      ]
+    },
+    {
+      "id": "en-ordinary-copy",
+      "title": "Rename the UX audit report file before sending.",
+      "stage": "review",
+      "expected": []
+    },
+    {
+      "id": "ru-ordinary-copy",
+      "title": "Вычитай заголовок статьи про обучение нейросетей.",
+      "stage": "review",
+      "expected": []
+    }
+  ]
+}

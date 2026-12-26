@@ -1,5 +1,41 @@
 # Verification and evaluation
 
+## Version 0.14.0
+
+### Can the selector handle mixed instructions better?
+
+On 56 unseen English and Russian requests, the revised selector matched the full expected set of skills **44 times, up from 41**. Three requests improved, none regressed and 53 tied. The gain was **5.36 percentage points**. Twelve requests still failed. The largest remaining gap by proportion was incidental references, where both versions matched 4 of 8.
+
+| Independent cases | 0.13.0 | 0.14.0 selector |
+| --- | ---: | ---: |
+| Named methods | 14/22 | 16/22 |
+| Acceptance criteria | 14/16 | 15/16 |
+| Incidental references | 4/8 | 4/8 |
+| Ordinary instructions | 5/6 | 5/6 |
+| Explicit overrides | 4/4 | 4/4 |
+| **Total** | **41/56** | **44/56** |
+
+English rose from 20/28 to 21/28 and Russian from 21/28 to 23/28. Across both languages, individual missing skills fell from four to two and extra skills from 14 to 12. A request can have both kinds of error.
+
+An independent scientist wrote and sealed the final cases before the selector edits. A separate reviewer checked for duplicate prompts against the development and published data. The reviewer compared `02840db` with the frozen selector at `757ca07` once, after revision and review. All 112 executions completed. Each of the 27 mismatches produced the marker and exit 1. The ordinary benchmark returned 1 because the candidate had residual failures. The final set stayed local, with SHA-256 `75606dd8dd106c5a0baebc1cc2a88e60462d6925f153047a01224961f4bda37a`.
+
+### What changed during development
+
+We adapted the [RSIBench protocol](https://arxiv.org/html/2612.41450v1) to a deterministic component. Earlier reviews repeatedly found problems with mixed requests. We froze 28 existing cases and 36 new ones, then allowed two selection rounds and one review repair. Only `selection.py` changed in the experimental commits. The same external driver compared the entire skill set once per case with a ten-second timeout. Each proposal needed at least two distinct gains and no losses. Local OpenResearch runs and the [executable comparison](IMPROVEMENT.md) agreed.
+
+| Development step | Exact matches | Missing skills | Extra skills |
+| --- | ---: | ---: | ---: |
+| Original selector | 46/64 | 9 | 10 |
+| Recognize alternatives and trailing exclusions | 55/64 | 9 | 0 |
+| Keep affirmative requests after exclusions | 64/64 | 0 | 0 |
+| Restrict the new exclusions after review | 64/64 | 0 | 0 |
+
+The second proposal used the first revision and its remaining failures. A reviewer then showed that a condition about login could suppress a request to fix React checkout. Russian “кроме” could also introduce an additional method. The rejected draft failed six new conditional checks. The repair restored all six and preserved the additive requests. These diagnostics were visible to the author. All 100 earlier published outputs, including known failures, stayed unchanged.
+
+The [regression tests](../tests/test_contextual_routing.py) and an additional 72 paired planner probes checked method selection. The unattended planner used simulated task generation. The [gate tests](../tests/test_improvement.py) cover repeated wins, regressions, duplicate commands, inconclusive outcomes, mutant separation and default behavior. An extracted archive installed in fresh and upgraded Git fixtures for all three hosts. The upgrade preserved an existing plan, a custom skill and fixed scheduling settings.
+
+Only three pairs changed in a small, manually labeled synthetic sample. The study measures routing. Live agent task quality, cost, speed and the separate contribution of recursive revision remain unknown. Use fresh final cases for the next experiment.
+
 ## Version 0.13.0, 22 December 2026
 
 ### Automatic defaults

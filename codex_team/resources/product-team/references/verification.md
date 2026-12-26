@@ -11,3 +11,13 @@ Run independent checks against the sealed candidate and then the integrated resu
 Use one independent reviewer by default. Add verification lanes with distinct failure hypotheses when risk warrants them. Extra agents should collect different evidence. After an edit, rerun the checks whose assumptions changed. Never transfer a pass from one commit to a different candidate.
 
 Convert recurring demonstrated mistakes into small executable constraints or better APIs. Keep architectural rules scoped to the project that needs them. Avoid expanding AGENTS.md with repetitive incident narratives or copying another product's bans.
+
+## Compare revisions of a harness
+
+When asked to improve a workflow, use traces from the current revision to identify a repeated failure. Freeze the editable paths, evaluator, tools, model settings and budget. Give a separate reviewer fresh cases for the final comparison. Keep their inputs, labels and scores out of development.
+
+Use `team benchmark --spec EXTERNAL_DEV.json --baseline CURRENT_SHA --candidate PROPOSED_SHA --gate improvement --output ROUND.json` for deterministic development checks. A driver signals a verified failure by printing `CODEX_TEAM_REGRESSION` on its own line and exiting 1. Leave launch and setup failures unmarked. Confirm the input digest, command settings, commits and logs before relying on the result.
+
+The gate requires a higher total, gains on at least two distinct cases and no losses or inconclusive executions. A repeated case counts once. The gate can pass with known failures. Review the diff and the remaining failures before using `improvement.next_incumbent` as the base for another round. Record rejected proposals too. The command leaves Git branches unchanged.
+
+At the stop point, compare the initial and frozen final commits on the withheld cases once, without the development gate. Report gains and losses separately. Use fresh cases for a later search and keep required checks, independent review and the final audit in force.

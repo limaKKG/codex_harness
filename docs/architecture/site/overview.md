@@ -131,6 +131,30 @@ sequenceDiagram
   V-->>S: Reproduce or challenge the result
 ```
 
+## Selecting and evaluating a harness revision
+
+The coordinator selects changes on development cases. An independent reviewer holds the final cases until the selected revision is frozen. The benchmark reports results without updating branches.
+
+```mermaid
+flowchart TB
+  B[Initial commit] --> C[Current revision]
+  C --> T[Inspect development traces]
+  T --> P[Propose a scoped change]
+  P --> G[Benchmark current and proposed commits]
+  D[Fixed external development cases] --> G
+  G --> R{Gate passes and reviewer accepts?}
+  R -->|Yes| A[Adopt proposed revision]
+  R -->|No| K[Keep current revision]
+  A --> S{Stop?}
+  K --> S
+  S -->|Continue| C
+  S -->|Stop| F[Freeze finalist]
+  F --> V[Independent comparison]
+  B --> V
+  H[External held-out cases] --> V
+  V --> E[Paired results for delivery review]
+```
+
 ## Native host execution
 
 accepted
@@ -171,6 +195,15 @@ A consumer can identify a stale contract while receiving only metadata. A probe 
 
 - Copying complete workspaces into handoffs would expose unrelated data and bypass the checked base.
 - Task-level coverage alone could miss a second acceptance item.
+
+## Separate development from final evaluation
+
+accepted
+
+Use the optional improvement gate to recommend a commit for the next round. Count distinct case gains, veto any per-case loss and keep inconclusive executions separate. Leave final evaluation and normal delivery checks with independent reviewers.
+
+A pass on familiar examples can hide new failures. The coordinator controls access to the withheld cases and the revision budget. A JSON comparison alone cannot guarantee either.
+
 
 ## Recover reviewed repair results
 
@@ -297,3 +330,7 @@ The CLI accepts model IDs for a session. Antigravity manages model selection for
 - docs/experiments/skills-challenge.json
 - docs/experiments/skills-validation.json
 - docs/experiments/skills-transfer.json
+- codex_team/resources/product-team/references/verification.md
+- docs/experiments/routing_benchmark.py
+- docs/experiments/skills-instructions.json
+- docs/IMPROVEMENT.md

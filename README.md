@@ -171,6 +171,12 @@ The specification contains `name` and `cases`. Each case has an `id`, an `argv` 
 
 The runner resolves both commits, executes cases in detached checkouts, records repetitions and compares outcomes and duration. Optional `mutants` name deliberately broken revisions to test whether the acceptance checks catch the intended defect. Mutation evidence requires a behavioral failure; syntax and import failures are ineligible. A workflow comparison also needs the same brief, tooling, model budget and independent review. See the [verification workflow](codex_team/resources/product-team/references/verification.md).
 
+### Compare harness changes
+
+Use [the improvement workflow](docs/IMPROVEMENT.md) when you want to decide which revision to build on. Add `--gate improvement` to a development benchmark. The candidate must gain passes on at least two distinct cases, lose none and have no inconclusive runs on either side. An unchanged failure can remain. Report a confirmed behavioral failure with `CODEX_TEAM_REGRESSION` on its own line and exit 1.
+
+The JSON field `improvement.next_incumbent` recommends a commit. No branch moves. Keep a separate set of unseen tasks for the final comparison. Without the flag, the usual requirement to pass every candidate case still applies.
+
 ## Research and architecture tools
 
 The installed `research-lab` skill and native `team_scientist` role handle literature-grounded ML hypotheses, training and experiments when the task needs them. The optional OpenResearch adapter keeps experiment infrastructure behind the native worker, with the same task ID, source packets and independent review. Its engine runs locally without opening another UI. Setup and engine-build requirements are described in [integrations](docs/INTEGRATIONS.md).
@@ -296,7 +302,7 @@ An interactive controller run can wait for an answer in the same terminal. In no
 The local dashboard at `127.0.0.1:8765` shows the recorded task board, phases, agents, reviews, check receipts and timeline. The host’s subagent UI shows native live activity. `team status RUN` identifies the durable SQLite state, worktrees, report and artifacts. State defaults to `~/.local/state/codex-team`, with `XDG_STATE_HOME` and `CODEX_TEAM_STATE` overrides. Detailed controller tool excerpts require `run --trace-content` and `trace --details` or `dashboard --details` when reading them.
 
 ```bash
-./team package --output dist/codex-team-0.13.0.tar.gz
+./team package --output dist/codex-team-0.14.0.tar.gz
 python3 -m unittest discover -s tests -v
 ```
 
