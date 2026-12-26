@@ -1,11 +1,37 @@
 from hashlib import sha256
+from uuid import uuid4
+import asyncio
 
 from . import TeamError
 from .probes import run_probe
 from .state import encode
 from .verification import (
-    LANES, MAX_TARGETS, acceptance_criteria, baseline_evidence, candidate_evidence, validate_qa_plan,
+    LANES, MAX_TARGETS, acceptance_criteria, baseline_evidence, candidate_evidence, valid_completion, validate_qa_plan,
 )
+
+
+MAX_ATTEMPTS = 2
+RETRYABLE = ("sandbox_error", "timeout", "interrupted")
+
+
+def retry_epoch(state):
+    epoch = state.get("qa_retry_epoch", 0)
+    if type(epoch) is not int or epoch < 0:
+        raise TeamError("Invalid QA retry counter")
+    return epoch
+
+
+def validate_receipt(receipt, current_epoch, *, legacy=False):
+    kind = receipt.get("kind")
+    attempt = receipt.get("attempt")
+    epoch = receipt.get("retry_epoch", 0)
+    if (type(attempt) is not int or attempt < 1 or (not legacy and attempt > MAX_ATTEMPTS)
+            or type(epoch) is not int or not 0 <= epoch <= current_epoch
+            or kind not in (*RETRYABLE, "completed", "launch_error", "signal", "modified_snapshot")
+            or type(receipt.get("exit")) is not int or not isinstance(receipt.get("tail"), str)
+            or not isinstance(receipt.get("log"), str) or not receipt["log"]
+            or (kind == "completed" and ("regression_marker" not in receipt or not valid_completion(receipt)))):
+        raise TeamError("Invalid QA probe receipt. Inspect the saved evidence before continuing.")
 
 
 def digest(value):
@@ -24,6 +50,7 @@ class QualityGate:
         self.identity = digest({"base": self.trees.base, "terms": runner.route, "tasks": runner.tasks})
         self.regression = runner.route.get("requires_regression", False)
         self.lanes = {}
+        self.probe_locks = {}
 
     async def plan_lanes(self):
         if not self.writers:
@@ -56,11 +83,13 @@ class QualityGate:
                 raise TeamError(f"QA lane {lane} needs receipts from the original baseline")
             if "criterion_ids" not in original:
                 # Legacy receipts were indexed by the exact command, task graph and commit.
-                key = self.probe_key(lane, self.trees.base, check, "baseline")
-                if self.state.get(key) != receipt:
+                key = self.legacy_probe_key(lane, self.trees.base, check, "baseline")
+                if (self.state.get(key) != receipt or ("check_digest" in receipt and
+                        receipt["check_digest"] not in (digest(original), digest(check)))):
                     raise TeamError(f"Cannot bind the legacy baseline receipt for {lane}/{check['id']}")
                 receipt = {**receipt, "check_digest": digest(check)}
                 entry = {**entry, "criterion_ids": check["criterion_ids"], "receipt": receipt}
+            validate_receipt(receipt, retry_epoch(self.state), legacy="retry_epoch" not in receipt)
             result = baseline_evidence(check, receipt)
             if receipt.get("check_digest") != digest(check) or result["verdict"] != "pass" or result != entry:
                 raise TeamError(f"Invalid baseline evidence for {lane}/{check['id']}")
@@ -88,6 +117,10 @@ class QualityGate:
             evidence = []
             for check in checks:
                 receipt = await self.probe(lane, base, check, "baseline")
+                if receipt["kind"] in RETRYABLE:
+                    raise TeamError(f"Baseline QA probe {lane}/{check['id']} exhausted its attempts. "
+                                    f"Check the sandbox and timeout settings, then run "
+                                    f"team resume {self.state.run_id} --retry-qa. Log: {receipt['log']}")
                 evidence.append(baseline_evidence(check, receipt))
             rejected = [entry for entry in evidence if entry["verdict"] != "pass"]
             if not rejected:
@@ -126,38 +159,67 @@ class QualityGate:
         self.state.set("qa_frozen", {"digest": fingerprint, "acceptance_criteria": self.criteria,
                                      "lanes": list(frozen.values())})
 
-    def probe_key(self, lane, commit, check, phase):
+    def legacy_probe_key(self, lane, commit, check, phase):
         command_id = digest(check["argv"])[:16]
         return f"qa/{self.identity}/{phase}/{commit}/{lane}/{check['id']}/{command_id}"
 
+    def probe_key(self, lane, commit, check, phase):
+        key = self.legacy_probe_key(lane, commit, check, phase)
+        # Legacy keys omit the check digest. Revisions of the same command need independent budgets.
+        return f"{key}/{digest(check)}" if "criterion_ids" in check else key
+
     async def probe(self, lane, commit, check, phase):
         key = self.probe_key(lane, commit, check, phase)
+        async with self.probe_locks.setdefault(key, asyncio.Lock()):
+            return await self._probe(key, lane, commit, check, phase)
+
+    async def _probe(self, key, lane, commit, check, phase):
+        signature = digest(check)
         evaluate = baseline_evidence if phase == "baseline" else candidate_evidence
+        epoch = retry_epoch(self.state)
         cached = self.state.get(key)
-        if (cached and cached.get("head") == commit and cached.get("check_digest") == digest(check)
-                and evaluate(check, cached)["verdict"] == "pass"):
-            return cached
-        suffix = f"qa-{lane}-{check['id']}-{digest(check['argv'])[:16]}"
-        number = (cached or {}).get("attempt", 0)
-        for number in range(number + 1, number + 3):
-            name = f"{suffix}-{number}"
+        legacy = cached is None
+        if legacy:
+            cached = self.state.get(self.legacy_probe_key(lane, commit, check, phase))
+        number = 0
+        if cached is not None and not isinstance(cached, dict):
+            raise TeamError("Invalid cached QA receipt")
+        if cached is not None and cached.get("head") == commit and cached.get("check_digest") == signature:
+            validate_receipt(cached, epoch, legacy=legacy)
+            previous = cached.get("retry_epoch", 0)
+            if cached["kind"] == "completed" or previous == epoch:
+                number = cached["attempt"]
+                if number >= MAX_ATTEMPTS or cached["kind"] not in RETRYABLE:
+                    return cached
+
+        while number < MAX_ATTEMPTS:
+            number += 1
+            name = f"qa-{lane}-{check['id']}-{signature[:16]}-{number}-{uuid4().hex[:12]}"
             log = self.state.path / "logs" / phase / commit / (name + ".log")
             scratch = self.state.path / "scratch" / phase / commit / name
             cwd = self.trees.snapshot(commit, name)
-            self.state.event("qa_probe_start", f"qa/{lane}", head=commit, phase=phase, check=check["id"],
-                             criterion_ids=check["criterion_ids"])
+            identity = {"head": commit, "check_digest": signature, "attempt": number, "retry_epoch": epoch}
+            # Reserve the launch before yielding control. A crash consumes this slot.
+            self.state.set(key, {**identity, "kind": "interrupted", "exit": 125,
+                                 "log": str(log), "tail": "Execution interrupted before a receipt was saved."})
+            actor = f"qa/{lane}"
+            event = dict(head=commit, phase=phase, check=check["id"], criterion_ids=check["criterion_ids"],
+                         attempt=number, retry_epoch=epoch)
+            self.state.event("qa_probe_start", actor, **event)
             receipt = await run_probe(self.state.get("binary"), cwd, check["argv"], log, scratch,
                                       self.runner.options["check_timeout"], expected_head=commit)
-            if receipt.get("head") != commit:
+            if not isinstance(receipt, dict) or receipt.get("head") != commit:
                 raise TeamError(f"QA probe {lane}/{check['id']} returned evidence for a different commit")
-            receipt["check_digest"] = digest(check)
-            receipt["attempt"] = number
+            if any(k in receipt and (type(receipt[k]) is not type(v) or receipt[k] != v)
+                   for k, v in identity.items()):
+                raise TeamError(f"QA probe {lane}/{check['id']} returned conflicting evidence")
+            receipt = {**receipt, **identity}
+            validate_receipt(receipt, epoch)
             self.state.set(key, receipt)
             verdict = evaluate(check, receipt)["verdict"]
-            self.state.event("qa_probe_end", f"qa/{lane}", head=commit, phase=phase, check=check["id"],
-                             exit_code=receipt["exit"], status=receipt["kind"], expectation=check["expectation"],
-                             verdict=verdict, criterion_ids=check["criterion_ids"])
-            if receipt["kind"] not in {"sandbox_error", "timeout"}:
+            self.state.event("qa_probe_end", actor, **event, exit_code=receipt["exit"], status=receipt["kind"],
+                             expectation=check["expectation"], verdict=verdict)
+            if receipt["kind"] not in RETRYABLE:
                 break
         return receipt
 

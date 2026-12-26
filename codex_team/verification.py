@@ -109,9 +109,18 @@ def validate_qa_plan(result, task_ids=None):
     return result
 
 
+def valid_completion(receipt):
+    """Only credit supervisor exit statuses and unambiguous marker evidence."""
+    if not isinstance(receipt, dict):
+        raise TeamError("Expected a QA receipt object")
+    code = receipt.get("exit")
+    return (receipt.get("kind", "completed") == "completed" and type(code) is int and 0 <= code <= 255
+            and isinstance(receipt.get("regression_marker", False), bool)
+            and isinstance(receipt.get("tail", ""), str))
+
+
 def _exited(receipt, code):
-    exit_code = receipt.get("exit")
-    return receipt.get("kind", "completed") == "completed" and type(exit_code) is int and exit_code == code
+    return valid_completion(receipt) and receipt["exit"] == code
 
 
 def _marker(receipt):
@@ -126,8 +135,8 @@ def _outcome(receipt):
     exit_code = receipt.get("exit")
     if kind != "completed":
         return f"{kind} (exit {exit_code})"
-    if type(exit_code) is int and exit_code < 0:
-        return f"terminated by signal {-exit_code}"
+    if not valid_completion(receipt):
+        return "invalid completion receipt"
     return f"exit {exit_code}"
 
 
@@ -147,7 +156,7 @@ def _evidence(check, receipt, phase, passed, reason):
 
 def baseline_evidence(check, receipt):
     if check["expectation"] == "invariant":
-        executed = receipt.get("kind", "completed") == "completed" and type(receipt.get("exit")) is int
+        executed = valid_completion(receipt)
         reason = (f"Diagnostic baseline ({_outcome(receipt)}). The candidate must pass." if executed
                   else f"The invariant could not execute on the baseline ({_outcome(receipt)}).")
         return _evidence(check, receipt, "baseline", executed, reason)
