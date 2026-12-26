@@ -13,6 +13,7 @@ from .install import install, package
 from . import architecture, capabilities, evaluation, native, release_check, research, verify
 from .native_install import codex_role_routes, install_native, native_project_settings
 from .project import add_sources, guide_health, project_context, refresh_context
+from .quality import retry_epoch
 from .runner import Runner
 from .settings import (
     MODEL_PROFILES, ROLES, STREAMS, allowed_streams, apply_limits, codex_binary, load_settings, model_routes,
@@ -110,14 +111,22 @@ async def drive(state, repo):
             return
 
 
-def run_loop(state, repo, non_interactive, limit_overrides=None, binary=None):
+def run_loop(state, repo, non_interactive, limit_overrides=None, binary=None, *, retry_qa=False):
     with state.lock():
+        if retry_qa:
+            if (state.get("kind") == "native" or state.get("status") not in {"failed", "paused"}
+                    or state.get("settings")["run"].get("quality") != "max"):
+                raise TeamError("--retry-qa requires a failed or paused max-quality controller run")
+            epoch = retry_epoch(state) + 1
         if limit_overrides:
             settings = state.get("settings")
             apply_limits(settings["run"], limit_overrides)
             state.set("settings", settings)
         if binary:
             state.set("binary", binary)
+        if retry_qa:
+            state.set("qa_retry_epoch", epoch)
+            state.event("qa_retry_requested", retry_epoch=epoch)
         while True:
             if state.get("status") != "complete":
                 if state.get("project_guide") is None:
@@ -260,6 +269,8 @@ def parser():
     options(start)
     resume = subs.add_parser("resume", help="Continue the same run and saved agent threads")
     resume.add_argument("run_id")
+    resume.add_argument("--retry-qa", action="store_true",
+                        help="After repairing the environment, retry unavailable independent QA checks")
     options(resume)
     answer = subs.add_parser("answer", help="Answer a checkpoint and continue the same run")
     answer.add_argument("run_id")
@@ -493,12 +504,14 @@ def command(args):
             trace(state, args.format, args.details)
         elif args.command == "resume":
             if state.get("kind") == "native":
+                if args.retry_qa:
+                    raise TeamError("--retry-qa is only available to the max-quality controller")
                 if limit_overrides:
                     raise TeamError("Native run limits are fixed at start. Use team work start to set them.")
                 print_json(native.board(state))
                 return 0
             return run_loop(state, repo, args.non_interactive, limit_overrides,
-                            codex_binary(args.codex) if args.codex else None)
+                            codex_binary(args.codex) if args.codex else None, retry_qa=args.retry_qa)
         elif args.command in {"answer", "steer"}:
             if state.get("status") == "complete":
                 raise TeamError("This run is complete. Start a new run for follow-up work.")

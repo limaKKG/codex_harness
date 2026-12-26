@@ -1055,7 +1055,8 @@ class Runner:
             unavailable = [failure for failure in qa_failures if failure["status"] != "completed"]
             if unavailable:
                 logs = ", ".join(item["log"] for item in unavailable[:3])
-                raise TeamError(f"Independent QA could not execute its checks. Inspect the receipts at {logs}")
+                raise TeamError(f"Independent QA could not execute its checks. Inspect the receipts at {logs}. "
+                                f"After fixing the environment, run team resume {self.state.run_id} --retry-qa.")
             key = self.acceptance_key(candidate, frozen, runtime)
             snapshot = Path(runtime["cwd"]) if runtime else self.trees.snapshot(candidate)
             if quality and not feedback:
