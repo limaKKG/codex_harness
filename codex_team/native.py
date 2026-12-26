@@ -12,6 +12,7 @@ import sys
 import time
 
 from . import TeamError
+from .briefing import briefing
 from .contracts import assert_acyclic, validate_path
 from .git import Worktrees, dirty_paths, git_text, head, safe_scope
 from .guide import instructions, root_guide, scoped_guides
@@ -53,6 +54,9 @@ def add_parser(subs):
         action.add_argument("run_id")
         action.add_argument("task")
         action.add_argument("--agent", required=True)
+        if name == "claim":
+            action.add_argument("--briefing", action="store_true",
+                                help="Print a concise worker handoff with each guide included once")
         if name in {"claim", "review"}:
             add_reported_route_options(action)
         if name in {"review-start", "review"}:
@@ -948,6 +952,8 @@ def command(args, repo):
                         result = board(state, args.host_slots, args.reserve_review)
                     elif args.work_command == "claim":
                         result = claim(args, state, repo, trees, tasks)
+                        if args.briefing:
+                            result = briefing(result)
                     elif args.work_command == "submit":
                         result = submit(args, state, repo, trees, tasks)
                     elif args.work_command in {"review-start", "review"}:
