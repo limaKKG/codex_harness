@@ -10,7 +10,7 @@ An independent check in `team run --quality max` now keeps its completed verdict
 | --- | --- |
 | Completed pass or failure | Reuse the receipt only for the same task and route identity, lane, phase, Git commit and full check, including criterion IDs. A changed input needs its own evidence. |
 | Timeout, sandbox error or interruption | Use up to two automatic launches in total. Record the attempt before starting the subprocess. An interruption can consume a slot even if no log was written. Exhausted baseline attempts stop calibration without spending another plan revision. |
-| Signal, failure to launch or changed checkout | Stop automatic retries for this check. Investigate the executable, logs and checkout. A crash may indicate a defect. Do not treat it as a pass. |
+| Signal, failure to launch or changed checkout | Stop automatic retries for this check. During initial calibration a launch error allows one corrected plan if the revision budget permits. Investigate the executable, logs and checkout. A crash may indicate a defect. Do not treat it as a pass. |
 | Missing or inconsistent completion data | Inspect the saved evidence. The controller checks the result kind, exit status, marker type, retry metadata and identity. It can reuse compatible older results. A conflicting frozen plan cannot be approved by requesting a retry. |
 
 Run `team status RUN --json` and inspect the named log. After addressing an execution problem, use `team resume RUN --retry-qa` on a failed or paused maximum quality run. The controller records a new counter under the run lock and grants a fresh budget to unavailable checks, including signals. Completed results and frozen plans stay intact. The option applies to the run, so review all unavailable checks first. A normal resume does not reset the budget. Native claims, ordinary project checks and release commands keep their own rules.
@@ -60,6 +60,14 @@ The workers repaired overlapping trace spans, conflicting package-manager hints 
 The first proposal also cut launches from 42 to 18 (11.1932 to 4.7787 seconds). Review found four gaps involving a conflicting legacy digest, a missing marker, a future retry counter and a conflicting live identity. We rejected that revision, added tests and repeated development on the reviewed fix. A cancellation simulation followed by two reopens consumed two starts in total instead of three. A CLI fixture with one unavailable check completed after explicit recovery with one more launch. A separate mixed fixture kept an assertion failure red.
 
 Five malformed examples passed the old evidence helpers. The new helpers rejected all three non-boolean marker values and both impossible diagnostic exit codes. In a supplementary development diagnostic, we altered one field at a time in copies of the three workers’ actual passing receipts. Omitting the marker, giving it an integer value, removing the log path or setting the attempt to zero yielded 12 false acceptances on v0.15.0 and zero on the revised controller. Both accepted all three intact originals. These were deliberate data faults. They do not measure their frequency in ordinary usage or establish tamper resistance.
+
+### Follow-up audit
+
+After the independent experiment, a reviewer found a different way a damaged receipt could hide a failure. A check printed the regression marker and exited successfully. Changing the saved marker flag from true to false could override a complete marker line in the retained log. The follow-up fix rejects that contradiction. The first line of a full 4,000-byte tail may start in the middle of a longer line, so a suffix there cannot independently establish a marker. A full-log positive remains binding even if the tail has scrolled past it.
+
+Separate sandbox checks reproduced and then blocked two such false passes, retained a valid truncated suffix and rejected a marker outside the tail. With a fixed plan fixture and three available revisions, baseline planning calls fell from four to one for a signal and from four to two for a missing executable. Each case launched its original command once and now names the log and recovery option. A corrected executable can still calibrate.
+
+We repeated only the development replay on this correction. All 54 requests matched the frozen controller’s outcomes, attempts and launch counts. The independent timings above describe the earlier frozen comparison. They do not measure the additional audit fix.
 
 ### Scope and reproducibility
 
