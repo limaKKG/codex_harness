@@ -26,6 +26,9 @@ def add_parser(subs):
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--timeout", type=float)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--gate", choices=["improvement"],
+                        help="Require more passes on at least two distinct cases and no losses. "
+                             f"Report behavioral failures with {REGRESSION_MARKER} on its own line and exit 1.")
 
 
 def text(value, name, maximum):
@@ -288,13 +291,50 @@ def compare(baseline, candidate, cases):
             "pass_difference": candidate["passed"] - baseline["passed"], "cases": per_case, "pairs": pairs}
 
 
+def behavioral_failure(row):
+    return row["kind"] == "completed" and row["exit"] == 1 and row["regression_marker"] and not row["passed"]
+
+
+def improvement(report):
+    baseline, candidate = report["conditions"][:2]
+    comparison = report["comparison"]
+    cases = report["spec"]["cases"]
+    inconclusive = [
+        {"condition": condition["name"], "case": row["case"], "repeat": row["repeat"],
+         "kind": row["kind"], "exit": row["exit"]}
+        for condition in (baseline, candidate) for row in condition["results"]
+        if not row["passed"] and not behavioral_failure(row)
+    ]
+    invalid = {row["case"] for row in inconclusive}
+    valid = [row for row in comparison["cases"] if row["case"] not in invalid]
+    improved = [row["case"] for row in valid if row["pass_difference"] > 0]
+    regressed = [row["case"] for row in valid if row["pass_difference"] < 0]
+    unchanged = [row["case"] for row in valid if row["pass_difference"] == 0]
+    reasons = []
+    if baseline["commit"] == candidate["commit"]:
+        reasons.append("same_commit")
+    if len({tuple(case["argv"]) for case in cases}) != len(cases):
+        reasons.append("duplicate_argv")
+    if inconclusive:
+        reasons.append("inconclusive")
+    elif comparison["pass_difference"] <= 0:
+        reasons.append("no_total_gain")
+    if len(improved) < 2:
+        reasons.append("fewer_than_two_wins")
+    if regressed:
+        reasons.append("regressions")
+    return {"passed": not reasons, "reasons": reasons, "improved": improved, "regressed": regressed,
+            "unchanged": unchanged, "inconclusive": inconclusive,
+            "lift_pp": None if inconclusive else 100 * comparison["pass_difference"] / candidate["total"],
+            "next_incumbent": baseline["commit"] if reasons else candidate["commit"]}
+
+
 def mutations(candidate, conditions):
     accepted = {(result["case"], result["repeat"]) for result in candidate["results"] if result["passed"]}
     mutants = []
     for condition in conditions:
         eligible = [row for row in condition["results"] if (row["case"], row["repeat"]) in accepted]
-        detected = [row for row in eligible if row["kind"] == "completed" and row["exit"] == 1
-                    and row["regression_marker"] and not row["passed"]]
+        detected = [row for row in eligible if behavioral_failure(row)]
         invalid = [row for row in eligible if not row["passed"] and row not in detected]
         assessed = [row for row in eligible if row["passed"] or row in detected]
         status = "detected" if detected else "survived" if assessed else "ineligible"
@@ -357,6 +397,10 @@ def command(args, repo):
               "artifacts": str(artifacts) if output else None,
               "summary": {"baseline_passed": baseline["passed"], "candidate_passed": candidate["passed"],
                           "total_per_condition": candidate["total"], "candidate_passed_all": candidate["failed"] == 0}}
+    passed = report["summary"]["candidate_passed_all"]
+    if args.gate == "improvement":
+        report["improvement"] = improvement(report)
+        passed = report["improvement"]["passed"]
     rendered = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
     if output:
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent, delete=False) as staged:
@@ -367,4 +411,4 @@ def command(args, repo):
         finally:
             staged_path.unlink(missing_ok=True)
     sys.stdout.write(rendered)
-    return 1 if candidate["failed"] else 0
+    return 0 if passed else 1
