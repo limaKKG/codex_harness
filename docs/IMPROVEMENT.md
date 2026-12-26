@@ -41,3 +41,9 @@ Each side runs the same cases and repeat count. A win means a higher pass count 
 A check passes when it completes with its declared exit code and no marker. For a confirmed behavioral miss, print `CODEX_TEAM_REGRESSION` on its own line and exit 1. Let setup, parsing and assertion-driver errors surface separately. Mutants measure check sensitivity and have no vote in this gate. The raw comparison still counts all failures. Without `--gate improvement`, the candidate must pass every case to exit 0.
 
 Commands run with local permissions. Only run trusted drivers and commits. The runner hashes the specification and declared inputs. It cannot prove that two different commands test different tasks, enforce blindness, or freeze the network, interpreter or model. Repeating one artifact measures repeatability of scoring. To estimate agent quality or cost, run independent generations on matched tasks and keep failures in the denominator.
+
+## Comparing verification and retries
+
+Ask each worker to deliver a real code change and executable regression tests. Score the change with independent behavior checks. Run the tests on the worker’s code and an independent correct implementation, then on the original and a set of isolated faults. Credit only assertion failures when both positive controls pass. Keep setup errors, timeouts, import crashes and missing tests separate. Check whether each fault survives the public tests before using it.
+
+If the worker handoff stays fixed, feed the same sealed code and tests to both verification engines. Reopen saved state between requests. Compare substantive verdicts first, then count actual launches and time spent in the probe. Include a changed commit and an interrupted launch in the development checks. Keep the final tasks separate. Report generation costs once and verification results by engine. This replay supplements the [paired release evaluation](RELEASE.md).

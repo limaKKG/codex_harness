@@ -1,5 +1,72 @@
 # Verification and evaluation
 
+## Unreleased controller changes
+
+### Independent QA recovery
+
+An independent check in `team run --quality max` now keeps its completed verdict across restarts. A completed failure still blocks the candidate. Correct the implementation and verify the new commit. If a check depends on timing or external state, make it deterministic before freezing the plan. To deliberately repeat a completed check on identical inputs, start a separate run.
+
+| Observation | Action |
+| --- | --- |
+| Completed pass or failure | Reuse the receipt only for the same task and route identity, lane, phase, Git commit and full check, including criterion IDs. A changed input needs its own evidence. |
+| Timeout, sandbox error or interruption | Use up to two automatic launches in total. Record the attempt before starting the subprocess. An interruption can consume a slot even if no log was written. Exhausted baseline attempts stop calibration without spending another plan revision. |
+| Signal, failure to launch or changed checkout | Stop automatic retries for this check. Investigate the executable, logs and checkout. A crash may indicate a defect. Do not treat it as a pass. |
+| Missing or inconsistent completion data | Inspect the saved evidence. The controller checks the result kind, exit status, marker type, retry metadata and identity. It can reuse compatible older results. A conflicting frozen plan cannot be approved by requesting a retry. |
+
+Run `team status RUN --json` and inspect the named log. After addressing an execution problem, use `team resume RUN --retry-qa` on a failed or paused maximum quality run. The controller records a new counter under the run lock and grants a fresh budget to unavailable checks, including signals. Completed results and frozen plans stay intact. The option applies to the run, so review all unavailable checks first. A normal resume does not reset the budget. Native claims, ordinary project checks and release commands keep their own rules.
+
+### Independent coding results
+
+**The controller eliminated 24 repeat launches and preserved every verdict.** The three previously unseen tasks earned 45/45 points with the original briefing. All six correct implementations passed the workers’ tests. The tests detected the three original defects and all nine injected faults by assertion. No setup errors occurred. The controllers agreed with the direct executions on all 54 requests each.
+
+| Independent task | Points | Faults caught | Launches, old → new | Probe seconds, old → new |
+| --- | ---: | ---: | ---: | ---: |
+| Track changes in skill resources | 15/15 | 3/3 | 14 → 6 | 3.9663 → 1.7314 |
+| Reconcile partial and out-of-order token updates after restart | 15/15 | 3/3 | 14 → 6 | 2.9459 → 1.2696 |
+| Parse wrapped descriptions while preserving existing formats | 15/15 | 3/3 | 14 → 6 | 2.9405 → 1.2408 |
+| **Total** | **45/45** | **9/9** | **42 → 18** | **9.8527 → 4.2418** |
+
+| When the check ran | v0.15.0 launches | Revised launches | v0.15.0 seconds | Revised seconds |
+| --- | ---: | ---: | ---: | ---: |
+| 18 initial requests | 18 | 18 | 4.1607 | 4.2345 |
+| 36 resume requests | 24 | 0 | 5.6920 | 0.0073 |
+
+First requests took 0.0738 seconds longer in this single comparison. We cannot establish a change in first-run speed. The two resumes previously relaunched the 12 completed failures twice. Across all requests, reusing those results saved 57.1% of launches and 56.9% of probe time. Projects with few interrupted or repeated requests should expect smaller savings. A reviewer rebuilt the 18 Git trees, reproduced all 45 scores and checked the 108 recorded requests against the direct results.
+
+The independent workers used 284.188 seconds in total and 22 tool calls. The host reported 49,932 uncached input tokens, 732,751 cached input tokens and 11,472 output tokens. Uncached input plus output totaled 61,404 tokens. Generation happened once per task. The study provides no estimate of savings in generation time, tokens or money. The scores were already at the maximum. We found no evidence that the revised controller improves the generated fixes themselves.
+
+### Experiment design
+
+We followed the [comparison procedure](IMPROVEMENT.md) on real changes in this repository. Independent authors prepared separate development and final assignments with hidden checks, independent implementations and three single-fault versions apiece. We verified their file digests before evaluation. The original code passed 5/24 hidden development checks and 6/24 final checks. The independent implementations passed 24/24 in each set. Each injected fault escaped its focused public command and failed a distinct hidden check in its task.
+
+Each worker changed one production module and wrote a test file in an isolated v0.15.0 checkout. We used one native assignment per task with the opt-in briefing, the same host model and effort, and a 300-second budget. The score per task combined eight hidden behaviors, one public command, two green test suites on the worker and reference solutions, a detection on the original code and three fault detections. Only assertion failures counted as detections, and only when both correct implementations passed. Import errors, empty or skipped-only suites and setup failures earned no credit.
+
+We required a gain on at least two development tasks without a loss before changing worker guidance. All three development solutions already scored 15/15. We retained the briefing and used the same worker outputs for the two controller versions. The experimental fixes stayed in disposable repositories.
+
+For each worker’s tests, both engines evaluated the same six Git trees using the desktop Codex sandbox with networking disabled. Each tree had an initial request and two ordinary resumes, reopening SQLite each time. Engine order alternated by task. The threshold was fewer launches on at least two tasks with no changed substantive verdicts. The timers cover `QualityGate.probe`, including worktree preparation and execution. They exclude opening the database, coding, grading and orchestration. This measures a repeated verification workload. An uninterrupted successful check already needed only one launch.
+
+### Development results
+
+The workers repaired overlapping trace spans, conflicting package-manager hints and cycle membership diagnostics. Their tests detected all nine injected faults and the three original defects. The workers used 305.706 seconds in total, 40,303 uncached input tokens, 573,504 cached input tokens and 11,152 output tokens in 19 tool calls. Uncached input plus output totaled 51,455 tokens.
+
+| Development comparison | v0.15.0 | Revised controller |
+| --- | ---: | ---: |
+| Sandbox launches across 54 requests | 42 | 18 |
+| Total probe seconds | 10.7251 | 4.5696 |
+| Verdicts matching the direct execution | 54/54 | 54/54 |
+| Launches on a timeout across three requests | 6 | 2 |
+| Launches on a completed failure across three requests | 3 | 1 |
+
+The first proposal also cut launches from 42 to 18 (11.1932 to 4.7787 seconds). Review found four gaps involving a conflicting legacy digest, a missing marker, a future retry counter and a conflicting live identity. We rejected that revision, added tests and repeated development on the reviewed fix. A cancellation simulation followed by two reopens consumed two starts in total instead of three. A CLI fixture with one unavailable check completed after explicit recovery with one more launch. A separate mixed fixture kept an assertion failure red.
+
+Five malformed examples passed the old evidence helpers. The new helpers rejected all three non-boolean marker values and both impossible diagnostic exit codes. In a supplementary development diagnostic, we altered one field at a time in copies of the three workers’ actual passing receipts. Omitting the marker, giving it an integer value, removing the log path or setting the attempt to zero yielded 12 false acceptances on v0.15.0 and zero on the revised controller. Both accepted all three intact originals. These were deliberate data faults. They do not measure their frequency in ordinary usage or establish tamper resistance.
+
+### Scope and reproducibility
+
+The comparison used v0.15.0 (`813f208`) and the frozen implementation (`cfd313f`) before this documentation change. All six workers used the same host-reported model (`gpt-6.3-astra`) and effort (`max`). Each result came from one assignment on one host. The timing sums cover sequential requests to the probe function. They exclude the rest of the controller and do not estimate a full unattended job. The worker times are sums of host task durations, so overlapping work counts separately.
+
+The tasks were isolated by workflow in this repository. Independent authors prepared the final controls before tuning and we opened them after freezing the controller. Access separation was procedural. Raw attempts, fixtures, Git trees, timing data and private graders remain local. The control panel is retired. Use fresh assignments for another comparison. Run `python3 -B -m unittest tests.test_probe_replay tests.test_probe_recovery` to exercise the durable regression tests with a local controller fixture. The paired coding and packaging checks in [the release procedure](RELEASE.md) still apply to the next release.
+
 ## Version 0.15.0 coding experiment
 
 **The opt-in briefing used fewer tokens on the independent tasks. It failed the speed target.** The default handoff stays unchanged. A coordinator can request `work claim --briefing` to send guide text once, keep the original ownership and evidence requirements and encourage workers to group related tool calls.

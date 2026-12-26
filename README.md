@@ -290,6 +290,8 @@ Unattended tasks refill slots as dependencies integrate. Repairs retain dependen
 
 Configure the actual product checks for unattended acceptance. They rerun in a fresh retained snapshot and share generated outputs within the batch; include required dependency setup. The auditor inspects that tested snapshot. Standard controller mode without configured checks relies on model review and does not supply the executable evidence of the max-quality path.
 
+Independent QA in `--quality max` keeps both passing and failing results for an unchanged check on the same commit. A code fix on a new commit gets a fresh check. Timeouts, sandbox errors and interruptions share a limit of two launches per check across ordinary resumes. If QA stops because a check could not run, inspect the log, fix the environment and use `team resume RUN --retry-qa`. This reopens unavailable checks for a failed or paused run. It preserves completed failures and the frozen plan. See [recovery and measured limits](docs/VERIFICATION.md#independent-qa-recovery).
+
 An interactive controller run can wait for an answer in the same terminal. In non-interactive mode exit 20 identifies a saved decision checkpoint. `team answer RUN TEXT` continues it, and `team resume RUN` continues an interrupted controller run. Explicitly configured `run.release` commands execute after acceptance when the run includes `--release`. They run in the accepted detached snapshot with its verified build outputs. Use `CODEX_TEAM_DELIVERY_BRANCH` and `CODEX_TEAM_DELIVERY_COMMIT` when a release script needs delivery identity. Completed release stages retain their receipts and workspace across resume; interrupted external effects require inspection before retry.
 
 ## Observe, package and validate

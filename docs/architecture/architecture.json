@@ -82,8 +82,8 @@
     {
       "id": "repair",
       "title": "Unattended repair and recovery",
-      "description": "A failed check on the integrated revision names the affected owners and acceptance items. The controller orders repairs and refreshes affected reads. It recovers an interrupted merge only when Git confirms the expected candidate.",
-      "mermaid": "flowchart TB\n  F[Rejected delivery] --> P[Select repair owners]\n  P --> Q[Preserve dependency order]\n  Q --> R[Refresh required read results]\n  R --> W[Build and review ready repairs in parallel]\n  W --> I[Record integration intent]\n  I --> G[Integrate under lock]\n  G --> D[Publish repair receipt and current handoff]\n  D --> H{More owners?}\n  H -->|Yes| R\n  H -->|No| T[Refresh affected reads on final revision]\n  T --> V[Replay frozen checks on new revision]\n  S[Resume a pending integration] --> M{Matching Git marker?}\n  M -->|Yes| D\n  M -->|No| Q"
+      "description": "A completed failure directs the repair to the responsible owners. An unavailable check blocks delivery until it can run. Resume preserves completed evidence and recovers a pending merge only when Git confirms the expected candidate.",
+      "mermaid": "flowchart TB\n  C{Independent QA on this commit} -->|Completed failure| F[Rejected delivery]\n  C -->|Unavailable after permitted attempts| B[Stop and inspect logs]\n  B --> U[Repair environment and request QA retry]\n  U --> A[Reopen unavailable checks only]\n  A --> C\n  F --> P[Select repair owners]\n  P --> Q[Preserve dependency order]\n  Q --> R[Refresh required read results]\n  R --> W[Build and review ready repairs in parallel]\n  W --> I[Record integration intent]\n  I --> G[Integrate under lock]\n  G --> D[Publish repair receipt and current handoff]\n  D --> H{More owners?}\n  H -->|Yes| R\n  H -->|No| T[Refresh affected reads on final revision]\n  T --> V[Replay frozen checks on new revision]\n  S[Resume a pending integration] --> M{Matching Git marker?}\n  M -->|Yes| D\n  M -->|No| Q"
     },
     {
       "id": "research",
@@ -133,6 +133,12 @@
         "Copying complete workspaces into handoffs would expose unrelated data and bypass the checked base.",
         "Task-level coverage alone could miss a second acceptance item."
       ]
+    },
+    {
+      "title": "Resume independent QA from saved evidence",
+      "status": "accepted",
+      "decision": "Bind each probe to the plan identity, lane, phase, Git commit and full check. Reserve an attempt in SQLite before launching the sandbox. Validate saved evidence and reuse completed outcomes. Allow at most two automatic launches. Record an explicit retry request before reopening unavailable checks.",
+      "rationale": "A restart can repeat an expensive failure or lose a launch in progress. A new commit needs fresh evidence. An operator can repair a broken environment without discarding completed results."
     },
     {
       "title": "Separate development from final evaluation",

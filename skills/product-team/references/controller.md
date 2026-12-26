@@ -18,4 +18,6 @@ Look for overlap warnings during planning. Assign one owner or an ordered depend
 
 Poll the existing command session and `team status RUN --json`. Exit 20 means consolidated questions are pending. Keep the same run, ask the questions together, and use `team answer RUN --file ANSWER --non-interactive`. Queue context with `team steer RUN TEXT`. Resume interrupted work with `team resume RUN --non-interactive`.
 
+If a maximum quality run stops during independent QA, check the named log and the status of the probe. For a completed failure, fix the product and verify the new commit. For a timeout, sandbox error or interruption, ordinary resumes share the original two launch attempts. A crash can consume an attempt. After repairing the environment, use `team resume RUN --retry-qa` on a failed or paused run to reopen unavailable checks. This action is recorded. Completed verdicts and the frozen plan stay in force. Never loop this option to seek a pass.
+
 On completion inspect the delivery report and verification evidence. `team apply RUN` integrates a completed result into the user's checkout when requested. `--release` runs explicitly configured release commands after acceptance. A failed release needs inspection before a retry.

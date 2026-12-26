@@ -10,6 +10,8 @@ Run independent checks against the sealed candidate and then the integrated resu
 
 Use one independent reviewer by default. Add verification lanes with distinct failure hypotheses when risk warrants them. Extra agents should collect different evidence. After an edit, rerun the checks whose assumptions changed. Never transfer a pass from one commit to a different candidate.
 
+For the unattended controller, distinguish a completed assertion failure from missing execution evidence. Verify the commit, full check including criterion IDs, lane and phase. A repeated lookup of the same receipt supplies no new observation. When evaluating retry efficiency, count launches separately from requests. Test interruption and reopen the saved run. Check for false passes with malformed receipts and for false alarms with an independent correct implementation.
+
 Convert recurring demonstrated mistakes into small executable constraints or better APIs. Keep architectural rules scoped to the project that needs them. Avoid expanding AGENTS.md with repetitive incident narratives or copying another product's bans.
 
 ## Compare revisions of a harness

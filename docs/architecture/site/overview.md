@@ -87,11 +87,16 @@ sequenceDiagram
 
 ## Unattended repair and recovery
 
-A failed check on the integrated revision names the affected owners and acceptance items. The controller orders repairs and refreshes affected reads. It recovers an interrupted merge only when Git confirms the expected candidate.
+A completed failure directs the repair to the responsible owners. An unavailable check blocks delivery until it can run. Resume preserves completed evidence and recovers a pending merge only when Git confirms the expected candidate.
 
 ```mermaid
 flowchart TB
-  F[Rejected delivery] --> P[Select repair owners]
+  C{Independent QA on this commit} -->|Completed failure| F[Rejected delivery]
+  C -->|Unavailable after permitted attempts| B[Stop and inspect logs]
+  B --> U[Repair environment and request QA retry]
+  U --> A[Reopen unavailable checks only]
+  A --> C
+  F --> P[Select repair owners]
   P --> Q[Preserve dependency order]
   Q --> R[Refresh required read results]
   R --> W[Build and review ready repairs in parallel]
@@ -200,6 +205,15 @@ A consumer can identify a stale contract while receiving only metadata. A probe 
 
 - Copying complete workspaces into handoffs would expose unrelated data and bypass the checked base.
 - Task-level coverage alone could miss a second acceptance item.
+
+## Resume independent QA from saved evidence
+
+accepted
+
+Bind each probe to the plan identity, lane, phase, Git commit and full check. Reserve an attempt in SQLite before launching the sandbox. Validate saved evidence and reuse completed outcomes. Allow at most two automatic launches. Record an explicit retry request before reopening unavailable checks.
+
+A restart can repeat an expensive failure or lose a launch in progress. A new commit needs fresh evidence. An operator can repair a broken environment without discarding completed results.
+
 
 ## Separate development from final evaluation
 
