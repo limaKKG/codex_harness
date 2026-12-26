@@ -174,6 +174,46 @@ class ContextualRoutingTest(unittest.TestCase):
                 self.assertEqual(select_skills("Fix React checkout", acceptance=[criterion]),
                                  ["frontend-engineering", "project-verification"])
 
+    def test_named_alternatives_and_trailing_exclusions(self):
+        self.check_examples({
+            "": [
+                "For this review `$research-lab` isn’t required.",
+                "На данном этапе $quant-trading не нужен.",
+                "Neither $nlp-engineering nor $ml-systems is needed here.",
+                "Leave out $computer-vision and $design-quality.",
+            ],
+            "project-verification": [
+                "Prefer $project-verification over `$security-engineering`.",
+                "Use $project-verification rather than $architecture-docs.",
+                "Используй $project-verification, кроме $design-quality.",
+            ],
+        })
+
+    def test_subordinate_refusals_do_not_cancel_the_main_task(self):
+        self.check_examples({
+            "backend-engineering": ["Fix a REST API endpoint where authentication isn't required."],
+            "frontend-engineering": ["Fix React checkout even if login isn't necessary."],
+            "design-quality": ["Review the UI when animations are not necessary."],
+            "project-verification": ["Verify the user journey even if credentials aren’t needed."],
+            "security-engineering research-lab": ["Кроме $security-engineering, подключи ещё $research-lab."],
+            "": ["Skip $market-research and only $market-research."],
+        })
+
+    def test_affirmative_request_after_exclusions(self):
+        for text in (
+            "Instead of $market-research please apply $security-engineering.",
+            "Вместо `$research-lab` и $ml-systems возьми $security-engineering.",
+            "Skip $research-lab, $design-quality and $ml-systems, just use $security-engineering.",
+            "Не бери $project-verification, нужна только `$security-engineering`.",
+            "No new dependencies, please use $security-engineering.",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(select_skills(text), ["security-engineering"])
+                self.assertEqual(select_skills("Fix React checkout", acceptance=[text]),
+                                 ["frontend-engineering", "security-engineering"])
+                self.assertEqual(select_skills(text, requested=[]), [])
+        self.assertEqual(select_skills("Skip $market-research, $research-lab and $design-quality."), [])
+
     def test_scoped_domain_pairs_keep_incidental_references_out(self):
         self.check_examples({
             "market-research": ["How big is the market for invoice tracking in Finland?"],

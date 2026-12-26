@@ -239,31 +239,50 @@ BUSINESS_SKILLS = {
     "financial-analysis", "management-accounting",
 }
 MENTION = re.compile(r"(?<![\w$])\$([a-z0-9]+(?:-[a-z0-9]+)*)(?![\w-])")
+NAMED_SKILL = rf"`?{MENTION.pattern}`?"
+SKILL_LIST = rf"{NAMED_SKILL}(?:(?:, ?(?:(?:and|or|и|или) )?| (?:and|or|и|или) ){NAMED_SKILL})*"
+# Require an affirmative cue before resuming after an exclusion. A bare
+# continuation ("skip $a, $b and $c") still belongs to the excluded list.
+REQUEST = (
+    r"(?:(?:please|then|also|just|only|лучше|пожалуйста|затем|только) )?"
+    r"(?:(?:use|apply|invoke|include|choose|pick|(?:используй|примени|подключи|возьми)(?:те)?) (?:only |только )?|"
+    r"нуж(?:на|но|ен|ны) (?:только |использовать |применить |подключить )?)`?\$"
+)
+LEADING_ALTERNATIVE = re.compile(rf"^ *(?:instead of|rather than|вместо) {SKILL_LIST} (?={REQUEST})")
 CLAUSE = re.compile(
     r"[;!?\n]+|[.](?=\s|$)| [—–-] |\b(?:but|however|а|но|instead(?! of `?\$)|вместо(?! `?\$))\b|"
-    r"(?:, ?|\b(?:and|и) )(?=(?:use|apply|invoke|include|(?:используй|примени|подключи|возьми)(?:те)?) `?\$)|"
+    r", ?(?=(?:only|только) `?\$)|"
+    rf"(?:, ?|\b(?:and|и) )(?={REQUEST})|"
     r"(?:, ?|\b(?:and|и) )(?=(?:also |then |также |затем )?(?:create|make|develop|research|compare|calculate|"
     r"forecast|prepare|analy[sz]e|estimate|evaluate|assess|decide|need|want|audit|implement|build|"
     r"fix|verify|run|schedule|translate|proofread|correct|проверь|запусти|исправь|поправь|переведи|назначь|"
     r"изучи\w*|посчита\w*|подготов\w*|сравн\w*|оцен\w*|реши\w*|нужно|реализ\w*|сверста\w*|созда\w*|сделай)\b)"
 )
 NEGATIVE = re.compile(
-    r"\b(?:(?:not|instead of|не|вместо|не применя\w*)(?= `?\$)|"
+    r"\b(?:(?:not|instead of|rather than|except(?: for)?|neither|leave out|не|вместо|"
+    r"за исключением|не применя\w*)(?= `?\$)|"
     r"do not|don't|don’t|not doing|no need (?:to|for)|no|without|exclude|skip|omit|avoid|"
     r"не нуж(?:но|ен|на|ны)|не требу(?:ется|ются)|не надо|"
     r"не (?:провер\w*|тестиру\w*|дела\w*|проводи\w*|использ\w*|анализиру\w*|"
     r"оцен\w*|добав\w*|применя\w*|подключа\w*|запуска\w*|бери)|без|исключ\w*|пропусти\w*)\s+"
 )
+PREFERENCE = re.compile(
+    rf"\b((?:prefer|choose|pick) {NAMED_SKILL}) (?:over|to) (?={NAMED_SKILL})"
+)
+# Leading "кроме" can mean "in addition to". Only treat it as an
+# exception following a named method.
+EXCEPTION = re.compile(rf"({NAMED_SKILL}),? кроме (?={NAMED_SKILL})")
 # A trailing refusal can govern a noun phrase or a list of named methods.
 # Never consume a separate explicit request such as "Use $x if login is not required".
-NAMED_SKILL = rf"`?{MENTION.pattern}`?"
-SKILL_SUBJECT = (
-    rf"{NAMED_SKILL}(?:(?:, ?(?:(?:and|or|и|или) )?| (?:and|or|и|или) ){NAMED_SKILL})* "
-    r"(?:(?:is|are|сейчас|здесь|пока) )?"
+REFUSAL = (
+    r"не (?:нуж(?:но|ен|на|ны)|требу(?:ется|ются)|надо|использ\w*|применя\w*|подключа\w*|запуска\w*)|"
+    r"not (?:required|needed|requested)"
 )
 TRAILING_NEGATIVE = re.compile(
-    rf"(?:^|,) *(?:[^,$]*|{SKILL_SUBJECT})\b(?:не (?:нуж(?:но|ен|на|ны)|требу(?:ется|ются)|надо|"
-    r"использ\w*|применя\w*|подключа\w*|запуска\w*)|not (?:required|needed|requested))(?= *(?:,|$))"
+    rf"(?:(?:^|,) *[^,$]*\b(?:{REFUSAL})|"
+    rf"(?:(?:^|,) *{SKILL_LIST}|{NAMED_SKILL}) (?:(?:is|are|сейчас|здесь|пока) )?"
+    rf"(?:{REFUSAL}|not necessary|(?:is|are)n['’]t (?:required|needed|requested|necessary)|unnecessary))"
+    r"(?= *(?:,|$))"
 )
 CLERICAL = _terms(
     r"typos?|proofread\w*|misspell\w*|spelling|опечатк\w*|орфограф\w*|вычита\w*|"
@@ -403,6 +422,9 @@ def _match_skills(text, known, *, mentions_only=False):
     matches = set()
     normalized = re.sub(r"[^\S\n]+", " ", text.casefold())
     for clause in CLAUSE.split(normalized):
+        clause = LEADING_ALTERNATIVE.sub("", clause)
+        clause = PREFERENCE.sub(r"\1 instead of ", clause)
+        clause = EXCEPTION.sub(r"\1 except ", clause)
         positive = NEGATIVE.split(TRAILING_NEGATIVE.sub(" ", clause), maxsplit=1)[0]
         for name in MENTION.findall(positive):
             if name in known and name not in explicit:
