@@ -10,7 +10,7 @@ from . import TeamError, VERSION
 from .git import Worktrees, dirty_paths, head, repo_root
 from .guide import root_guide, sync_guide
 from .install import install, package
-from . import architecture, capabilities, evaluation, native, research, verify
+from . import architecture, capabilities, evaluation, native, release_check, research, verify
 from .native_install import codex_role_routes, install_native, native_project_settings
 from .project import add_sources, guide_health, project_context, refresh_context
 from .runner import Runner
@@ -282,6 +282,7 @@ def parser():
     health.add_argument("--catalog", type=Path, help="Preview automatic routing from a provider-tagged inventory")
     native.add_parser(subs)
     evaluation.add_parser(subs)
+    release_check.add_parser(subs)
     verify.add_parser(subs)
     architecture.add_parser(subs)
     research.add_parser(subs)
@@ -417,6 +418,8 @@ def command(args):
         return native.command(args, repo)
     if args.command == "benchmark":
         return evaluation.command(args, repo)
+    if args.command == "release-check":
+        return release_check.command(args, repo)
     if args.command == "verify":
         return verify.command(args, repo)
     if args.command == "architecture":
