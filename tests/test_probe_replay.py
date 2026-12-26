@@ -215,3 +215,53 @@ class ReplayTest(unittest.IsolatedAsyncioTestCase):
             frozen.update(checks=[old], baseline=[{**expected, "receipt": legacy}])
             with self.assertRaises(TeamError):
                 gate.validate_frozen(frozen, "behavior")
+
+    async def test_complete_lines_override_a_contradictory_false_marker(self):
+        for tail in (f"intro\n{REGRESSION_MARKER}\r\nend", f"intro\n{REGRESSION_MARKER}", REGRESSION_MARKER):
+            bad = result(tail=tail, attempt=1, check_digest=digest(CHECK))
+            self.assertEqual(candidate_evidence(CHECK, bad)["verdict"], "revise")
+            self.assertEqual(baseline_evidence(dict(CHECK, expectation="invariant"), bad)["verdict"], "revise")
+            with self.open() as state:
+                key = self.gate(state).probe_key("behavior", "base", CHECK, "candidate")
+                state.set(key, bad)
+            with self.assertRaises(TeamError):
+                await self.probe()
+        self.worker.assert_not_awaited()
+
+    async def test_first_truncated_line_and_non_lf_separators_are_not_markers(self):
+        for tail in ((REGRESSION_MARKER + "\n").ljust(4000), f"prefix\r{REGRESSION_MARKER}\n",
+                     f"prefix\u2028{REGRESSION_MARKER}\n", f"prefix\n{REGRESSION_MARKER} suffix"):
+            self.assertEqual(candidate_evidence(CHECK, result(tail=tail))["verdict"], "pass")
+        self.assertEqual(candidate_evidence(CHECK, result(regression_marker=True, tail="after"))["verdict"],
+                         "revise")
+
+    async def test_unavailable_baseline_has_bounded_planning_and_a_recovery_path(self):
+        from unittest.mock import AsyncMock
+
+        for kind, code, asks in (("signal", -9, 1), ("modified_snapshot", 125, 1), ("launch_error", 127, 2)):
+            with self.subTest(kind=kind), self.open() as state:
+                gate = self.gate(state)
+                gate.runner.options["max_revisions"] = 3
+                check = dict(CHECK, id=kind.replace("_", "-"))
+                gate.runner.ask = AsyncMock(return_value={"summary": "plan", "checks": [check], "questions": []})
+                self.worker.return_value = result(kind, code)
+                self.worker.reset_mock()
+                with self.assertRaisesRegex(TeamError, r"--retry-qa.*probe\.log"):
+                    await gate.plan_lane("behavior", "check inputs")
+                self.assertEqual(gate.runner.ask.await_count, asks)
+                self.worker.assert_awaited_once()
+                self.assertIsNone(state.get(f"qa/{gate.identity}/plans/behavior"))
+
+    async def test_unlaunchable_command_can_be_corrected_in_baseline_plan(self):
+        from unittest.mock import AsyncMock
+
+        with self.open() as state:
+            gate = self.gate(state)
+            gate.runner.options["max_revisions"] = 3
+            corrected = dict(CHECK, argv=["python3", "fixed.py"])
+            gate.runner.ask = AsyncMock(side_effect=[{"summary": "plan", "checks": [check], "questions": []}
+                                                     for check in (CHECK, corrected)])
+            self.worker.side_effect = [result("launch_error", 127), RED.copy()]
+            frozen = await gate.plan_lane("behavior", "check inputs")
+            self.assertEqual(frozen["checks"], [corrected])
+            self.assertEqual(self.worker.await_count, 2)

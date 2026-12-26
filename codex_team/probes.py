@@ -9,7 +9,7 @@ import sys
 
 from . import TeamError
 from .git import dirty_paths, head
-from .verification import REGRESSION_MARKER
+from .verification import PROBE_TAIL_BYTES, REGRESSION_MARKER
 
 # This supervisor records the tested child's exit separately from shell output
 # and from failures to launch the sandbox or executable.
@@ -82,6 +82,6 @@ async def run_probe(binary, cwd, argv, log, scratch, timeout, *, expected_head):
     with log.open("rb") as output:
         marker_bytes = REGRESSION_MARKER.encode("ascii")
         marker = any(line.rstrip(b"\r\n") == marker_bytes for line in output)
-        output.seek(max(0, log.stat().st_size - 4000))
+        output.seek(max(0, log.stat().st_size - PROBE_TAIL_BYTES))
         tail = output.read().decode("utf-8", errors="replace")
     return {**receipt, "head": before, "log": str(log), "tail": tail, "regression_marker": marker}

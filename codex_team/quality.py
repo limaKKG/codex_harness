@@ -117,9 +117,14 @@ class QualityGate:
             evidence = []
             for check in checks:
                 receipt = await self.probe(lane, base, check, "baseline")
-                if receipt["kind"] in RETRYABLE:
-                    raise TeamError(f"Baseline QA probe {lane}/{check['id']} exhausted its attempts. "
-                                    f"Check the sandbox and timeout settings, then run "
+                kind = receipt["kind"]
+                # Allow one corrected plan for an unavailable executable.
+                correct_command = (kind == "launch_error" and revision == 0
+                                   and self.runner.options["max_revisions"] > 0)
+                if kind != "completed" and not correct_command:
+                    reason = "exhausted its attempts" if kind in RETRYABLE else "could not run"
+                    raise TeamError(f"Baseline QA probe {lane}/{check['id']} {reason} ({kind}). "
+                                    f"Investigate the failure before running "
                                     f"team resume {self.state.run_id} --retry-qa. Log: {receipt['log']}")
                 evidence.append(baseline_evidence(check, receipt))
             rejected = [entry for entry in evidence if entry["verdict"] != "pass"]

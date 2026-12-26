@@ -12,6 +12,7 @@ LANES = {
 }
 
 REGRESSION_MARKER = "CODEX_TEAM_REGRESSION"
+PROBE_TAIL_BYTES = 4000
 MAX_CHECKS = 4
 MAX_TARGETS = 8
 MAX_ARGV_ITEMS = 32
@@ -114,9 +115,17 @@ def valid_completion(receipt):
     if not isinstance(receipt, dict):
         raise TeamError("Expected a QA receipt object")
     code = receipt.get("exit")
-    return (receipt.get("kind", "completed") == "completed" and type(code) is int and 0 <= code <= 255
-            and isinstance(receipt.get("regression_marker", False), bool)
-            and isinstance(receipt.get("tail", ""), str))
+    tail = receipt.get("tail", "")
+    if (receipt.get("kind", "completed") != "completed" or type(code) is not int or not 0 <= code <= 255
+            or not isinstance(receipt.get("regression_marker", False), bool) or not isinstance(tail, str)):
+        return False
+    if receipt.get("regression_marker") is False and REGRESSION_MARKER in tail:
+        # Match the supervisor's LF boundaries. A full-size tail can start mid-line.
+        if len(tail.encode("utf-8", errors="replace")) >= PROBE_TAIL_BYTES:
+            tail = tail.partition("\n")[2]
+        if any(line.rstrip("\r") == REGRESSION_MARKER for line in tail.split("\n")):
+            return False
+    return True
 
 
 def _exited(receipt, code):
