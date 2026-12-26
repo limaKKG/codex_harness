@@ -133,7 +133,7 @@ sequenceDiagram
 
 ## Selecting and evaluating a harness revision
 
-The coordinator selects changes on development cases. An independent reviewer holds the final cases until the selected revision is frozen. The benchmark reports results without updating branches.
+Select a change on development traces and freeze it before independent evaluation. Every Codex Team release requires separate paired coding evidence on the exact release revisions. Packaging leaves tags and branches unchanged.
 
 ```mermaid
 flowchart TB
@@ -153,6 +153,11 @@ flowchart TB
   B --> V
   H[External held-out cases] --> V
   V --> E[Paired results for delivery review]
+  E --> X[Check exact release pair and task evidence]
+  X --> Y{No lost checks or solves?}
+  Y -->|No| N[Stop and retain results]
+  Y -->|Yes| Z[Verify clean HEAD and latest reachable tag]
+  Z --> W[Package committed tree and record checksum]
 ```
 
 ## Native host execution
@@ -200,7 +205,7 @@ A consumer can identify a stale contract while receiving only metadata. A probe 
 
 accepted
 
-Use the optional improvement gate to recommend a commit for the next round. Count distinct case gains, veto any per-case loss and keep inconclusive executions separate. Leave final evaluation and normal delivery checks with independent reviewers.
+Use the optional improvement gate to select deterministic changes. Require paired development and held-out coding attempts for every Codex Team release. Check each behavior and fully solved attempts for losses. Keep normal delivery checks and independent review.
 
 A pass on familiar examples can hide new failures. The coordinator controls access to the withheld cases and the revision budget. A JSON comparison alone cannot guarantee either.
 
@@ -277,10 +282,12 @@ The CLI accepts model IDs for a session. Antigravity manages model selection for
 
 - codex_team/cli.py
 - codex_team/native.py
+- codex_team/briefing.py
 - codex_team/state.py
 - codex_team/git.py
 - codex_team/verify.py
 - codex_team/evaluation.py
+- codex_team/release_check.py
 - codex_team/native_install.py
 - codex_team/research.py
 - codex_team/architecture.py
@@ -334,3 +341,4 @@ The CLI accepts model IDs for a session. Antigravity manages model selection for
 - docs/experiments/routing_benchmark.py
 - docs/experiments/skills-instructions.json
 - docs/IMPROVEMENT.md
+- docs/RELEASE.md

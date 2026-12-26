@@ -1,5 +1,49 @@
 # Verification and evaluation
 
+## Version 0.15.0 coding experiment
+
+**The opt-in briefing used fewer tokens on the independent tasks. It failed the speed target.** The default handoff stays unchanged. A coordinator can request `work claim --briefing` to send guide text once, keep the original ownership and evidence requirements and encourage workers to group related tool calls.
+
+### Independent results
+
+Four real Python maintenance tasks each ran twice per version, with the starting order reversed. All eight attempts on each side passed the eight external checks and public import check per task. The unmodified task tree passed 9 of 32 external checks. The independent reviewer reproduced all 198 outcomes across development and final runs, including the 22 public commands.
+
+| Held-out measure | Original | Briefing | Change |
+| --- | ---: | ---: | ---: |
+| Solved attempts | 8/8 | 8/8 | 0 |
+| Checks | 72/72 | 72/72 | 0 |
+| Worker seconds per solve | 52.755 | 53.302 | +1.0% |
+| Cached input | 1,126,984 | 1,067,263 | −5.3% |
+| Uncached input | 69,439 | 66,076 | −4.8% |
+| Output | 16,471 | 16,726 | +1.5% |
+| All input plus output | 1,212,894 | 1,150,065 | −5.2% |
+| Uncached input plus output | 85,910 | 82,802 | −3.6% |
+| Tool calls | 39 | 38 | −1 |
+
+The host supplied no billing amounts. The last token sum was our prespecified resource measure. Dollar savings depend on rates. The new handoff saved 3,363 uncached and 59,721 cached input tokens while generating 255 additional output tokens.
+
+| Task, two attempts per side | Worker seconds, original → briefing | Uncached input plus output, original → briefing |
+| --- | ---: | ---: |
+| Preserve fenced examples during guide updates | 81.753 → 85.753 | 17,958 → 16,957 |
+| Discover JavaScript package managers | 93.008 → 94.550 | 20,158 → 17,911 |
+| Match overlapping Chrome trace events | 128.896 → 125.362 | 26,307 → 23,872 |
+| Report only actual dependency cycle members | 118.384 → 120.749 | 21,487 → 24,062 |
+| **Total** | **422.041 → 426.414** | **85,910 → 82,802** |
+
+Four of eight pairs ran faster. The change ranged from 13.245 seconds faster to 15.610 seconds slower. Six pairs used fewer uncached input plus output tokens. After summing repeats by task, only one task ran faster and three used fewer of these tokens. A transfer signal required no quality losses and either two distinct quality gains or both resources improving overall and on at least two tasks each.
+
+**A scoring gap matters here.** After scoring, the reviewer tried two overlapping trace starts with identical identifiers. One briefing-generated patch dropped an outstanding start. The other briefing attempt and both original attempts handled it. The frozen score stays unchanged. This missed behavior and the ceiling on the scored tasks rule out claiming a quality improvement or equivalence. The generated patches were isolated experiments and are excluded from the delivered harness.
+
+### Development and controls
+
+The original claims repeated the full project guide. After inspecting development results, we combined a single copy of each guide with a brief suggestion to batch work. On these three assignments the saved JSON packets shrank from 43,449 to 25,638 bytes. An independent test also found a small claim without guides or skills that grew from 992 to 1,159 bytes. The two parts of the change were tested together.
+
+Development covered dependency stalls, first-pass review metrics and benchmark input validation. Both versions solved 3/3 with 27/27 checks. Summed worker time fell from 146.504 to 126.564 seconds (−13.6%). Uncached input plus output fell from 35,567 to 33,701 (−5.2%), with one task using more. All three ran faster. We allowed at most two proposals. With quality tied, a proposal needed lower time or fewer uncached input plus output tokens on two tasks and in total, without increasing the other total. The first proposal qualified and was frozen before final tasks were disclosed.
+
+The pilot compared `17a821d` with the isolated handoff change, subsequently integrated as `4e1977c` with the same Git tree. Each worker used the same v0.14.0 task tree, host-selected model and maximum reasoning effort, empty explicit skills, one isolated attempt and a 300-second limit. Timing covers host task start to completion including local checks. Preparation, queueing before the task, review, grading and packaging are excluded. Workers ran concurrently. These totals measure worker time. They cannot establish end-to-end user latency.
+
+The frozen protocol manifest has SHA-256 `383f9534e293bc0de6980a747375c0b0ecc43517516d386ad3ea306507677b13`. The holdout was controlled by the reviewers under the same local account. This is a small, single-repository study. Results concern this handoff only. The [release procedure](RELEASE.md) requires its own evidence against the exact integrated candidate.
+
 ## Version 0.14.0
 
 ### Can the selector handle mixed instructions better?

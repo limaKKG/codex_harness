@@ -83,6 +83,7 @@ Below, `team` means `./.codex-team/bin/team` in the original project. The skill 
 | Continue in Antigravity | Use `--provider antigravity`. Inspect an optional CLI session with `team work launch RUN --preview` |
 | Inspect tasks, ready work, notes and inputs | `team work show RUN` |
 | Reserve available review capacity in the next recommendation | `team work show RUN --compact --host-slots 2 --reserve-review 1` |
+| Claim a task and send each guide once | `team work claim RUN TASK --agent HOST_ID --briefing` |
 | Record a reviewer starting work | `team work review-start RUN TASK --agent REVIEWER_ID --submission TOKEN` |
 | Inspect timing, review queues and shared resources | `team work metrics RUN` |
 | Append tasks discovered during research | `team work plan RUN --file NEW_TASKS.json --extend` |
@@ -293,6 +294,10 @@ An interactive controller run can wait for an answer in the same terminal. In no
 
 ## Observe, package and validate
 
+Every Codex Team release requires a [comparison against the previous tag](docs/RELEASE.md) on development and independent coding tasks. Maintainers use `team release-check --baseline TAG --candidate HEAD --evidence /absolute/path/to/evidence.json --package` to build the release archive after validation. The offline `package` command below remains available for development. Projects using the harness keep their own release process.
+
+The optional `work claim --briefing` format puts guide text in `instructions` once and keeps guide digests, task scope, skills and dependency handoffs. The original claim format remains the default. In the [coding pilot](docs/VERIFICATION.md#version-0150-coding-experiment), workers used fewer tokens overall and took slightly longer. Small packets without guides can grow.
+
 ```bash
 ./.codex-team/bin/team dashboard
 ./.codex-team/bin/team trace RUN > /tmp/team-trace.jsonl
@@ -302,7 +307,7 @@ An interactive controller run can wait for an answer in the same terminal. In no
 The local dashboard at `127.0.0.1:8765` shows the recorded task board, phases, agents, reviews, check receipts and timeline. The host’s subagent UI shows native live activity. `team status RUN` identifies the durable SQLite state, worktrees, report and artifacts. State defaults to `~/.local/state/codex-team`, with `XDG_STATE_HOME` and `CODEX_TEAM_STATE` overrides. Detailed controller tool excerpts require `run --trace-content` and `trace --details` or `dashboard --details` when reading them.
 
 ```bash
-./team package --output dist/codex-team-0.14.0.tar.gz
+./team package --output dist/local-preview.tar.gz
 python3 -m unittest discover -s tests -v
 ```
 

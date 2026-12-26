@@ -4,6 +4,8 @@ Start with one recurring failure in a task trace. Can we fix it without breaking
 
 This workflow adapts [RSIBench, Appendix B](https://arxiv.org/html/2612.41450v1#A2) to local, executable checks. The paper compares revisions of the Pi harness with a fixed model. We use a stricter rule for deterministic tasks. Any case that loses passes blocks advancement. The coordinator proposes changes and decides when to stop. The benchmark runs commands on frozen Git commits. It never edits the harness or promotes a branch.
 
+For every release of Codex Team, also follow the [release procedure](RELEASE.md). It requires fresh coding attempts on the exact candidate and separate evidence for development and held-out tasks. Deterministic replay remains useful when the behavior under development is directly executable.
+
 ## Replay the routing example
 
 From a Git clone containing the 0.13.0 baseline and the new version, run the following commands at the repository root. The [adapter](experiments/routing_benchmark.py) combines the original 28 examples with [36 mixed instructions](experiments/skills-instructions.json). It emits one command per task. The driver invokes the selector from each checkout and checks the full set of returned skill names.
