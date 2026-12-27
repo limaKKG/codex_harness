@@ -185,7 +185,7 @@ class Runner:
         self.repo = repo
         self.settings = state.get("settings")
         self.options = self.settings["run"]
-        self.request = state.get("request")
+        self.request = state.get("request") or {}
         self.trees = Worktrees(repo, state)
         self.addresses = ["director"]
         self.tasks = {}
