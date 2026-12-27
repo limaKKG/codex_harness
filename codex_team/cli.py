@@ -17,7 +17,7 @@ from .quality import retry_epoch
 from .runner import Runner
 from .settings import (
     MODEL_PROFILES, ROLES, STREAMS, allowed_streams, apply_limits, codex_binary, load_settings, model_routes,
-    parallel_options,
+    parallel_options, project_settings,
 )
 from .state import RunBusy, State, list_runs, new_id, state_root
 from .viewer import serve, trace
@@ -30,6 +30,11 @@ def print_json(value):
 def print_status(state):
     data = state.summary()
     print(f"{data['id']}  {data['status']}  [{data['phase'] or 'queued'}]")
+    if mission := data.get("mission"):
+        print(f"Areas     {len(mission['areas'])}  Waves {mission['integrated']}/{mission['waves']}  "
+              f"Open {len(mission['open'])}  Goal review {mission['goal_review']}  Audit {mission['audit']}")
+        for task in mission["open"]:
+            print(f"  {task['priority']}  {task['id']}  {task['role']}  {task['brief'][:100]}")
     if data["streams"]:
         print("Streams   " + ", ".join(data["streams"]))
     if data["branch"]:
@@ -111,16 +116,23 @@ async def drive(state, repo):
             return
 
 
+def continuation(state, overrides, retry_qa):
+    settings = state.get("settings")
+    epoch = None
+    if retry_qa:
+        if (state.get("kind") == "native" or state.get("status") not in {"failed", "paused"}
+                or settings["run"].get("quality") != "max"):
+            raise TeamError("--retry-qa requires a failed or paused max-quality controller run")
+        epoch = retry_epoch(state) + 1
+    if overrides:
+        apply_limits(settings["run"], overrides)
+    return settings, epoch
+
+
 def run_loop(state, repo, non_interactive, limit_overrides=None, binary=None, *, retry_qa=False):
     with state.lock():
-        if retry_qa:
-            if (state.get("kind") == "native" or state.get("status") not in {"failed", "paused"}
-                    or state.get("settings")["run"].get("quality") != "max"):
-                raise TeamError("--retry-qa requires a failed or paused max-quality controller run")
-            epoch = retry_epoch(state) + 1
+        settings, epoch = continuation(state, limit_overrides, retry_qa)
         if limit_overrides:
-            settings = state.get("settings")
-            apply_limits(settings["run"], limit_overrides)
             state.set("settings", settings)
         if binary:
             state.set("binary", binary)
@@ -213,6 +225,7 @@ def native_doctor(directory):
 
 def options(parser):
     parallel_options(parser)
+    parser.add_argument("--max-waves", type=int, help="SOTA limit on successive rounds of execution")
     parser.add_argument("--max-tasks", type=int, help="Total task budget, independent of concurrent workers")
     parser.add_argument("--max-turns", type=int, help="Turn budget for the run")
     parser.add_argument("--max-tokens", type=int, help="Token budget for the run")
@@ -222,7 +235,7 @@ def options(parser):
 
 def limits(args):
     result = {}
-    for name in ("parallel", "max_parallel", "max_tasks", "max_turns", "max_tokens", "max_revisions"):
+    for name in ("parallel", "max_parallel", "max_waves", "max_tasks", "max_turns", "max_tokens", "max_revisions"):
         value = getattr(args, name)
         if value is not None:
             minimum = 0 if name == "max_revisions" else 1
@@ -255,6 +268,9 @@ def parser():
     start = subs.add_parser("run", help="Route, staff, execute, and verify a task")
     start.add_argument("brief", nargs="?")
     start.add_argument("--file", help="Read the brief from a UTF-8 file")
+    start.add_argument("--sota", action="store_true", help="Run a persistent product team for each goal area")
+    start.add_argument("--teams", type=int, help="Number of product areas in SOTA mode (1–32, automatic up to 10)")
+    start.add_argument("--background", action="store_true", help="Detach a SOTA run and log locally")
     start.add_argument("--batch", type=Path, help="Run explicit assignments from a batch manifest")
     start.add_argument("--profile", help="Use a configured stream allowlist")
     start.add_argument("--model-profile", choices=MODEL_PROFILES, help="Override the project model strategy for this run")
@@ -269,6 +285,7 @@ def parser():
     options(start)
     resume = subs.add_parser("resume", help="Continue the same run and saved agent threads")
     resume.add_argument("run_id")
+    resume.add_argument("--background", action="store_true", help="Detach a saved SOTA run and log locally")
     resume.add_argument("--retry-qa", action="store_true",
                         help="After repairing the environment, retry unavailable independent QA checks")
     options(resume)
@@ -282,6 +299,8 @@ def parser():
     steer.add_argument("run_id")
     steer.add_argument("text", nargs="?")
     steer.add_argument("--file")
+    pause = subs.add_parser("pause", help="Ask a SOTA run to pause at a safe boundary")
+    pause.add_argument("run_id")
     status = subs.add_parser("status", help="Inspect a run")
     status.add_argument("run_id", nargs="?")
     status.add_argument("--json", action="store_true")
@@ -338,12 +357,55 @@ def parser():
     return top
 
 
+def detach(state, repo, *, binary=None, overrides=None, retry_qa=False):
+    if not (state.get("request") or {}).get("sota") or state.get("status") == "complete":
+        raise TeamError("Background execution requires an unfinished SOTA run")
+    cmd = [sys.executable, "-u", str(Path(__file__).resolve().parents[1] / "team"), "-C", str(repo)]
+    if binary:
+        cmd.extend(["--codex", binary])
+    cmd.extend(["resume", state.run_id, "--non-interactive"])
+    if retry_qa:
+        cmd.append("--retry-qa")
+    for field, value in (overrides or {}).items():
+        cmd.extend(["--" + field.replace("_", "-"), str(value)])
+    log = state.path / "controller.log"
+    with state.lock(), log.open("ab") as output:
+        continuation(state, overrides, retry_qa)
+        child = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT,
+                                 start_new_session=True)
+    state.event("background", pid=child.pid)
+    print(f"Started controller {child.pid}  {log}")
+    return 0
+
+
 def start_run(args, repo, root):
     brief = read_text(args.brief, args.file)
     overrides = limits(args)
     if args.quality:
         overrides["quality"] = args.quality
-    settings = load_settings(repo, overrides, model_profile=args.model_profile)
+    project = project_settings(repo)
+    if args.sota:
+        if args.batch is not None or args.council != "auto":
+            raise TeamError("SOTA defines its own rolling plan and coordination. Omit --batch and --council.")
+        if args.teams is not None and not 1 <= args.teams <= 32:
+            raise TeamError("--teams requires 1 to 32 product areas")
+        custom = project.get("run", {})
+        if not isinstance(custom, dict):
+            raise TeamError("Project configuration [run] must be a table")
+        for field, value in (("max_waves", 8), ("max_tasks", 80), ("max_turns", 320), ("max_tokens", 4000000)):
+            if field not in custom:
+                overrides.setdefault(field, value)
+        if not any(k in overrides or k in custom for k in ("parallel", "max_parallel")):
+            overrides["max_parallel"] = 48
+    elif args.teams is not None or args.background or args.max_waves is not None:
+        raise TeamError("--teams, --background and --max-waves require --sota")
+    settings = load_settings(repo, overrides, project=project, model_profile=args.model_profile)
+    if args.sota:
+        waves = settings["run"]["max_waves"]
+        if type(waves) is not int or waves < 1:
+            raise TeamError("run.max_waves must be a positive integer")
+        if args.release and not settings["run"]["checks"] and settings["run"]["quality"] != "max":
+            raise TeamError("SOTA releases need configured run.checks or --quality max")
     if args.trace_content:
         settings["run"]["trace_content"] = True
     profile = args.profile or settings["run"]["profile"]
@@ -353,6 +415,8 @@ def start_run(args, repo, root):
         "brief": brief, "profile": profile, "allowed": allowed, "explicit": explicit, "plan": args.plan,
         "council": args.council, "design_review": args.review_design, "release": args.release,
     }
+    if args.sota:
+        request["sota"] = {"teams": args.teams}
     if args.batch is not None:
         if args.council == "always" or args.review_design:
             raise TeamError("--batch cannot be combined with --council always or --review-design")
@@ -385,6 +449,8 @@ def start_run(args, repo, root):
         dirty = [name for name in dirty_paths(repo) if not name.startswith((".codex-team/", ".agents/skills/product-team/"))]
         if dirty:
             print("The worktrees start from committed HEAD. Current working-tree changes stay in your checkout.", flush=True)
+        if args.background:
+            return detach(state, repo)
         return run_loop(state, repo, args.non_interactive)
 
 
@@ -494,7 +560,10 @@ def command(args):
             raise TeamError("No runs for this repository")
         run_id = runs[0]
     with State(root, run_id) as state:
-        if args.command == "status":
+        if args.command == "pause":
+            state.request_pause()
+            print(f"Requested a pause for {run_id}. In-flight work may still finish.")
+        elif args.command == "status":
             if args.json:
                 print_json({**state.summary(), "error": state.get("error"), "report": state.get("report"),
                             "models": state.get("model_routes", {})})
@@ -503,6 +572,11 @@ def command(args):
         elif args.command == "trace":
             trace(state, args.format, args.details)
         elif args.command == "resume":
+            if args.background:
+                return detach(state, repo, binary=codex_binary(args.codex) if args.codex else None,
+                              overrides=limit_overrides, retry_qa=args.retry_qa)
+            if args.max_waves is not None and not (state.get("request") or {}).get("sota"):
+                raise TeamError("--max-waves only applies to SOTA runs")
             if state.get("kind") == "native":
                 if args.retry_qa:
                     raise TeamError("--retry-qa is only available to the max-quality controller")

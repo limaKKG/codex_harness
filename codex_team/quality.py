@@ -198,6 +198,8 @@ class QualityGate:
                     return cached
 
         while number < MAX_ATTEMPTS:
+            if self.runner.options.get("max_waves"):
+                self.runner.check_pause()
             number += 1
             name = f"qa-{lane}-{check['id']}-{signature[:16]}-{number}-{uuid4().hex[:12]}"
             log = self.state.path / "logs" / phase / commit / (name + ".log")

@@ -177,6 +177,33 @@ class State:
             "SELECT seq,sender,body FROM messages WHERE recipient=? ORDER BY seq DESC LIMIT ?",
             (recipient, limit))][::-1]
 
+    def request_pause(self):
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            if not (self.get("request") or {}).get("sota") or self.get("status") not in {"queued", "running"}:
+                raise TeamError("Pause requires an active SOTA run")
+            if self.get("release_head"):
+                raise TeamError("Release already started. Inspect command receipts and external effects.")
+            self._set("data", "pause_requested", True)
+        self.event("pause_requested")
+
+    def mission_status(self, board):
+        audit = self.get("mission_audit") or {}
+        completed = {row[0][5:] for row in self.db.execute("SELECT key FROM data WHERE key GLOB 'done/*'")}
+        pending = [{k: task[k] for k in ("id", "area", "role", "priority", "reason", "brief", "depends_on")}
+                   for key, task in board["graph"].items() if key not in completed]
+        return {"areas": board["charter"]["areas"], "waves": len(board["waves"]),
+                "backlog": [{**task, "status": "complete" if key in completed else "open"}
+                            for key, task in board["graph"].items()],
+                "coordination": [{"wave": wave["number"], "decisions": wave["decisions"],
+                                  "links": wave["links"], "head": wave["integrated"]} for wave in board["waves"]],
+                "integrated": sum(bool(w["integrated"]) for w in board["waves"]),
+                "open": pending, "goal_review": "pass" if board["ready"] else "pending",
+                "goal_review_head": board["ready"]["head"] if board["ready"] else None,
+                "findings": [] if board["ready"] else board["gaps"][-1:],
+                "audit": audit.get("verdict", "pending"), "audit_head": audit.get("head"),
+                "pause_requested": self.get("pause_requested", False)}
+
     def summary(self):
         result = self.get("result") or {}
         proof = self.get("verification") or {}
@@ -211,6 +238,7 @@ class State:
             **({"codex_routes": routes} if routes is not None else {}),
             **({"audit_route": route} if (route := self.get("audit_route")) else {}),
             "agents": agents,
+            **({"mission": self.mission_status(board)} if (board := self.get("mission")) else {}),
             "native_checks": self.get("native_checks"),
             **({"native_audit": {
                 field: audit.get(field) for field in ("agent", "model", "effort")

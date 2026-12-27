@@ -7,7 +7,7 @@ from pathlib import Path
 import signal
 import time
 
-from . import TeamError
+from . import TeamError, mission
 from .batch import validate_batch_budget
 from .capabilities import catalog
 from .selection import select_skills, skill_guidance
@@ -25,7 +25,7 @@ from .settings import ROLES, STREAMS, model_routes
 from .state import State, encode
 from .verification import QA_PLAN, upgrade_qa_plan
 
-PHASE_SCHEMAS = {**SCHEMAS, "qa_plan": QA_PLAN}
+PHASE_SCHEMAS = {**SCHEMAS, **mission.SCHEMAS, "qa_plan": QA_PLAN}
 DEEP_PHASES = {"challenge", "council", "review", "qa_plan", "audit", "repair", "delivery"}
 RESEARCH_ROLES = {"market_researcher", "ux_researcher", "legal_researcher"}
 SPLIT_LEAD_INSTRUCTIONS = (
@@ -46,6 +46,7 @@ ADAPTIVE_LEAD_INSTRUCTIONS = (
 )
 
 PHASES = {
+    **mission.INSTRUCTIONS,
     "route": (
         "Inspect the repository. Route the requested outcome into the minimum eligible streams. Set the top-level "
         "terms of reference: observable acceptance, reversible assumptions and stream briefs. Use after only for real "
@@ -123,6 +124,10 @@ PHASES = {
         "Report specific remaining work and point to artifacts. Do not claim configured checks ran if the list is empty."
     ),
 }
+
+
+class PauseRequested(Exception):
+    pass
 
 
 class NeedsInput(Exception):
@@ -231,12 +236,17 @@ class Runner:
             self.state.set("phase", name)
             self.state.event("phase", phase=name)
 
+    def check_pause(self):
+        if self.request.get("sota") and self.state.get("pause_requested"):
+            raise PauseRequested()
+
     async def run(self):
         retry_blockers = self.state.get("status") == "failed"
         self.retry_blockers = retry_blockers
         self.state.set("status", "running")
         self.state.event("run_started", binary=self.state.get("binary").rsplit("/", 1)[-1])
         try:
+            self.check_pause()
             if batch := self.request.get("batch"):
                 validate_batch_budget(batch["tasks"].values(), self.options)
             for attempt in range(2):
@@ -252,6 +262,11 @@ class Runner:
                         raise
                     self.state.event("transport_retry")
                     self.addresses = ["director"]
+        except PauseRequested:
+            self.state.set("pause_requested", False)
+            self.state.set("status", "paused")
+            self.state.event("run_paused")
+            return
         except NeedsInput as exc:
             self.state.set("pending", exc.questions)
             self.state.set("status", "waiting")
@@ -373,7 +388,7 @@ class Runner:
         if adaptive and phase == "qa_plan" and context.get("baseline_feedback"):
             attempt = max(attempt, 1)
         for _ in range(2):
-            addresses = [] if phase in {"qa_plan", "audit"} else self.addresses
+            addresses = [] if phase in {"qa_plan", "audit", "goal_review"} else self.addresses
             inputs = {
                 "request": self.request["brief"],
                 "user_updates": updates[-16:],
@@ -396,6 +411,7 @@ class Runner:
             if phase in DEEP_PHASES or phase == "lead":
                 load = {**load, "complexity": "complex"}
             async with self.turn_slot(load):
+                self.check_pause()
                 raw = await self.client.turn(
                     actor=actor, role=role, cwd=cwd,
                     tier=self.model_tier(phase, role, tier, task, attempt=attempt + rejections),
@@ -435,6 +451,9 @@ class Runner:
                 return await call()
 
         return await asyncio.gather(*(bounded(call) for call in calls), return_exceptions=True)
+
+    async def collect_managers(self, calls):
+        return require_ready(await self.parallel(calls))
 
     async def plan(self):
         if batch := self.request.get("batch"):
@@ -709,6 +728,9 @@ class Runner:
         self.phase("execution")
         statuses = self.state.get("task_status", {})
         completed = {key for key in self.tasks if self.state.get(f"done/{key}")}
+        if self.request.get("sota"):
+            statuses.update(dict.fromkeys(completed, "complete"))
+            self.state.set("task_status", statuses)
 
         async def run_task(task):
             task_id = task["id"]
@@ -719,6 +741,9 @@ class Runner:
             self.state.set("task_status", statuses)
             try:
                 packet = await self.integrate(task, await self.candidate(task, base))
+            except PauseRequested:
+                statuses[task_id] = "paused"
+                raise
             except NeedsInput:
                 statuses[task_id] = "waiting"
                 raise
@@ -838,6 +863,8 @@ class Runner:
             cwd = self.trees.snapshot(baseline, f"checks-{revision}-{attempt}")
         results = []
         for index, argv in enumerate(commands, 1):
+            if kind == "checks":
+                self.check_pause()
             key = f"{kind}/{revision}/{index}"
             checkpoint = self.state.get(key)
             if kind == "release" and checkpoint and checkpoint["status"] == "done":
@@ -906,7 +933,8 @@ class Runner:
         if kind == "checks":
             self.state.set("checked_runtime", {"head": baseline, "cwd": str(cwd),
                 "commands_digest": sha256(encode(commands).encode("utf-8")).hexdigest(),
-                "working_tree_digest": runtime_digest(cwd), "passed": all(result["exit"] == 0 for result in results)})
+                "working_tree_digest": runtime_digest(cwd), "passed": all(result["exit"] == 0 for result in results),
+                **({"receipts": results} if self.request.get("sota") else {})})
         return results
 
     def check_command(self, cwd, argv):
@@ -1008,10 +1036,28 @@ class Runner:
             raise TeamError("The repair did not change the rejected tree. See verification findings and logs.")
         await run(reads)
 
+    async def delivery_checks(self, candidate, revision, continuous):
+        if continuous and self.state.get("checked_runtime"):
+            try:
+                runtime = self.accepted_runtime(candidate)
+            except (OSError, TeamError):
+                pass
+            else:
+                if "receipts" in runtime:
+                    return runtime["receipts"]
+        return await self.commands("checks", revision)
+
     async def deliver(self):
-        await self.plan()
+        continuous = self.request.get("sota")
         quality = None
-        if self.quality == "max":
+        if continuous:
+            await mission.Mission(self).run()
+        else:
+            await self.plan()
+        if continuous and self.quality == "max":
+            quality = QualityGate(self)
+            await quality.freeze(require_ready(await quality.plan_lanes()))
+        elif self.quality == "max":
             quality = QualityGate(self)
             lanes, execution = await asyncio.gather(
                 quality.plan_lanes(), self.execute(), return_exceptions=True,
@@ -1019,7 +1065,7 @@ class Runner:
             lane_results = lanes if isinstance(lanes, list) else [lanes]
             require_ready([*lane_results, execution])
             await quality.freeze(lane_results)
-        else:
+        elif not continuous:
             await self.execute()
         if pending := self.state.get("pending_repair"):
             self.phase("delivery repair")
@@ -1034,13 +1080,16 @@ class Runner:
                 self.state.set("design_gate", {**gate, "approved": False,
                                                "cursor": inputs[-1]["seq"] if inputs else 0})
                 await self.design_gate()
+            self.check_pause()
             self.phase("verification")
             candidate = head(self.trees.integration)
             release_head = self.state.get("release_head")
             if release_head and release_head != candidate:
                 raise TeamError("The delivery commit changed after release was started")
             revision = rejected.index(candidate) if candidate in rejected else len(rejected)
-            checks = [] if self.request["plan"] else await self.commands("checks", revision)
+            checks = []
+            if not self.request["plan"]:
+                checks = await self.delivery_checks(candidate, revision, continuous)
             feedback = [check for check in checks if check["exit"]]
             qa_results = require_ready(await quality.test(candidate)) if quality else []
             qa_failures = [compact_evidence(check, output=True) for lane in qa_results for check in lane["checks"]
@@ -1059,19 +1108,25 @@ class Runner:
                                 f"After fixing the environment, run team resume {self.state.run_id} --retry-qa.")
             key = self.acceptance_key(candidate, frozen, runtime)
             snapshot = Path(runtime["cwd"]) if runtime else self.trees.snapshot(candidate)
-            if quality and not feedback:
+            if (quality or continuous) and not feedback:
                 audit = await self.ask("audit", f"audit/{key}", f"qa/audit/{candidate[:12]}", "quality_lead",
                                        snapshot, {
                     "terms": self.route, "tasks": self.tasks, "candidate_commit": candidate,
+                    **({"goal_review_head": self.state.get("mission")["ready"]["head"],
+                        "requirement": "Verify every charter and product area criterion on candidate_commit. "
+                                       "Preliminary reviews may precede repairs. Do not rely on an older verdict."}
+                       if continuous else {}),
                     "base_commit": self.trees.base, "configured_checks": checks,
                     "read_handoffs": {task_id: self.state.get(f"done/{task_id}")
                                       for task_id, task in self.tasks.items() if task["mode"] == "read"},
-                    "acceptance_criteria": frozen["acceptance_criteria"],
-                    "qa_plan": [{"lane": lane["lane"], "checks": lane["checks"]} for lane in frozen["lanes"]],
+                    "acceptance_criteria": frozen.get("acceptance_criteria", {}),
+                    "qa_plan": [{"lane": lane["lane"], "checks": lane["checks"]} for lane in frozen.get("lanes", [])],
                     "qa_evidence": [{**lane, "checks": [compact_evidence(c) for c in lane["checks"]]}
                                     for lane in qa_results],
                 }, tier="deep", validator=self.verify_review, attempt=revision)
                 proof["audit"] = audit
+                if continuous:
+                    self.state.set("mission_audit", {"head": candidate, **audit})
                 self.save_verification(proof, frozen)
                 self.state.event("qa_audit", "qa/audit", head=candidate, verdict=audit["verdict"])
                 if audit["verdict"] != "pass":
@@ -1107,8 +1162,17 @@ class Runner:
             self.accepted_runtime(candidate)
         self.state.set("head", candidate)
         if self.request["release"]:
+            self.check_pause()
+            if continuous and not checks and not qa_results:
+                raise TeamError("No executable checks ran for the SOTA release")
+            if continuous:
+                with self.state.db:
+                    self.state.db.execute("BEGIN IMMEDIATE")
+                    self.check_pause()
+                    self.state._set("data", "release_head", candidate)
+            else:
+                self.state.set("release_head", candidate)
             self.phase("release")
-            self.state.set("release_head", candidate)
             results = await self.commands("release", 0)
             if any(command["exit"] for command in results):
                 raise TeamError("Release command failed. Inspect its log and external effects before starting another release.")
@@ -1142,6 +1206,20 @@ class Runner:
             f"Commit: `{self.state.get('head')}`", "",
             "## Acceptance", "", *[f"- {item}" for item in self.route["acceptance"]], "",
         ]
+        if board := self.state.get("mission"):
+            lines.extend(["## Product areas", "", f"Manager evidence before final checks on `{board['ready']['head']}`.", ""])
+            for area in board["charter"]["areas"]:
+                lines.extend([f"### {area['id']}", "", area["objective"], "",
+                              *[f"- {text}" for text in board["ready"]["areas"][area["id"]]], ""])
+            for wave in board["waves"]:
+                lines.extend([f"### Wave {wave['number']}", ""])
+                for key in wave["tasks"]:
+                    task = self.tasks[key]
+                    lines.append(f"- {task['priority'].upper()} {key} · {task['role']} · {task['reason']}")
+                lines.append("")
+            audit = self.state.get("mission_audit")
+            lines.extend(["## Final audit", "", f"Audited commit {audit['head']}.", "",
+                          *[f"- {item}" for item in audit["evidence"]], ""])
         if guide := self.state.get("project_guide"):
             lines.extend([f"Project guide `{guide['path']}` at SHA-256 `{guide['sha256']}`.", ""])
         if self.quality == "max":
