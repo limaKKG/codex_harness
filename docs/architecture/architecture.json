@@ -1,7 +1,7 @@
 {
   "name": "Codex Team architecture",
   "status": "implemented",
-  "summary": "The native host manages subagents. A separate Codex controller can execute an unattended plan or a supplied batch. Both workflows use task-weighted scheduling by default and keep model requests, reviewed Git changes and acceptance evidence in local state.",
+  "summary": "The native host manages subagents. A separate Codex controller can execute an unattended plan, a supplied batch or successive waves of work proposed by product managers. Both workflows use task-weighted scheduling by default and keep model requests, reviewed Git changes and acceptance evidence in local state.",
   "source_paths": [
     "codex_team/cli.py",
     "codex_team/native.py",
@@ -17,6 +17,7 @@
     "codex_team/resources/pele-render.mjs",
     "codex_team/resources/native_roles.toml",
     "codex_team/runner.py",
+    "codex_team/mission.py",
     "codex_team/batch.py",
     "codex_team/routing.py",
     "codex_team/catalog.py",
@@ -63,7 +64,8 @@
     "codex_team/resources/product-team/references/verification.md",
     "docs/IMPROVEMENT.md",
     "docs/RELEASE.md",
-    "docs/experiments"
+    "docs/experiments",
+    "docs/SOTA.md"
   ],
   "diagrams": [
     {
@@ -95,6 +97,12 @@
       "title": "Selecting and evaluating a harness revision",
       "description": "Select a change on development traces and freeze it before independent evaluation. Every Codex Team release requires separate paired coding evidence on the exact release revisions. Packaging leaves tags and branches unchanged.",
       "mermaid": "flowchart TB\n  B[Initial commit] --> C[Current revision]\n  C --> T[Inspect development traces]\n  T --> P[Propose a scoped change]\n  P --> G[Benchmark current and proposed commits]\n  D[Fixed external development cases] --> G\n  G --> R{Gate passes and reviewer accepts?}\n  R -->|Yes| A[Adopt proposed revision]\n  R -->|No| K[Keep current revision]\n  A --> S{Stop?}\n  K --> S\n  S -->|Continue| C\n  S -->|Stop| F[Freeze finalist]\n  F --> V[Independent comparison]\n  B --> V\n  H[External held-out cases] --> V\n  V --> E[Paired results for delivery review]\n  E --> X[Check exact release pair and task evidence]\n  X --> Y{No lost checks or solves?}\n  Y -->|No| N[Stop and retain results]\n  Y -->|Yes| Z[Verify clean HEAD and latest reachable tag]\n  Z --> W[Package committed tree and record checksum]"
+    },
+    {
+      "id": "mission",
+      "title": "SOTA product teams",
+      "description": "Each area manager reassesses the integrated product. A saved graph preserves work across pauses. Open findings return to planning or repair within the run budget.",
+      "mermaid": "flowchart TB\n  G[Goal and acceptance criteria] --> D[Director assigns product areas]\n  D --> M[Area managers prioritize their backlogs]\n  M -->|New work| C[Director coordinates interfaces and dependencies]\n  C --> L[(Saved task graph and messages)]\n  L --> S[Scoped specialists and independent review]\n  S --> I[Integrate accepted changes]\n  I --> M\n  M -->|All areas satisfied| A[Independent goal review]\n  A -->|Gaps| M\n  A -->|Pass| Q[Configured checks and optional maximum QA]\n  Q --> V[Audit candidate and confirm delivery]\n  V -->|Repair| R[Scoped fix and review]\n  R --> Q\n  V -->|Pass| B[Reviewed delivery branch]\n  B -->|Authorized with executable evidence| P[Configured release commands]"
     }
   ],
   "decisions": [
@@ -203,6 +211,12 @@
       "status": "accepted",
       "decision": "The installed subagent roles use inherit, flash or pro. An explicitly launched interactive CLI session can request an exact listed ID for a coordinator, active owner or independent reviewer. Recheck availability before launch and lock the assignment while the process runs.",
       "rationale": "The CLI accepts model IDs for a session. Antigravity manages model selection for its native children. A separate session lock keeps the ledger available for other work and prevents two launches in the same assignment directory."
+    },
+    {
+      "title": "Goal-driven product teams",
+      "status": "accepted",
+      "decision": "Keep continuing product managers and their backlogs in a separate, explicitly requested Codex run. Save each wave before scheduling and reuse the existing task reviews, worktrees, checks and release receipts.",
+      "rationale": "New work can depend on discoveries in an earlier round. A fixed batch cannot express these discoveries in advance. A cumulative graph lets the controller preserve ownership, completed work and verification across pauses. Independent review can identify missing work after managers report completion."
     }
   ]
 }

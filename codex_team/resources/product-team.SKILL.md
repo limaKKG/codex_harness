@@ -1,11 +1,13 @@
 ---
 name: product-team
-description: Coordinate native Codex, Claude Code or Antigravity subagents for scoped research, implementation and independent verification, with durable tasks and local delivery. Use for delegated team work or to continue a saved team run.
+description: Coordinate native Codex, Claude Code or Antigravity subagents for scoped research, implementation and independent verification, with durable tasks and local delivery. Use for delegated work, continuing saved runs or explicit SOTA mode requests for autonomous product teams.
 ---
 
 # Product team
 
-Keep the current conversation as coordinator. Use the host's native subagent tools so the user can inspect each worker. This skill explicitly requests delegation for independent work and review. Use the native role selector when available. Otherwise spawn a named task with the corresponding role instructions. A role filename alone does not create an agent.
+When the user explicitly requests SOTA mode or a persistent, unattended product team, read the [controller workflow](references/controller.md#sota-mode). Start one `team run --sota --background` with the requested goal and limits, or resume its existing run. Report the run ID, status and evidence. Never add `--release` without explicit release authorization.
+
+For native work, keep the current conversation as coordinator. Use the host's native subagent tools so the user can inspect each worker. This skill explicitly requests delegation for independent work and review. Use the native role selector when available. Otherwise spawn a named task with the corresponding role instructions. A role filename alone does not create an agent.
 
 Read the active project AGENTS.md, the requested scope, and `./.codex-team/bin/team context`. Keep AGENTS.md a concise map to maintained architecture, commands and verification knowledge. Update durable project facts when your change makes them stale. Read only the deeper guidance needed for this task.
 

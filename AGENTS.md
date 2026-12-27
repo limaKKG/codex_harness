@@ -1,6 +1,6 @@
 # Codex Team project guide
 
-Codex Team is a local, portable workflow for native Codex, Claude Code and Antigravity teams. The active chat delegates through its host, and a durable local ledger preserves scoped tasks, evidence and a reviewed Git delivery branch. A separate app-server controller supports explicitly requested unattended jobs.
+Codex Team is a local, portable workflow for native Codex, Claude Code and Antigravity teams. The active chat delegates through its host, and a durable local ledger preserves scoped tasks, evidence and a reviewed Git delivery branch. A separate app-server controller supports explicitly requested unattended jobs. In [SOTA mode](docs/SOTA.md), `mission.py` maintains the product areas, manager backlogs, dependency graph and goal review across execution waves. Keep saved runs resumable and final acceptance tied to the checked commit.
 
 ## Repository map
 

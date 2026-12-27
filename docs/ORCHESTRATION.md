@@ -1,6 +1,8 @@
 # Where parallel agents pay off
 
-**Start with the default capacity of four.** Under [automatic parallelism](#automatic-parallelism) that fits four lightweight readers or two ordinary writers. Try six on wide workloads when the host can also accommodate independent review. First get a submission reviewed and integrated as soon as it unblocks other work. An available author cannot start a task whose contract is still awaiting review.
+For ongoing work across product areas, see [SOTA mode](SOTA.md) for manager backlogs, cross-team decisions and separate capacity limits.
+
+**For ordinary native runs, start with the default capacity of four.** Under [automatic parallelism](#automatic-parallelism) that fits four lightweight readers or two ordinary writers. Try six on wide workloads when the host can also accommodate independent review. First get a submission reviewed and integrated as soon as it unblocks other work. An available author cannot start a task whose contract is still awaiting review.
 
 This study uses Codex Team 0.9.0 at `b2a75b9` as its baseline. It covers the native ledger and the separate unattended controller. The local measurements below come from three different experiments. The historical timings can include both human and model work. None measures a change in real inference cost or proves an end-to-end speedup.
 

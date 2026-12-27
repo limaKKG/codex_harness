@@ -2,6 +2,8 @@
 
 Codex Team coordinates a local product and engineering team inside Codex, Claude Code or Antigravity. Your current chat is the coordinator. It delegates scoped work through the host’s native subagent tools, while a local ledger preserves tasks, ownership, decisions, evidence and the reviewed delivery branch.
 
+For a goal that needs ongoing coordination, [SOTA mode](docs/SOTA.md) runs a separate local Codex controller. Each product area has a manager who proposes and prioritizes work, coordinates dependencies and checks the integrated result for gaps. The teams can start the next round themselves.
+
 ## Install into a project
 
 Requires Python 3.11+, Git, and a signed-in Codex, Claude Code or Antigravity host for agent work. Clone or extract Codex Team into a directory outside the project you want to develop. Keep the project’s input files in a Git commit before starting implementation.
@@ -271,6 +273,15 @@ effort = "medium"
 
 ## Unattended controller
 
+To let product managers commission new work until the goal passes review, start [a SOTA run](docs/SOTA.md). Give it an outcome and acceptance criteria. For example, on a large application with ten distinct areas and capacity for up to 24 active turns, use
+
+```bash
+./.codex-team/bin/team run --sota --teams 10 --parallel 24 --background --file ./goal.md
+./.codex-team/bin/team status RUN --json
+```
+
+Omit `--teams` and `--parallel` for automatic sizing. SOTA defaults to 48 scheduling units, eight waves, 80 assignments, 320 turns and four million reported tokens. Active turns can exceed the token limit. Use `team pause RUN` and `team resume RUN --background` to continue the same project. Background work needs the local machine and controller to stay running. The default result is a reviewed local branch. Publishing requires explicit `--release`, configured commands and executable verification.
+
 For a requested background job, `team run` starts the separate Codex app-server controller with automatic models and parallelism. The second example adds intensive verification and limits the eligible streams.
 
 ```bash
@@ -278,7 +289,7 @@ For a requested background job, `team run` starts the separate Codex app-server 
 ./.codex-team/bin/team run --quality max --streams backend,ml --file /path/to/brief.md
 ```
 
-This mode owns its inference loop, model catalog routing, scheduling and retries. Its `--quality max` preset adds independent executable QA, calibrated regression probes, scoped repairs and an audit of the integrated commit. Each writer acceptance item must map to an executable check. An independent auditor checks whether those assertions actually cover the requirements. The preset defaults to eight units of capacity, 28 tasks, 100 turns, 3.5 million reported tokens and four repair rounds. Project settings and explicit CLI flags take precedence. The token limit gates new turns using reported usage, so active turns can exceed it.
+This mode owns its inference loop, model catalog routing, scheduling and retries. Its `--quality max` preset adds independent executable QA, calibrated regression probes, scoped repairs and an audit of the integrated commit. Each writer acceptance item must map to an executable check. An independent auditor checks whether those assertions actually cover the requirements. Outside SOTA mode, the preset defaults to eight units of capacity, 28 tasks, 100 turns, 3.5 million reported tokens and four repair rounds. Project settings and explicit CLI flags take precedence. The token limit gates new turns using reported usage, so active turns can exceed it.
 
 For a large job where the controller should choose how to split the work, set the limits on the brief.
 

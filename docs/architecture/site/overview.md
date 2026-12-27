@@ -2,7 +2,7 @@
 
 implemented
 
-The native host manages subagents. A separate Codex controller can execute an unattended plan or a supplied batch. Both workflows use task-weighted scheduling by default and keep model requests, reviewed Git changes and acceptance evidence in local state.
+The native host manages subagents. A separate Codex controller can execute an unattended plan, a supplied batch or successive waves of work proposed by product managers. Both workflows use task-weighted scheduling by default and keep model requests, reviewed Git changes and acceptance evidence in local state.
 
 ## Team, evidence and optional engines
 
@@ -165,6 +165,29 @@ flowchart TB
   Z --> W[Package committed tree and record checksum]
 ```
 
+## SOTA product teams
+
+Each area manager reassesses the integrated product. A saved graph preserves work across pauses. Open findings return to planning or repair within the run budget.
+
+```mermaid
+flowchart TB
+  G[Goal and acceptance criteria] --> D[Director assigns product areas]
+  D --> M[Area managers prioritize their backlogs]
+  M -->|New work| C[Director coordinates interfaces and dependencies]
+  C --> L[(Saved task graph and messages)]
+  L --> S[Scoped specialists and independent review]
+  S --> I[Integrate accepted changes]
+  I --> M
+  M -->|All areas satisfied| A[Independent goal review]
+  A -->|Gaps| M
+  A -->|Pass| Q[Configured checks and optional maximum QA]
+  Q --> V[Audit candidate and confirm delivery]
+  V -->|Repair| R[Scoped fix and review]
+  R --> Q
+  V -->|Pass| B[Reviewed delivery branch]
+  B -->|Authorized with executable evidence| P[Configured release commands]
+```
+
 ## Native host execution
 
 accepted
@@ -301,6 +324,15 @@ The installed subagent roles use inherit, flash or pro. An explicitly launched i
 The CLI accepts model IDs for a session. Antigravity manages model selection for its native children. A separate session lock keeps the ledger available for other work and prevents two launches in the same assignment directory.
 
 
+## Goal-driven product teams
+
+accepted
+
+Keep continuing product managers and their backlogs in a separate, explicitly requested Codex run. Save each wave before scheduling and reuse the existing task reviews, worktrees, checks and release receipts.
+
+New work can depend on discoveries in an earlier round. A fixed batch cannot express these discoveries in advance. A cumulative graph lets the controller preserve ownership, completed work and verification across pauses. Independent review can identify missing work after managers report completion.
+
+
 ## Source references
 
 - codex_team/cli.py
@@ -317,6 +349,7 @@ The CLI accepts model IDs for a session. Antigravity manages model selection for
 - codex_team/resources/pele-render.mjs
 - codex_team/resources/native_roles.toml
 - codex_team/runner.py
+- codex_team/mission.py
 - codex_team/batch.py
 - codex_team/routing.py
 - codex_team/catalog.py
@@ -364,3 +397,4 @@ The CLI accepts model IDs for a session. Antigravity manages model selection for
 - docs/IMPROVEMENT.md
 - docs/RELEASE.md
 - docs/experiments
+- docs/SOTA.md

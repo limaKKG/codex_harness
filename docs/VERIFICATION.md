@@ -1,5 +1,15 @@
 # Verification and evaluation
 
+## SOTA product teams
+
+The [SOTA workflow](SOTA.md) applies two ideas from Anthropic’s work on [long-running coding agents](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents) and [multi-agent research](https://www.anthropic.com/research/multi-agent-research-system). Keep a durable record of unfinished features and require explicit handoffs between independent workers. The following measurements come from local development runs of Codex Team.
+
+**Live Codex pilot.** A disposable checkout started with a failing order calculation. Two product managers assigned the stock and pricing fixes to concurrent backend workers. Each change passed independent review. The teams exchanged eight messages. The integrated checkout journey and audit passed. A limit of 600,000 reported tokens stopped new work at 626,968. Raising it to 850,000 for this experiment allowed the same run to complete without repeating the fixes or checks. It took 13 model turns and 661,727 reported tokens including 522,421 cached input tokens. This small, directed exercise used a development revision. It gives no price, throughput estimate for large teams or guarantee of autonomous feature discovery.
+
+**Controlled concurrency.** A scripted app-server supplied predetermined proposals and responses. The real controller used isolated Git worktrees, review, integration, checks and a local release command. Ten managers proposed 30 assignments across design, web and backend. Reassessment produced one more. With a fixed cap of 24 and deliberately overlapping responses, the run reached 24 concurrent worker turns. After the first wave a one-wave limit stopped execution. Resuming with a higher limit completed all 31 assignments without repeating earlier work. A separate background run completed under a cap of three. Both successful runs executed the release command once at the checked commit. Rejecting the last task prevented release.
+
+These runs test different properties. Only the small pilot used live inference. The scripted 31-task exercise measures scheduling, coordination and recovery. The [release procedure](RELEASE.md) separately compares native coding work with the previous version and records exact candidate results in the release notes.
+
 ## UI handoff benchmarks
 
 Version 0.16.0 adds two local workflows informed by [Google Labs’ Stitch skills](CAPABILITY-SOURCES.md#stitch-handoffs). These development tests measure specific properties in headless Chrome 159. The paired coding and previously unseen routing results belong to the GitHub release notes for the exact published commit. Keep them separate from these selection tests.
