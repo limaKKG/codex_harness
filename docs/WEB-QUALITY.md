@@ -14,6 +14,46 @@ This example selects design-quality, frontend-engineering and project-verificati
 
 Selection uses English and Russian phrase rules. Split product decisions from implementation. For example, “Build a landing page and validate demand” can select discovery alone. Give each task a clear title or supply an explicit native [skills array](CAPABILITIES.md#automatic-selection). An assignment does not establish that a check ran.
 
+## From design files to working UI
+
+These two skills work with a local handoff. A Stitch account, an MCP server and a particular component library are optional. Start with the files you have permission to use. Check the planned methods before delegating.
+
+```bash
+./.codex-team/bin/team capabilities --for "Extract DESIGN.md from our CSS and current interface" --json
+./.codex-team/bin/team capabilities --for "Implement the Google Stitch screen in our React settings page" --json
+```
+
+| Desired result | Assignment | Evidence to bring back |
+| --- | --- | --- |
+| Capture the existing visual system | [`design-md`](../skills/design-md/SKILL.md) | Trace a component role through the stylesheet, theme overrides and actual states. Record exact values, responsive behavior and unresolved assumptions. |
+| Fit a supplied export to the product | [`stitch-ui`](../skills/stitch-ui/SKILL.md) | Map source roles to working components. Show which properties changed at matched sizes and verify interactions separately. |
+
+For a specific assignment use `"skills":["stitch-ui","frontend-engineering","design-quality"]` or name the method directly in the request. Plain UI work can still use the existing design and engineering skills. A saved task keeps its original assignment on upgrade.
+
+### Inspect a prepared page
+
+The optional Node helpers take Playwright pages from the project. They open no connection and write no files. The caller supplies the authorized pages, test data, visual state and artifact handling. Use a reviewed, offline version of untrusted exports. Never put secrets into selected CSS properties.
+
+Prepare both pages at the same viewport, theme, scroll position and selected state. For a concrete example, imagine an export containing a large secondary action and a smaller Save button. Select the intended action by its unique CSS selector. Use full paths supplied by the skill handoff, or import from the installed skills directory as below. Claude Code uses `.claude/skills`.
+
+```js
+import { captureDesign } from './.agents/skills/design-md/scripts/measure.mjs'
+import { compareScreens } from './.agents/skills/stitch-ui/scripts/compare.mjs'
+
+const source = { heading: 'main h1', save: '#save-design' }
+const target = { heading: 'article h1', save: 'button[name="save"]' }
+const sample = await captureDesign(page, target, { tokens: ['--action'] })
+console.log(sample.roles.save.tokens['--action'], sample.roles.save.style['background-color'])
+const report = await compareScreens(reference, page, source, target)
+if (!report.matches) console.table(report.differences)
+```
+
+A missing or duplicated selector or mismatched viewport raises an error. For each requested role the comparison checks its rectangle within 0.5 CSS pixels and selected computed style strings exactly. A fifth argument such as `{ tolerance: 1 }` changes the geometry threshold. Inspect differences before deciding whether to fix or accept them. A font fallback, a different image, a covered element or a broken click can remain undetected. Inspect screenshots and test the actual journey as well.
+
+In a disposable browser session, start with identical pages at two widths. Change the action’s font weight and position on one page. Confirm that the comparison reports both changes for the action and leaves the heading alone. Restore the original styles, change the theme token on both pages and verify the resolved color. Keep temporary checks outside the repository.
+
+[Benchmark, comparison method and limits](VERIFICATION.md#ui-handoff-benchmarks)
+
 ## Decisions on the proposed tools
 
 | Source | What the harness uses | When to skip it |

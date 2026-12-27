@@ -1,6 +1,31 @@
 # Verification and evaluation
 
-## Unreleased controller changes
+## UI handoff benchmarks
+
+Version 0.16.0 adds two local workflows informed by [Google Labs’ Stitch skills](CAPABILITY-SOURCES.md#stitch-handoffs). These development tests measure specific properties in headless Chrome 159. The paired coding and previously unseen routing results belong to the GitHub release notes for the exact published commit. Keep them separate from these selection tests.
+
+| Experiment | Comparison | New helper |
+| --- | ---: | ---: |
+| Intended control, 16 states | 8/16 | 16/16 |
+| Intended control, five additional layouts | 2/5 | 5/5 |
+| Detected style or geometry differences | 4/8 | 8/8 |
+| Stable cases flagged in error | 0/4 | 0/4 |
+
+### What changed
+
+We ran the upstream browser extractor and its result assembly on the same prepared pages as the local helper. We checked the desired control’s fill, foreground, corner radius and padding together. The upstream method picked a button automatically. The new method requires a reviewer or worker to specify a role and a CSS selector. This extra input matters. The result measures faithful extraction for a known target.
+
+The first matrix covered wide and narrow layouts, two themes, two pressed states and the presence or absence of a larger competing action. All eight upstream misses came from that single distractor pattern. Before editing the harness we added a distinct five-layout check. In addition to two easy cases, the target could be in the header, styled as a link or less colorful than its neighbor. The upstream link summary omits fields required here. The named method recovered all three. No hosted generation or upstream agent performance was tested.
+
+For comparison, we checked the automatic extractor’s body, action, card, heading, link, custom property and spacing summaries for changes. Four edits changed those fields. The new check on three named elements also caught wrong action weight, grid spacing, a translated button and a horizontal page inset. Both accepted an unchanged copy, equivalent color and padding declarations and a fixed-width label change. The existing `captureWebState` layout alert caught none of these edits. Its overflow and accessibility checks serve a different purpose. A reviewer can still identify issues in its screenshots.
+
+The two original v0.15.0 pilot workers solved both development tasks before any skill change (20/20 checks, 214.511 summed seconds, 47,983 uncached input plus output tokens). The examples required active themes and selection in an audio library and matching a local itinerary export while preserving disclosure and day navigation. An initial routing proposal treated incidental document links and provider comparisons as UI work. That could suppress verification inferred from acceptance. Narrower rules passed the 20 development requests and both existing routing sets (64 requests).
+
+### Reproduce a browser check
+
+Follow the [browser example](WEB-QUALITY.md#inspect-a-prepared-page) with Playwright and local pages. Our external checks exercised two widths, token overrides, matched controls, sixteen deliberate changes, tolerance and invalid selections. Inspect actual rendered evidence before accepting a handoff. The underlying assignments, controls and raw worker records stay outside the package. Local offline HTML stands in for a supplied export. No live Stitch access or automatic ranking of design taste was evaluated.
+
+## Controller changes in 0.16.0
 
 ### Independent QA recovery
 

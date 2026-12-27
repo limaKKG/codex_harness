@@ -1,6 +1,6 @@
 # Domain skills
 
-Codex Team ships 19 portable skills across five shared workflows and fourteen domain additions. The same nine native roles perform the work. Skills supply decision methods, conditional tool recipes and acceptance evidence; they do not represent extra agents or installed engines.
+Codex Team ships 21 portable skills across five shared workflows and sixteen domain additions. The same nine native roles perform the work. Skills supply decision methods, conditional tool recipes and acceptance evidence; they do not represent extra agents or installed engines.
 
 ## Use the library
 
@@ -79,6 +79,8 @@ This evaluates the shared task selector before any single-task inheritance from 
 | architecture-docs | Editable service boundaries and decision records | architect |
 | research-lab | Bounded experiments, provenance and independent validation | scientist |
 | design-quality | Content-led visual systems, accessible interaction and rendered review | designer |
+| [design-md](../skills/design-md/SKILL.md) | Extract an existing design system and measure component roles across states | designer/builder |
+| [stitch-ui](../skills/stitch-ui/SKILL.md) | Implement a supplied Stitch handoff and compare matched roles in the browser | builder/verifier |
 | frontend-engineering | Browser state, async dependencies, composition and measured performance | builder |
 | mobile-engineering | Native lifecycle, links, capabilities and device evidence | builder |
 | backend-engineering | API/data invariants, transactions, retries and concurrent operations | builder |

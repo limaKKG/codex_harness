@@ -390,6 +390,46 @@ CONTEXT = {
 WEB_STACK = _terms(rf"{WEB_FRAMEWORKS}|web|browser|веб|браузер\w*")
 
 
+DESIGN_DOCUMENT = _terms(r"design\.md")
+DESIGN_SOURCE = _terms(
+    r"design (?:tokens?|system|language)|visual (?:language|system|identity)|theme tokens?|"
+    r"дизайн[- ]систем\w*|дизайн[- ]токен\w*|токен\w* (?:дизайна|темы)|визуальн\w* (?:язык\w*|стил\w*)"
+)
+EXTRACT = _terms(
+    r"extract|document|derive|reverse[- ]engineer|capture|inventory|pull|collect|recover|infer|"
+    r"извлек\w*|вытащ\w*|собер\w*|восстанов\w*|опиш\w*|зафиксир\w*|задокументир\w*|сними\w*|выдел\w*"
+)
+WRITE_DESIGN = _terms(
+    r"(?:write|create|generate|update|produce|build|make|compile|refresh|export|convert|synthesize|"
+    r"состав\w*|созда\w*|обнов\w*|подготов\w*|оформ\w*|сдела\w*|сформир\w*|напиш\w*|перенес\w*) "
+    r"(?:(?!(?:from|using|with|links?|по|из|ссылк\w*)\b)[\w.-]+ ){0,5}`?design\.md|"
+    r"(?:into|as) (?:a |an )?`?design\.md"
+)
+STITCH_SOURCE = _terms(
+    r"google stitch|stitch (?:html|ui|exports?|handoffs?|mock[- ]?ups?|screens?|designs?|layouts?|"
+    r"prototypes?|artboards?|files?|макет\w*|экспорт\w*)|(?:from|against|by|из|от|с) stitch|"
+    r"(?:макет\w*|дизайн\w*|экспорт\w*|экран\w*|выгрузк\w*) stitch"
+)
+WEB_HANDOFF = _terms(
+    r"html|css|ui|exports?|handoffs?|mock[- ]?ups?|screens?|designs?|layouts?|prototypes?|"
+    r"artboards?|components?|pages?|site|website|dashboard|app|react|vue|svelte|next\.?js|"
+    r"макет\w*|дизайн\w*|экспорт\w*|экран\w*|выгрузк\w*|верстк\w*|вёрстк\w*|страниц\w*|"
+    r"компонент\w*|интерфейс\w*|сайт\w*|приложени\w*"
+)
+IMPLEMENT_DESIGN = _terms(
+    r"implement|match|compare|verify|audit|check|adapt|convert|turn|translate|port|rebuild|recreate|"
+    r"integrate|apply|replicate|wire|sync|synchronize|reconcile|bring|code|build|update|align|render|reproduce|"
+    r"to (?:react|vue|svelte|next\.?js|html|code)|"
+    r"сверста\w*|реализ\w*|перенес\w*|сравн\w*|сопостав\w*|сверь\w*|провер\w*|адаптир\w*|"
+    r"преврат\w*|преобраз\w*|внедр\w*|подгон\w*|синхронизир\w*|повтор\w*|интегрир\w*"
+)
+STITCH_OTHER = _terms(
+    r"stitch (?:data|pipeline|etl|mcp|api|oauth|server|credentials)|"
+    r"(?:upload|publish|send|push|generate|export|create|build|загруз\w*|отправ\w*|сгенерир\w*|созда\w*) "
+    r".{0,80}?(?:to|into|in|в) (?:google )?stitch"
+)
+
+
 def select_skills(text, *, requested=None, acceptance=()):
     known = {skill["name"] for skill in catalog()}
     return _select_skills(text, known, requested, acceptance)
@@ -443,6 +483,12 @@ def _match_skills(text, known, *, mentions_only=False):
         component = WEB_COMPONENT.search(positive) and not TERMS["market-research"].search(positive)
         if (WEB_SURFACE.search(positive) or component) and not TERMS["product-discovery"].search(positive):
             matches.update(known.intersection({"design-quality", "frontend-engineering"}))
+        if "design-md" in known and (WRITE_DESIGN.search(positive) or
+                (EXTRACT.search(positive) and (DESIGN_DOCUMENT.search(positive) or DESIGN_SOURCE.search(positive)))):
+            matches.add("design-md")
+        if ("stitch-ui" in known and STITCH_SOURCE.search(positive) and WEB_HANDOFF.search(positive)
+                and IMPLEMENT_DESIGN.search(positive) and not STITCH_OTHER.search(positive)):
+            matches.add("stitch-ui")
         accounting = P_AND_L_FORECAST.sub(" ", positive)
         if "financial-analysis" in known and accounting != positive and not surface_work:
             matches.add("financial-analysis")

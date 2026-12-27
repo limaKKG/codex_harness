@@ -61,7 +61,7 @@ Use the source checkout with its own launcher. Set `study` to the absolute path 
 
 ```bash
 study=/absolute/path/to/your/study
-previous=v0.14.0  # replace with the last published tag
+previous=v0.15.0  # replace with the last published tag
 candidate=$(git rev-parse HEAD)
 ./team release-check --baseline "$previous" --candidate "$candidate" \
   --evidence "$study/evidence.json" > "$study/comparison.json"

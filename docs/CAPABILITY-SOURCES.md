@@ -1,5 +1,13 @@
 # Capability research
 
+## Stitch handoffs
+
+We reviewed the [Google Labs Stitch skills](https://github.com/google-labs-code/stitch-skills/tree/5f0a59a4b58fd4e1eac60b95447bfb8005412902) at `5f0a59a`. The [repository license](https://github.com/google-labs-code/stitch-skills/blob/5f0a59a4b58fd4e1eac60b95447bfb8005412902/LICENSE) is Apache-2.0. Codex Team provides original guidance and code. No upstream plugin, credential setup or browser launcher is bundled.
+
+- [Source extraction](https://github.com/google-labs-code/stitch-skills/blob/5f0a59a4b58fd4e1eac60b95447bfb8005412902/plugins/stitch-design/skills/extract-design-md/SKILL.md) and [semantic design documentation](https://github.com/google-labs-code/stitch-skills/blob/5f0a59a4b58fd4e1eac60b95447bfb8005412902/plugins/stitch-utilities/skills/design-md/SKILL.md) informed `design-md`. The [browser extractor](https://github.com/google-labs-code/stitch-skills/blob/5f0a59a4b58fd4e1eac60b95447bfb8005412902/plugins/stitch-design/skills/extract-design-md/scripts/extract-live-url.mjs) supplied the automatic comparison in the [development study](VERIFICATION.md#ui-handoff-benchmarks).
+- [Component handoff](https://github.com/google-labs-code/stitch-skills/blob/5f0a59a4b58fd4e1eac60b95447bfb8005412902/plugins/stitch-build/skills/react-components/SKILL.md) informed `stitch-ui`. It uses the project’s existing stack, identifies actual source roles and retains real actions. A comparison runs on pages prepared by the project.
+- We left out hosted generation and upload, a second autonomous loop, required framework changes, motion and style prescriptions, video workflows and native conversion. Those had no demonstrated advantage in the local web comparison. The existing design workflow already covers component-library selection.
+
 ## Web workflows, 16 December 2026
 
 The [web decision record](WEB-QUALITY.md#decisions-on-the-proposed-tools) connects Vercel, shadcn/ui, Aceternity, Astryx and Microsoft Playwright MCP to specific adoption choices and locally exercised checks.

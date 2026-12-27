@@ -40,7 +40,9 @@ Use `./team` in this repository. A single managed host is selected automatically
 
 For web work, try “$product-team Build a Next.js landing page and test it in the browser.” The planner selects design, frontend and verification methods. Check [web UI delivery](docs/WEB-QUALITY.md) for component selection, React performance diagnosis and browser evidence. Playwright MCP is optional. The shipped state helper works with an existing Node Playwright driver.
 
-The library contains 19 skills, including workflows for interface design, frontend/mobile/backend engineering, DevOps, security, NLP, computer vision, ML systems, market research, product discovery, go-to-market, management accounting, finance and quantitative/HFT research. The planner selects methods per task for the existing nine roles. A named method such as `$project-verification` in acceptance can supplement a title match. Workers load detailed references as needed. [Check routing offline](docs/CAPABILITIES.md#check-routing-offline) with `./team capabilities --evaluate docs/experiments/skills.json` in this checkout.
+For an existing web interface, use [`design-md`](skills/design-md/SKILL.md) to trace the theme, typography and spacing into a reusable `DESIGN.md`. Use [`stitch-ui`](skills/stitch-ui/SKILL.md) to implement a supplied Google Stitch export and compare corresponding elements in a browser. Both work from local files. See [examples and limits](docs/WEB-QUALITY.md#from-design-files-to-working-ui).
+
+The library contains 21 skills, including workflows for interface design, frontend/mobile/backend engineering, DevOps, security, NLP, computer vision, ML systems, market research, product discovery, go-to-market, management accounting, finance and quantitative/HFT research. The planner selects methods per task for the existing nine roles. A named method such as `$project-verification` in acceptance can supplement a title match. Workers load detailed references as needed. [Check routing offline](docs/CAPABILITIES.md#check-routing-offline) with `./team capabilities --evaluate docs/experiments/skills.json` in this checkout.
 
 ```bash
 ./.codex-team/bin/team capabilities

@@ -267,12 +267,21 @@ Web verification can use a project-owned Playwright driver to attach state repor
 
 accepted
 
-Keep nine native roles and select from 19 portable skills. Canonical discovery installs each entrypoint and nested resource tree into Codex and Claude project layouts, and exports the same files in an archive. The coordinator attaches selected skill paths and acceptance to scoped worker handoffs.
+Keep nine native roles and select from 21 portable skills. Canonical discovery installs each entrypoint and nested resource tree into Codex, Claude and Antigravity project layouts, and exports the same files in an archive. The coordinator attaches selected skill paths and acceptance to scoped worker handoffs.
 
 Domain-specific data, runtime and evidence contracts differ across web/mobile/backend, ML, product, finance and HFT work. Conditional references preserve context and existing tool choices. Optional frameworks are recipes rather than mandatory dependencies. Content/portability validation and a small reasoning pilot do not establish universal performance superiority.
 
 - Bulk-import provider marketplaces or spawn one persona per discipline.
 - Load every domain into every prompt or run a second agent engine.
+
+## Measure specific UI elements in the project browser
+
+accepted
+
+The design-md helper samples named elements on a prepared Playwright page. The stitch-ui comparison imports this sibling helper and checks computed styles and geometry against the same roles on the implementation. The caller owns navigation, trusted fixtures, controls and evidence storage.
+
+A large secondary button can displace the intended action in an automatic summary. Named selectors make the choice explicit. A sampled match still requires independent visual and interaction checks.
+
 
 ## Model selection by assignment
 
@@ -316,6 +325,10 @@ The CLI accepts model IDs for a session. Antigravity manages model selection for
 - codex_team/contracts.py
 - codex_team/scheduler.py
 - codex_team/resources/design-quality.SKILL.md
+- codex_team/resources/design-md.SKILL.md
+- codex_team/resources/design-md/scripts/measure.mjs
+- codex_team/resources/stitch-ui.SKILL.md
+- codex_team/resources/stitch-ui/scripts/compare.mjs
 - codex_team/resources/frontend-engineering.SKILL.md
 - codex_team/resources/project-verification.SKILL.md
 - codex_team/resources/design-quality/references/web-interface-review.md
@@ -347,12 +360,7 @@ The CLI accepts model IDs for a session. Antigravity manages model selection for
 - codex_team/verification.py
 - codex_team/probes.py
 - codex_team/resources/product-team/references/controller.md
-- docs/experiments/skills.json
-- docs/experiments/skills-challenge.json
-- docs/experiments/skills-validation.json
-- docs/experiments/skills-transfer.json
 - codex_team/resources/product-team/references/verification.md
-- docs/experiments/routing_benchmark.py
-- docs/experiments/skills-instructions.json
 - docs/IMPROVEMENT.md
 - docs/RELEASE.md
+- docs/experiments

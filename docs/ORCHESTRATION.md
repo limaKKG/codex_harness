@@ -238,7 +238,7 @@ A second start by the same reviewer on the same token is idempotent. A different
 
 ### Assign methods to stages
 
-Keep the nine roles and 19 portable skills. Give each stage an objective, inputs, a specific deliverable and one observable check. For a web checkout, `design-quality` can supply interaction states, `frontend-engineering` can implement them and `project-verification` can drive the failed-payment and retry journeys. One builder may use multiple methods. Keep the final reviewer independent.
+Keep the nine roles and 21 portable skills. Give each stage an objective, inputs, a specific deliverable and one observable check. For a web checkout, `design-quality` can supply interaction states, `frontend-engineering` can implement them and `project-verification` can drive the failed-payment and retry journeys. One builder may use multiple methods. Keep the final reviewer independent.
 
 The [offline routing evaluation](CAPABILITIES.md#check-routing-offline) separates omissions from unwanted triggers. A claim pins hashes for the actual skill entrypoints, including project customizations. Later native handoffs flag changed entrypoints. Test artifact quality separately on unseen tasks. [Agent Skills](https://agentskills.io/skill-creation/optimizing-descriptions) recommends near-miss cases. A deterministic matcher and a model choosing a skill need different tests.
 

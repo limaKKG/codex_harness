@@ -18,6 +18,14 @@ focus = "Bounded experiments and reproducible provenance"
 roles = ["team_designer", "team_reviewer"]
 focus = "Interface systems, first-screen hierarchy, interaction, accessibility and rendered UX/UI review"
 
+[skills.design-md]
+roles = ["team_designer", "team_builder", "team_reviewer"]
+focus = "Document an existing UI in DESIGN.md with measured component roles and theme tokens"
+
+[skills.stitch-ui]
+roles = ["team_builder", "team_designer", "team_verifier"]
+focus = "Adapt a supplied Stitch handoff to existing components and verify the rendered result"
+
 [skills.frontend-engineering]
 roles = ["team_builder", "team_verifier"]
 focus = "Browser state, components, React and Next.js performance measured in the project"
