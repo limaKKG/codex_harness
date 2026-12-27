@@ -1,7 +1,7 @@
 {
   "files": {
-    "index.html": "c73e9c5a6bfa125ebc3f33359f514f80e271940d793905ce61a75425e8f1c169",
-    "overview.md": "e61e46ce0a4efc76a2aeeb2483eabdd2ca67e120d5a851dfbbc25d0f13e8b3b8"
+    "index.html": "f85058c7e8e6de6acd03a73ff9be820b3377119fec3c4eb8b883121c84cd19ab",
+    "overview.md": "f2d4e1822e2e0fe6d3570b9ce71852bd24acfb99744812ef65ba589afd348d6e"
   },
   "renderer": {
     "adapter_sha256": "74b3ec262c5ae595046b811709c0b4042f441594f7f5e40f8cc405b1b9746554",
@@ -77,7 +77,7 @@
       "codex_team/resources/stitch-ui.SKILL.md": "46fb38ce8d4727e24c1e03de9d07b787a545dbf38a53d0ab8b8bba6265cb961a",
       "codex_team/resources/stitch-ui/scripts/compare.mjs": "f7269e82e098bf02ce4ca11d5afcbfe1943e09ecac615f447b7cf549fd7035f6",
       "codex_team/routing.py": "4025ecdd97ff2025a04feaa99a6efdfbdc31088f62bfc652a27880018fcf5af1",
-      "codex_team/runner.py": "5fc12b4201a8e318d900dc6d870b6a798491ee069519a0771f7f1a1a064e3d00",
+      "codex_team/runner.py": "0d268a73c201a0bee7406b6610eec2180bb352eeada84e3464e4f9412c2210c8",
       "codex_team/scheduler.py": "1b4eebe9a81a77e155d85d8fa7a4315a2ae3af169ddeb019072d8b442b1acd52",
       "codex_team/selection.py": "bcb2358f7175f810a694daac0a6eb118bd0ae75c60915e6b311dd5f786be26a6",
       "codex_team/settings.py": "4280893fc175b1cb706a237eec10e9be6a5ca4f42931a7ac1c567b57f422b3c5",
@@ -170,7 +170,7 @@
   },
   "spec": {
     "path": "docs/architecture/architecture.json",
-    "sha256": "3ee5f28928e9517623ccec6aed54c2a8872e0dfe0e75985f4931415be6bfde5e"
+    "sha256": "deee432bfb6f09463c264011eb3bd279cd59dd9e063b97e9425ee661103cc1b7"
   },
   "theme": "light",
   "validation": "Source drift detection. Semantic architecture validation requires review.",

@@ -117,7 +117,7 @@
     },
     {
       "title": "Selective parallelism",
-      "decision": "Keep one owner for coupled writes. Suggest tasks by downstream depth, free slots and declared resources. Use automatic scheduling by default with a capacity of four in standard quality and eight in maximum quality. Writers, investigation and complex work use more capacity. The native ledger holds that reservation through integration to allow revisions. The unattended scheduler refills in plan order as prerequisites succeed.",
+      "decision": "Keep one owner for coupled writes. Suggest tasks by downstream depth, free slots and declared resources. By default SOTA uses 48 scheduling units. Other runs use four units in standard quality and eight in maximum quality. Writers, investigation and complex work use more capacity. The native ledger holds that reservation through integration to allow revisions. The unattended scheduler refills in plan order as prerequisites succeed.",
       "status": "accepted",
       "rationale": "Dependency depth is a proxy for urgency. Local simulations include regressions when long independent work starts late. The pilot on a small coding fixture gave both approaches 58/58 with higher elapsed time for the forced team. Evaluate higher ceilings on workloads with enough independent tasks.",
       "alternatives": [
